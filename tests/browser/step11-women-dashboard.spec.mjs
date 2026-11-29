@@ -3,7 +3,7 @@ import {PrismaClient} from "@prisma/client";
 import {createHash} from "node:crypto";
 test.skip(process.env.WOMEN_DASHBOARD_ENABLED!=="true","Step11 preview disabled");
 const db=new PrismaClient(),host="http://127.0.0.1:3000",stamp=Date.now().toString(36);
-let athleteA,athleteB,coach,tokens={};
+let athleteA,athleteB,coach,admin,tokens={};
 async function session(user,label){
  const token="step11_"+label+"_"+stamp;tokens[label]=token;
  await db.authSession.create({data:{userId:user.id,tokenHash:createHash("sha256").update(token).digest("hex"),expiresAt:new Date(Date.now()+3600000)}});
@@ -18,8 +18,9 @@ test.beforeAll(async()=>{
  athleteA=await db.user.create({data:{email:"step11a_"+stamp+"@example.invalid",role:"ATHLETE",sex:"female",passwordHash:"test",onboardingCompleted:true,subscriptionTier:"PRO"}});
  athleteB=await db.user.create({data:{email:"step11b_"+stamp+"@example.invalid",role:"ATHLETE",sex:"male",passwordHash:"test",onboardingCompleted:true,subscriptionTier:"FREE"}});
  coach=await db.user.create({data:{email:"step11coach_"+stamp+"@example.invalid",role:"COACH",passwordHash:"test"}});
+ admin=await db.user.create({data:{email:"step11admin_"+stamp+"@example.invalid",role:"ADMIN",passwordHash:"test"}});
  await db.journeyIntake.create({data:{userId:athleteA.id,selectedGoalSlugs:["athleticism","health"],selfLevel:"READY",dashboard:"WOMEN",status:"PENDING_PATHWAY"}});
- await Promise.all([[athleteA,"a"],[athleteB,"b"],[coach,"coach"]].map(([u,label])=>session(u,label)));
+ await Promise.all([[athleteA,"a"],[athleteB,"b"],[coach,"coach"],[admin,"admin"]].map(([u,label])=>session(u,label)));
 });
 test.afterAll(async()=>{await db.$disconnect()});
 test("onboarding-selected women layout remains voluntary and no cycle tracking is autoenabled",async({browser})=>{
@@ -61,23 +62,35 @@ test("preferences persist for one athlete without changing other users or earned
  expect(await db.journeyIntake.count({where:{userId:athleteA.id,dashboard:"WOMEN"}})).toBe(1);
  await a.ctx.close();await b.ctx.close();
 });
-test("invalid writes and coach writes are rejected; response is private",async({browser})=>{
- const a=await login(browser,"a"),c=await login(browser,"coach");
- await a.page.goto(host+"/settings");
- const invalid=await a.page.evaluate(async()=>{
-  const r=await fetch("/api/dashboard-preference",{method:"POST",headers:{"content-type":"application/json"},
-   body:JSON.stringify({mode:"WOMEN",presenterPreference:"ANY",userId:"someone-else"})});return r.status;
- });expect(invalid).toBe(422);
- await c.page.goto(host+"/login");
- const code=await c.page.evaluate(async()=>{
-  const r=await fetch("/api/dashboard-preference",{method:"POST",headers:{"content-type":"application/json"},
-   body:JSON.stringify({mode:"WOMEN",presenterPreference:"ANY"})});return r.status;
- });expect(code).toBe(403);
- const response=await a.page.evaluate(async()=>{
-  const r=await fetch("/api/dashboard-preference");return r.headers.get("cache-control");
- });
- expect(response).toContain("private");expect(response).toContain("no-store");
- await a.ctx.close();await c.ctx.close();
+test("coach and admin manage only their own view; unauthenticated and cross-account writes are rejected",async({browser})=>{
+ const a=await login(browser,"a"),c=await login(browser,"coach"),d=await login(browser,"admin");
+ const endpoint=host+"/api/dashboard-preference";
+ const original=await db.athleteDashboardPreference.findUnique({where:{userId:athleteA.id}});
+ const invalid=await a.ctx.request.post(endpoint,{data:{mode:"WOMEN",presenterPreference:"ANY",userId:athleteB.id}});
+ expect(invalid.status()).toBe(422);
+ for(const [staff,user] of [[c,coach],[d,admin]]){
+  const read=await staff.ctx.request.get(endpoint);
+  expect(read.status()).toBe(200);
+  expect(read.headers()["cache-control"]).toContain("private");
+  expect(read.headers()["cache-control"]).toContain("no-store");
+  expect((await read.json()).preference.mode).toBe("GENERAL");
+  const foreign=await staff.ctx.request.post(endpoint,{data:{mode:"GENERAL",presenterPreference:"ANY",userId:athleteA.id}});
+  expect(foreign.status()).toBe(422);
+  const saved=await staff.ctx.request.post(endpoint,{data:{mode:"WOMEN",presenterPreference:"TRAINERIN"}});
+  expect(saved.status()).toBe(200);
+  const pref=(await (await staff.ctx.request.get(endpoint)).json()).preference;
+  expect(pref.mode).toBe("WOMEN");expect(pref.presenterPreference).toBe("TRAINERIN");
+  expect(pref.cycleModuleEnabled).toBe(false);
+  expect((await db.athleteDashboardPreference.findUnique({where:{userId:user.id}})).mode).toBe("WOMEN");
+  const reset=await staff.ctx.request.post(endpoint,{data:{mode:"GENERAL",presenterPreference:"ANY"}});
+  expect(reset.status()).toBe(200);
+  expect((await (await staff.ctx.request.get(endpoint)).json()).preference.mode).toBe("GENERAL");
+ }
+ expect(await db.athleteDashboardPreference.findUnique({where:{userId:athleteA.id}})).toEqual(original);
+ const anonymous=await browser.newContext();
+ expect((await anonymous.request.get(endpoint)).status()).toBe(401);
+ expect((await anonymous.request.post(endpoint,{data:{mode:"WOMEN",presenterPreference:"ANY"}})).status()).toBe(401);
+ await anonymous.close();await a.ctx.close();await c.ctx.close();await d.ctx.close();
 });
 
 test("FREE dashboard cannot reveal PRO component scores",async({browser})=>{
