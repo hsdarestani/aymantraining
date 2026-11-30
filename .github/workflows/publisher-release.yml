@@ -84,7 +84,7 @@ jobs:
           set -euo pipefail
           for attempt in $(seq 1 60); do
             status="$(curl -sS --connect-timeout 8 --max-time 15 -o /dev/null -w '%{http_code}' https://bedifferent.smarbiz.sbs/api/voice-preference || true)"
-            if [ "$status" = "401" ] && curl -fsS --max-time 15 https://bedifferent.smarbiz.sbs/api/ready | jq -e '.ok == true and .release == "f310f12aa7db2ff82627d99a24559a7676b73eb1"' >/dev/null; then
+            if [ "$status" = "401" ] && curl -fsS --max-time 15 https://bedifferent.smarbiz.sbs/api/ready | jq -e --arg sha "$GITHUB_SHA" '.ok == true and .release == $sha' >/dev/null; then
               echo "Compatible coach voice production backend is active."
               exit 0
             fi
