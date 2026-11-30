@@ -11,5 +11,5 @@
   "auto_submit": true,
   "release_notes": "Neue eigenständige Frauenansicht mit persönlichem Tagesrhythmus, optionalem Zykluskalender und abgestimmter Farbwelt. Verbesserte Lesbarkeit, deutsche und englische Texte sowie zuverlässigere Traineraufnahmen in BE FOCUSED und beim Abwärmen.",
   "source_branch": "main",
-  "request_revision": 15
+  "request_revision": 16
 }
