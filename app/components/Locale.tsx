@@ -33,7 +33,7 @@ export function useLocale(){return useContext(Context).locale}
 export function useT(){const locale=useLocale();return (text:string)=>translate(text,locale)}
 export function Copy({text}:{text:React.ReactNode}){const locale=useLocale();return <>{Array.isArray(text)?text.map((item,i)=><React.Fragment key={i}>{typeof item==='string'?translate(item,locale):item}</React.Fragment>):typeof text==='string'?translate(text,locale):text}</>}
 type ElementProps=Omit<React.HTMLAttributes<HTMLElement>,"onChange">&{as:string;onChange?:React.ChangeEventHandler<HTMLInputElement & HTMLTextAreaElement & HTMLSelectElement>;[key:string]:any};
-export function LocalizedElement({as,...props}:ElementProps){const locale=useLocale();for(const key of ['placeholder','title','alt','aria-label'])if(typeof props[key]==='string')props[key]=translate(props[key],locale);return React.createElement(as,props)}
+export function LocalizedElement({as,...props}:ElementProps){const locale=useLocale();for(const key of ['placeholder','title','alt','aria-label','aria-description'])if(typeof props[key]==='string')props[key]=translate(props[key],locale);return React.createElement(as,props)}
 export function ExerciseName({exercise}:{exercise:{nameDe:string;nameEn?:string|null}}){const locale=useLocale();return <>{locale==='en'&&exercise.nameEn?exercise.nameEn:exercise.nameDe}</>}
 export function LocalizedValue({value,format='toLocaleString',options}:{value:any;format?:string;options?:any}){
  const {locale,timeZone}=useContext(Context);

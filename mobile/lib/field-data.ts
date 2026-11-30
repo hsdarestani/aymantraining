@@ -7,6 +7,7 @@ export type Dashboard = {
     date: string; timeZone: string;
     profile: {value: number | null; completeness: number; recordedDate: string | null};
     today: {energy: number | null; sleepHours: number | null; hasCheckIn: boolean};
+    plan?: {scheduled: number; completed: number};
     journey: {confirmedLevel: string | null};
   };
   score?: Record<string, number | null> | null;
@@ -19,6 +20,8 @@ export type Dashboard = {
   goals?: string[];
   womenGoals?: string[];
   cycleJournalEnabled?: boolean;
+  cycle?: {day: number; approximate: true} | null;
+  womenTraining?: {guidance: string | null; journalEnergy: number | null} | null;
   activity?: {steps: number | null; proteinG: number | null; sleepHours: number | null};
   wearable?: {date: string; source?: string; steps: number | null; sleepMinutes: number | null; hrv?: number | null} | null;
   differentLine?: string;

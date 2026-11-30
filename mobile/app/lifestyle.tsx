@@ -7,7 +7,7 @@ import Animated,{FadeInRight} from "react-native-reanimated";
 import Brand from "../components/Brand";
 import {Card,Eyebrow,SectionTitle} from "../components/Card";
 import {api} from "../lib/api";
-import {C,radius} from "../theme";
+import {radius, themedStyles, useAppearance} from "../theme";
 
 const recoveryLibrary=[
  {title:"WECHSELDUSCHE",duration:"6–10 MIN",why:"Kreislauf aktivieren und nach Belastung bewusst runterfahren.",steps:["2 Min. warm starten","30–45 Sek. kühl","60–90 Sek. warm","3–4 Runden","Kühl beenden wenn es sich gut anfühlt"]},
@@ -18,10 +18,14 @@ const recoveryLibrary=[
 ] as const;
 
 function Value({label,value,unit=""}:{label:string;value:any;unit?:string}){
- return <View style={s.value}><Text style={s.valueLabel}><Copy text={label}/></Text><Text style={s.valueNumber}>{value??"Keine Angabe"}{value!=null&&unit?" "+unit:""}</Text></View>
+  const appearance = useAppearance();
+  const s = getStyles(appearance);
+ return <View style={s.value}><Text style={s.valueLabel}><Copy text={label}/></Text><Text style={s.valueNumber}>{value??<Copy text="Keine Angabe"/>}{value!=null&&unit?" "+unit:""}</Text></View>
 }
 
 export default function Lifestyle(){
+  const appearance = useAppearance();
+  const s = getStyles(appearance);
  const [d,setD]=useState<any>(null);
  useEffect(()=>{api<any>("/api/lifestyle").then(setD).catch(()=>{})},[]);
  if(!d)return <SafeAreaView style={s.safe}/>;
@@ -30,7 +34,7 @@ export default function Lifestyle(){
   <View style={s.top}><Brand compact/><Pressable onPress={()=>router.back()}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={s.back}><Copy text={"ZURÜCK"}/></Text></Pressable></View>
   <Eyebrow>BE RESTED</Eyebrow><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={s.title}><Copy text={"ERHOLUNG"}/>{"\n"}<Copy text={"IST TRAINING."}/></Text>
   <View style={s.grid}>
-   <Card style={s.half}><Eyebrow><Copy text={"SCHLAFWERT"}/></Eyebrow><Text style={s.big}>{sl.score??"Keine Angabe"}</Text><Text style={s.unit}><Copy text={"VON 100"}/></Text></Card>
+   <Card style={s.half}><Eyebrow><Copy text={"SCHLAFWERT"}/></Eyebrow><Text style={s.big}><Copy text={sl.score??"Keine Angabe"}/></Text><Text style={s.unit}><Copy text={"VON 100"}/></Text></Card>
    <Card style={s.half}><Eyebrow><Copy text={"LETZTE NACHT"}/></Eyebrow><Text style={s.big}><Copy text={sl.hoursLatest==null?"Keine Angabe":Math.round(sl.hoursLatest*10)/10}/></Text><Text style={s.unit}><Copy text={"STUNDEN"}/></Text></Card>
   </View>
   <Card><Eyebrow><Copy text={"SCHLAF TREND"}/></Eyebrow><SectionTitle><Copy text={"7 und 30 Tage"}/></SectionTitle><View style={s.values}><Value label="7 TAGE" value={sl.average7==null?null:Math.round(sl.average7*10)/10} unit="h"/><Value label="30 TAGE" value={sl.average30==null?null:Math.round(sl.average30*10)/10} unit="h"/><Value label="REGELMÄSSIGKEIT" value={sl.regularity} unit="%"/><Value label="ÄNDERUNG" value={sl.change7==null?null:(sl.change7>=0?"+":"")+sl.change7} unit="h"/></View><Text style={s.bedtime}><Copy text={"ZIEL SCHLAFENSZEIT ·"}/>{sl.bedtimeTarget}</Text></Card>
@@ -45,9 +49,9 @@ export default function Lifestyle(){
   <Pressable style={s.secondary} onPress={()=>router.push("/focus")}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={s.secondaryText}><Copy text={"ATMUNG UND TAGESCHECK →"}/></Text></Pressable>
  </ScrollView></SafeAreaView>;
 }
-const s=StyleSheet.create({safe:{flex:1,backgroundColor:C.bg},content:{padding:18,paddingBottom:70,gap:12},top:{height:54,flexDirection:"row",justifyContent:"space-between",alignItems:"center"},back:{color:C.dim,fontFamily:"ManropeSemiBold",fontSize: 13,},title:{color:C.ink,fontFamily:"Archivo",fontSize:36,lineHeight:40,letterSpacing:-.8,marginVertical:12},grid:{flexDirection:"row",gap:10},half:{flex:1,minWidth:0},big:{color:C.ink,fontFamily:"Archivo",fontSize:36,letterSpacing:-.8,marginTop:12},unit:{color:C.dim,fontFamily:"ManropeSemiBold",fontSize: 13,},values:{flexDirection:"row",flexWrap:"wrap",gap:8,marginTop:14},value:{width:"47%",backgroundColor:C.panel2,borderRadius:12,padding:12},valueLabel:{color:C.dim,fontFamily:"ManropeSemiBold",fontSize: 13,letterSpacing:1},valueNumber:{color:C.ink,fontFamily:"ManropeSemiBold",fontSize:18,marginTop:4},bedtime:{color:C.volt,fontFamily:"ManropeSemiBold",fontSize: 13,marginTop:14},stage:{color:C.green,fontFamily:"ManropeSemiBold",fontSize: 13,marginTop:12},rhrStrip:{height:68,flexDirection:"row",alignItems:"flex-end",gap:6,marginTop:14,paddingTop:8},rhrPoint:{flex:1,alignItems:"center",justifyContent:"flex-end"},rhrBar:{width:"72%",borderRadius:4,backgroundColor:C.red,opacity:.82},rhrText:{color:C.dim,fontFamily:"ManropeSemiBold",fontSize: 12,marginTop:4},copy:{color:C.dim,fontFamily:"Manrope",fontSize: 13,lineHeight:18,marginTop:10},primary:{height:48,borderRadius:radius.md,backgroundColor:C.volt,alignItems:"center",justifyContent:"center",marginTop:12},primaryText:{color:C.bg,fontFamily:"ManropeSemiBold",fontSize: 13,},tip:{flexDirection:"row",gap:10,paddingVertical:10,borderBottomWidth:1,borderBottomColor:C.line},tipNr:{color:C.volt,fontFamily:"ManropeSemiBold",fontSize: 13,},tipText:{color:C.ink,fontFamily:"Manrope",fontSize: 13,lineHeight:17,flex:1},secondary:{height:50,borderRadius:radius.md,borderWidth:1,borderColor:C.line,alignItems:"center",justifyContent:"center"},secondaryText:{color:C.ink,fontFamily:"ManropeSemiBold",fontSize: 13,},
+const getStyles = themedStyles(({C, women}) => StyleSheet.create({safe:{flex:1,backgroundColor:C.bg},content:{padding:18,paddingBottom:70,gap:12},top:{height:54,flexDirection:"row",justifyContent:"space-between",alignItems:"center"},back:{color:C.dim,fontFamily:"ManropeSemiBold",fontSize: 13,},title:{color:C.ink,fontFamily:"Archivo",fontSize:36,lineHeight:40,letterSpacing:-.8,marginVertical:12},grid:{flexDirection:"row",gap:10},half:{flex:1,minWidth:0},big:{color:C.ink,fontFamily:"Archivo",fontSize:36,letterSpacing:-.8,marginTop:12},unit:{color:C.dim,fontFamily:"ManropeSemiBold",fontSize: 13,},values:{flexDirection:"row",flexWrap:"wrap",gap:8,marginTop:14},value:{width:"47%",backgroundColor:C.panel2,borderRadius:12,padding:12},valueLabel:{color:C.dim,fontFamily:"ManropeSemiBold",fontSize: 13,letterSpacing:1},valueNumber:{color:C.ink,fontFamily:"ManropeSemiBold",fontSize:18,marginTop:4},bedtime:{color:C.volt,fontFamily:"ManropeSemiBold",fontSize: 13,marginTop:14},stage:{color:C.green,fontFamily:"ManropeSemiBold",fontSize: 13,marginTop:12},rhrStrip:{height:68,flexDirection:"row",alignItems:"flex-end",gap:6,marginTop:14,paddingTop:8},rhrPoint:{flex:1,alignItems:"center",justifyContent:"flex-end"},rhrBar:{width:"72%",borderRadius:4,backgroundColor:C.red,opacity:.82},rhrText:{color:C.dim,fontFamily:"ManropeSemiBold",fontSize: 12,marginTop:4},copy:{color:C.dim,fontFamily:"Manrope",fontSize: 13,lineHeight:18,marginTop:10},primary:{height:48,borderRadius:radius.md,backgroundColor:C.volt,alignItems:"center",justifyContent:"center",marginTop:12},primaryText:{color:C.bg,fontFamily:"ManropeSemiBold",fontSize: 13,},tip:{flexDirection:"row",gap:10,paddingVertical:10,borderBottomWidth:1,borderBottomColor:C.line},tipNr:{color:C.volt,fontFamily:"ManropeSemiBold",fontSize: 13,},tipText:{color:C.ink,fontFamily:"Manrope",fontSize: 13,lineHeight:17,flex:1},secondary:{height:50,borderRadius:radius.md,borderWidth:1,borderColor:C.line,alignItems:"center",justifyContent:"center"},secondaryText:{color:C.ink,fontFamily:"ManropeSemiBold",fontSize: 13,},
  libraryHead:{paddingTop:8,paddingBottom:2},libraryTitle:{color:C.ink,fontFamily:"Archivo",fontSize:25,letterSpacing:-.7,marginTop:4},
- recoveryItem:{padding:16,backgroundColor:"#101416",borderLeftWidth:2,borderLeftColor:C.red,marginBottom:2},
+ recoveryItem:{padding:16,backgroundColor:women ? C.panel : "#101416",borderLeftWidth:2,borderLeftColor:C.red,marginBottom:2},
  recoveryTop:{flexDirection:"row",alignItems:"center",gap:12},recoveryNr:{color:C.red,fontFamily:"Archivo",fontSize:30},recoveryFlex:{flex:1},recoveryTitle:{color:C.ink,fontFamily:"Archivo",fontSize:18},recoveryDuration:{color:C.dim,fontFamily:"ManropeSemiBold",fontSize: 12,letterSpacing:1,marginTop:2},
- recoveryWhy:{color:C.dim,fontFamily:"Manrope",fontSize: 13,lineHeight:17,marginVertical:10},step:{flexDirection:"row",gap:9,alignItems:"flex-start",paddingVertical:5},stepDot:{width:20,height:20,borderRadius:10,backgroundColor:"#2A1115",color:C.red,textAlign:"center",lineHeight:20,fontFamily:"ManropeSemiBold",fontSize: 12},stepText:{flex:1,color:C.ink,fontFamily:"Manrope",fontSize: 13,lineHeight:17}
-});
+ recoveryWhy:{color:C.dim,fontFamily:"Manrope",fontSize: 13,lineHeight:17,marginVertical:10},step:{flexDirection:"row",gap:9,alignItems:"flex-start",paddingVertical:5},stepDot:{width:20,height:20,borderRadius:10,backgroundColor:women ? C.panel : "#2A1115",color:C.red,textAlign:"center",lineHeight:20,fontFamily:"ManropeSemiBold",fontSize: 12},stepText:{flex:1,color:C.ink,fontFamily:"Manrope",fontSize: 13,lineHeight:17}
+}));

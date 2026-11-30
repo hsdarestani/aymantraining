@@ -1,8 +1,9 @@
+import {themedStyles, getFieldStyles, useAppearance} from "../../theme";
 import {useCallback, useState} from "react";
 import {Pressable, StyleSheet, Text, View, useWindowDimensions} from "react-native";
 import {router, useFocusEffect} from "expo-router";
 import {Check, Circle, LockKeyhole} from "lucide-react-native";
-import {F, FieldAction, FieldLink, FieldMast, FieldPage, FieldState, dateLabel, field, useFieldLocale} from "../../components/FieldKit";
+import {FieldAction, FieldLink, FieldMast, FieldPage, FieldState, dateLabel, useFieldLocale} from "../../components/FieldKit";
 import {Copy} from "../../components/Locale";
 import {api} from "../../lib/api";
 import type {ChapterPreview, DayWorkout, JourneyOverview, LevelPreview} from "../../lib/field-data";
@@ -21,6 +22,10 @@ function goToChapter(enrollmentId: string, chapterId: string) {
 }
 
 function ChapterRow({chapter, enrollmentId}: {chapter: ChapterPreview; enrollmentId: string}) {
+  const appearance = useAppearance();
+  const {F} = appearance;
+  const s = getStyles(appearance);
+  const field = getFieldStyles(appearance);
   const Icon = chapter.finished ? Check : chapter.unlocked ? Circle : LockKeyhole;
   return <Pressable accessibilityRole="button" accessibilityState={{disabled: !chapter.unlocked}} disabled={!chapter.unlocked}
     onPress={() => goToChapter(enrollmentId, chapter.id)} style={({pressed}) => [s.chapter, pressed && s.pressed]}>
@@ -37,6 +42,9 @@ function ChapterRow({chapter, enrollmentId}: {chapter: ChapterPreview; enrollmen
 }
 
 export default function Training() {
+  const appearance = useAppearance();
+  const s = getStyles(appearance);
+  const field = getFieldStyles(appearance);
   const locale = useFieldLocale();
   const {width} = useWindowDimensions();
   const compact = width < 380;
@@ -181,13 +189,17 @@ export default function Training() {
   </FieldPage>;
 }
 
-const s = StyleSheet.create({
+const getStyles = themedStyles((appearance) => {
+  const {C, women} = appearance;
+  const field = getFieldStyles(appearance);
+  const {F} = appearance;
+  return StyleSheet.create({
   intro: {paddingHorizontal: 20, paddingTop: 23, paddingBottom: 18, gap: 4},
   partialNotice: {marginHorizontal: 20, marginBottom: 14, borderLeftWidth: 2, borderColor: F.red, paddingLeft: 10, gap: 2},
   partialText: {...field.sub, color: F.muted},
   label: {...field.type, color: F.signal},
   title: {fontFamily: "Archivo", fontSize: 36, lineHeight: 40, letterSpacing: -1.5, color: F.chalk},
-  next: {backgroundColor: F.signal, marginHorizontal: 20, padding: 15, gap: 8, borderLeftWidth: 4, borderColor: "#9EBE00"},
+  next: {backgroundColor: F.signal, marginHorizontal: 20, padding: 15, gap: 8, borderLeftWidth: 4, borderColor: women ? C.volt : "#9EBE00"},
   nextLabel: {...field.type, color: F.ink},
   nextTitle: {fontFamily: "Archivo", fontSize: 26, lineHeight: 31, color: F.ink, flexShrink: 1},
   nextTitleCompact: {fontSize: 23, lineHeight: 27},
@@ -196,9 +208,9 @@ const s = StyleSheet.create({
   enrollment: {paddingHorizontal: 20, marginTop: 16, flexDirection: "row", flexWrap: "wrap", gap: 10},
   enrollmentChoice: {minHeight: 44, borderBottomWidth: 1, borderColor: F.line, justifyContent: "center"},
   track: {marginHorizontal: 20, marginTop: 22, position: "relative"},
-  lane: {position: "absolute", left: 23, top: 15, bottom: 22, width: 1, backgroundColor: "#555B49"},
+  lane: {position: "absolute", left: 23, top: 15, bottom: 22, width: 1, backgroundColor: women ? C.panel : "#555B49"},
   level: {minHeight: 52, flexDirection: "row", alignItems: "center", gap: 11, paddingVertical: 4},
-  numberWrap: {width: 47, minHeight: 39, backgroundColor: F.bg, borderWidth: 1, borderColor: "#424641",
+  numberWrap: {width: 47, minHeight: 39, backgroundColor: F.bg, borderWidth: 1, borderColor: women ? C.line : "#424641",
     justifyContent: "center", alignItems: "center"},
   selectedNumber: {backgroundColor: F.chalk, borderColor: F.chalk},
   number: {fontFamily: "Archivo", fontSize: 21, color: F.muted, fontVariant: ["tabular-nums"]},
@@ -216,4 +228,5 @@ const s = StyleSheet.create({
   links: {marginHorizontal: 20, marginTop: 24, gap: 8},
   workout: {minHeight: 49, borderBottomWidth: 1, borderColor: F.line, justifyContent: "center", paddingVertical: 8},
   tools: {flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", gap: 12},
+});
 });

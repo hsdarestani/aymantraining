@@ -1,4 +1,5 @@
 "use client";
+import RecordedAudio from "../components/RecordedAudio";
 
 import {useCallback, useEffect, useRef, useState, type FormEvent} from "react";
 import {Copy, LocalizedElement, LocalizedValue, useT} from "../components/Locale";
@@ -202,7 +203,7 @@ export default function CoachClient({userId, initial, initialCursor, canWrite, i
         <time><LocalizedValue value={new Date(message.createdAt)} options={{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}}/></time></div>
       {message.text && <p>{message.text}</p>}
       {message.mediaId && (message.kind==="VOICE" ?
-        <audio controls preload="none" src={"/api/media/"+message.mediaId} aria-label={t("Sprachnachricht")}/> :
+        <RecordedAudio src={"/api/media/"+message.mediaId} aria-label={t("Sprachnachricht")}/> :
         message.kind==="VIDEO" && <video controls playsInline preload="none" src={"/api/media/"+message.mediaId} aria-label={t("Technikvideo")}/>)}
     </li>)}</ol> : <p><Copy text="Hier ist Platz für deine erste Frage."/></p>}
     {canWrite && <form className="bd-coach-composer" onSubmit={send}>

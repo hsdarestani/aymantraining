@@ -30,9 +30,9 @@ export default function DashboardPreference(){
   finally{setBusy(false)}
  }
  if(!value?.enabled)return null;
- return <section className="panel" aria-label="Deine Trainingsansicht" style={{padding:22,display:"grid",gap:13}}>
+ return <section className="panel" aria-labelledby="training-view-settings" style={{padding:22,display:"grid",gap:13}}>
   <span className="eyebrow"><Copy text="DEINE TRAININGSANSICHT"/></span>
-  <h2><Copy text="Du entscheidest, was du siehst."/></h2>
+  <h2 id="training-view-settings"><Copy text="Du entscheidest, was du siehst."/></h2>
   <p className="muted"><Copy text="Die Frauenansicht ist freiwillig. Beide Ansichten enthalten dieselben Sportarten, Trainingswege und Zugriffsrechte."/></p>
   <div style={{display:"flex",flexWrap:"wrap",gap:10}}>
    <button type="button" aria-pressed={value.mode==="GENERAL"} className={value.mode==="GENERAL"?"primary compact":"secondary"}
@@ -46,7 +46,7 @@ export default function DashboardPreference(){
     <span><Copy text="Aufnahmen mit Trainerinnen bevorzugen, sofern vorhanden"/></span>
   </label>}
   <p className="muted"><Copy text="Das ändert weder deine Einstufung noch Trainingspläne. Zyklusdaten werden hier nicht erhoben."/></p>
-  {saved&&<p role="status" style={{color:"#d4ff00"}}><Copy text={saved}/></p>}
+  {saved&&<p role="status" style={{color:"var(--volt)"}}><Copy text={saved}/></p>}
   {error&&<p role="alert" style={{color:"#ffb6b6"}}><Copy text={error}/></p>}
  </section>;
 }

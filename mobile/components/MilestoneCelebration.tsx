@@ -2,12 +2,14 @@ import {useCallback,useEffect,useRef,useState} from "react";
 import {AccessibilityInfo,Animated,Easing,Modal,Pressable,StyleSheet,Text,View} from "react-native";
 import {useFocusEffect} from "expo-router";
 import {api} from "../lib/api";
-import {C} from "../theme";
+import {themedStyles, useAppearance} from "../theme";
 import {Copy} from "./Locale";
 type Award={id:string;title:string;message:string;intensity:"SMALL"|"MEDIUM"|"FULL"};
 type Setting={enabled:boolean;reduceMotion:boolean};
 type Response={enabled:boolean;preference:Setting;pending:Award[]};
 export default function MilestoneCelebration(){
+  const appearance = useAppearance();
+  const s = getStyles(appearance);
  const [queue,setQueue]=useState<Award[]>([]),[prefs,setPrefs]=useState<Setting>({enabled:true,reduceMotion:false});
  const [systemReduce,setSystemReduce]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState("");
  const value=useRef(new Animated.Value(1)).current;
@@ -85,24 +87,24 @@ export default function MilestoneCelebration(){
   </View>
  </Modal>;
 }
-const s=StyleSheet.create({
+const getStyles = themedStyles(({C, women}) => StyleSheet.create({
  shade:{flex:1,backgroundColor:"#000D",justifyContent:"center",alignItems:"center",padding:20},
- dialog:{backgroundColor:"#15221A",borderWidth:1,borderTopWidth:4,borderColor:"#86A98A",borderTopColor:C.volt,
+ dialog:{backgroundColor:women ? C.panel : "#15221A",borderWidth:1,borderTopWidth:4,borderColor:women ? C.volt : "#86A98A",borderTopColor:C.volt,
   borderRadius:15,padding:24,width:"100%",maxWidth:440,maxHeight:"95%",alignItems:"center",gap:12},
  visual:{width:160,height:160,alignItems:"center",justifyContent:"center"},
- ring:{position:"absolute",width:105,height:105,borderWidth:2,borderColor:"#BAE89A",borderRadius:60,
+ ring:{position:"absolute",width:105,height:105,borderWidth:2,borderColor:women ? C.volt : "#BAE89A",borderRadius:60,
   shadowColor:C.volt,shadowOpacity:.28,shadowRadius:18},
  ringFull:{width:145,height:145,borderRadius:80},
  star:{fontSize:74,color:C.volt},piece:{position:"absolute",left:"49%",top:"49%",width:6,height:6,
   backgroundColor:"#E3FF85",borderRadius:2},
- kicker:{fontSize: 12,letterSpacing:1.4,color:"#BAE3B9",fontFamily:"ManropeSemiBold",textAlign:"center"},
+ kicker:{fontSize: 12,letterSpacing:1.4,color:women ? C.dim : "#BAE3B9",fontFamily:"ManropeSemiBold",textAlign:"center"},
  title:{fontSize:27,lineHeight:32,color:C.ink,fontFamily:"Archivo",textAlign:"center"},
- message:{fontSize:14,lineHeight:21,color:"#F1F7F2",fontFamily:"Manrope",textAlign:"center"},
- note:{fontSize: 13,lineHeight:18,color:"#BCD3C0",fontFamily:"Manrope",textAlign:"center"},
- error:{color:"#FFC5C5",fontSize:12,textAlign:"center"},
+ message:{fontSize:14,lineHeight:21,color:women ? C.ink : "#F1F7F2",fontFamily:"Manrope",textAlign:"center"},
+ note:{fontSize: 13,lineHeight:18,color:women ? C.dim : "#BCD3C0",fontFamily:"Manrope",textAlign:"center"},
+ error:{color:women ? C.red : "#FFC5C5",fontSize:12,textAlign:"center"},
  action:{width:"100%",minHeight:51,backgroundColor:C.volt,alignItems:"center",justifyContent:"center",
-  borderRadius:7,marginTop:8},actionText:{fontSize:13,color:"#132013",fontFamily:"ManropeSemiBold"},
+  borderRadius:7,marginTop:8},actionText:{fontSize:13,color:women ? C.dim : "#132013",fontFamily:"ManropeSemiBold"},
  quiet:{minHeight:42,justifyContent:"center",alignItems:"center"},
- quietText:{fontSize: 13,color:"#E0ECE0",fontFamily:"ManropeSemiBold",textDecorationLine:"underline"},
+ quietText:{fontSize: 13,color:women ? C.ink : "#E0ECE0",fontFamily:"ManropeSemiBold",textDecorationLine:"underline"},
  disabled:{opacity:.5}
-});
+}));

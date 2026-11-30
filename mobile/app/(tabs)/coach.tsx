@@ -1,14 +1,18 @@
+import {themedStyles, getFieldStyles, useAppearance} from "../../theme";
 import {useCallback, useMemo, useRef, useState} from "react";
 import {KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View} from "react-native";
 import {router, useFocusEffect} from "expo-router";
 import {Mic, Radio, Video} from "lucide-react-native";
-import {AudioModule, RecordingPresets, setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus, useAudioRecorder} from "expo-audio";
+import {AudioModule, RecordingPresets, setAudioModeAsync, useAudioRecorder} from "expo-audio";
 import * as ImagePicker from "expo-image-picker";
 import {useVideoPlayer, VideoView} from "expo-video";
-import {F, FieldAction, FieldLink, FieldMast, FieldPage, FieldState, field, useFieldLocale} from "../../components/FieldKit";
+import {FieldAction, FieldLink, FieldMast, FieldPage, FieldState, useFieldLocale} from "../../components/FieldKit";
+import VoiceMessage from "../../components/VoiceMessage";
 import {Copy, LocalizedTextInput} from "../../components/Locale";
 import {API, ApiError, api} from "../../lib/api";
 import type {CoachBrief, DailyCoach} from "../../lib/field-data";
+import {translate} from "../../lib/i18n/locale";
+import {stopRecordedAudio} from "../../lib/recorded-audio";
 import {getSession} from "../../lib/session";
 
 type Message = {
@@ -22,24 +26,19 @@ type Attachment = {
 const messagesPath = "/api/messages?recent=1";
 const maxVideoSize = 100 * 1024 * 1024;
 
-function Voice({mediaId, token}: {mediaId: string; token: string}) {
-  const source = useMemo(() => ({uri: API + "/api/media/" + mediaId, headers: {Authorization: "Bearer " + token}}), [mediaId, token]);
-  const player = useAudioPlayer(source);
-  const status = useAudioPlayerStatus(player);
-  return <FieldLink label={status.playing ? "Pausieren" : "Sprachnachricht abspielen"} onPress={() => {
-    if (status.playing) player.pause();
-    else if (status.didJustFinish) void player.seekTo(0).then(() => player.play()).catch(() => undefined);
-    else player.play();
-  }}/>;
-}
-
 function Clip({mediaId, token}: {mediaId: string; token: string}) {
+  const appearance = useAppearance();
+  const s = getStyles(appearance);
   const source = useMemo(() => ({uri: API + "/api/media/" + mediaId, headers: {Authorization: "Bearer " + token}}), [mediaId, token]);
   const player = useVideoPlayer(source);
   return <VideoView style={s.video} player={player} nativeControls contentFit="contain"/>;
 }
 
 export default function Coach() {
+  const appearance = useAppearance();
+  const {F} = appearance;
+  const s = getStyles(appearance);
+  const field = getFieldStyles(appearance);
   const locale = useFieldLocale();
   const [pane, setPane] = useState<"feedback" | "messages">("feedback");
   const [daily, setDaily] = useState<DailyCoach | null>(null);
@@ -172,6 +171,7 @@ export default function Coach() {
         const permission = await AudioModule.requestRecordingPermissionsAsync();
         if (!permission.granted) throw new Error("Erlaube den Mikrofonzugriff, um Sprache aufzunehmen.");
         if (!screenActive.current) return;
+        stopRecordedAudio();
         await setAudioModeAsync({allowsRecording: true, playsInSilentMode: true});
         await recorder.prepareToRecordAsync();
         if (!screenActive.current) return;
@@ -274,7 +274,7 @@ export default function Coach() {
                 </View>
                 {!!item.text && <Text style={field.body}>{item.text}</Text>}
                 {item.mediaId && item.kind !== "TEXT" && token ? (activeMedia === item.id ?
-                  item.kind === "VOICE" ? <Voice mediaId={item.mediaId} token={token}/> : <Clip mediaId={item.mediaId} token={token}/>
+                  item.kind === "VOICE" ? <VoiceMessage mediaId={item.mediaId} disabled={recording}/> : <Clip mediaId={item.mediaId} token={token}/>
                   : <FieldLink label={item.kind === "VOICE" ? "Sprachnachricht öffnen" : "Technikvideo ansehen"} onPress={() => setActiveMedia(item.id)}/>) : null}
               </View>;
             })}
@@ -292,12 +292,12 @@ export default function Coach() {
             <FieldAction label="Senden" disabled={busy || recording || (!text.trim() && !attachment)} onPress={() => void send()}/>
           </View>
           <View style={s.attachments}>
-            <Pressable accessibilityRole="button" accessibilityLabel={recording ? "Aufnahme beenden" : "Sprache aufnehmen"} disabled={busy || !!attachment}
+            <Pressable accessibilityRole="button" accessibilityLabel={translate(recording ? "Aufnahme beenden" : "Sprache aufnehmen")} disabled={busy || !!attachment}
               onPress={() => void toggleVoice()} style={s.mediaButton}>
               <Mic color={recording ? F.red : F.muted} size={17}/>
               <Text style={[s.mediaLabel, recording && s.recording]}><Copy text={recording ? "Aufnahme beenden" : "Sprache"}/></Text>
             </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel="Technikvideo auswählen" disabled={busy || recording || !!attachment}
+            <Pressable accessibilityRole="button" accessibilityLabel={translate("Technikvideo auswählen")} disabled={busy || recording || !!attachment}
               onPress={() => void pickVideo()} style={s.mediaButton}>
               <Video color={F.muted} size={17}/><Text style={s.mediaLabel}><Copy text="Technikvideo"/></Text>
             </Pressable>
@@ -311,7 +311,11 @@ export default function Coach() {
   </FieldPage>;
 }
 
-const s = StyleSheet.create({
+const getStyles = themedStyles((appearance) => {
+  const {C, women} = appearance;
+  const field = getFieldStyles(appearance);
+  const {F} = appearance;
+  return StyleSheet.create({
   flex: {flex: 1},
   switch: {marginHorizontal: 20, flexDirection: "row", borderBottomWidth: 1, borderColor: F.line, marginTop: 6},
   switchItem: {flex: 1, minHeight: 48, justifyContent: "center", alignItems: "center", borderBottomWidth: 2, borderColor: "transparent"},
@@ -323,15 +327,15 @@ const s = StyleSheet.create({
   signalRow: {flexDirection: "row", alignItems: "center", gap: 9},
   signalLabel: {...field.type, color: F.signal},
   heroTitle: {fontFamily: "Archivo", color: F.chalk, fontSize: 43, letterSpacing: -1.9, lineHeight: 48},
-  dispatch: {backgroundColor: "#232820", padding: 18, borderLeftWidth: 3, borderColor: F.signal, gap: 9},
-  dispatchLabel: {...field.type, color: "#BECB9C"},
+  dispatch: {backgroundColor: women ? C.panel : "#232820", padding: 18, borderLeftWidth: 3, borderColor: F.signal, gap: 9},
+  dispatchLabel: {...field.type, color: women ? C.dim : "#BECB9C"},
   dispatchTitle: {...field.heading, fontSize: 25},
-  dispatchCopy: {...field.body, color: "#E2E5D6"},
+  dispatchCopy: {...field.body, color: women ? C.ink : "#E2E5D6"},
   links: {marginTop: 14, gap: 2},
   transcript: {paddingHorizontal: 20, paddingTop: 18, paddingBottom: 16, gap: 9},
   locked: {gap: 12, paddingVertical: 20},
   entry: {borderLeftWidth: 2, borderColor: F.line, padding: 12, gap: 5, backgroundColor: F.surface},
-  fromCoach: {borderColor: F.signal, backgroundColor: "#20251E"},
+  fromCoach: {borderColor: F.signal, backgroundColor: women ? C.panel : "#20251E"},
   entryHead: {flexDirection: "row", justifyContent: "space-between", gap: 10},
   time: {...field.sub, fontSize: 13},
   video: {width: "100%", height: 210, backgroundColor: F.bg},
@@ -343,4 +347,5 @@ const s = StyleSheet.create({
   mediaLabel: {...field.sub, fontFamily: "ManropeSemiBold"},
   recording: {color: F.red},
   attachment: {flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap"},
+});
 });

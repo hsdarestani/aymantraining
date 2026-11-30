@@ -18,7 +18,7 @@ concurrency:
 jobs:
   trigger:
     runs-on: ubuntu-latest
-    timeout-minutes: 105
+    timeout-minutes: 125
     steps:
       - uses: actions/checkout@v4
 
@@ -82,9 +82,9 @@ jobs:
         if: steps.request.outputs.enabled == 'true'
         run: |
           set -euo pipefail
-          for attempt in $(seq 1 20); do
+          for attempt in $(seq 1 60); do
             status="$(curl -sS --connect-timeout 8 --max-time 15 -o /dev/null -w '%{http_code}' https://bedifferent.smarbiz.sbs/api/voice-preference || true)"
-            if [ "$status" = "401" ] && curl -fsS --max-time 15 https://bedifferent.smarbiz.sbs/api/ready | jq -e '.ok == true and .release == "749108c423ad6ac630dcb56ec20e18357b9be474"' >/dev/null; then
+            if [ "$status" = "401" ] && curl -fsS --max-time 15 https://bedifferent.smarbiz.sbs/api/ready | jq -e --arg sha "$GITHUB_SHA" '.ok == true and .release == $sha' >/dev/null; then
               echo "Compatible coach voice production backend is active."
               exit 0
             fi

@@ -1,3 +1,4 @@
+import {themedStyles, useAppearance, getFieldStyles} from "../theme";
 import type {ReactNode, Ref} from "react";
 import {ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, View} from "react-native";
 import type {RefreshControlProps} from "react-native";
@@ -6,29 +7,19 @@ import Svg, {Path} from "react-native-svg";
 import {Copy, LanguagePicker} from "./Locale";
 import {useLocale} from "../lib/i18n/locale";
 
-export const F = {
-  bg: "#0D0F10",
-  surface: "#181B1C",
-  line: "#343838",
-  chalk: "#EFEEE6",
-  ink: "#151711",
-  muted: "#AEB2AE",
-  darkMuted: "#50544C",
-  signal: "#D4FF00",
-  red: "#FF756E",
-};
-
 export function FieldPage({children, scroll = true, scrollRef, refreshControl}: {
   children: ReactNode;
   scroll?: boolean;
   scrollRef?: Ref<ScrollView>;
   refreshControl?: React.ReactElement<RefreshControlProps>;
 }) {
+  const appearance = useAppearance();
+  const styles = getStyles(appearance);
   return (
     <SafeAreaView edges={["top", "left", "right"]} style={styles.safe}>
       {scroll ? (
         <ScrollView ref={scrollRef} contentContainerStyle={styles.scroll} refreshControl={refreshControl}
-          keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+          keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets>
           <View style={styles.width}>{children}</View>
         </ScrollView>
       ) : <View style={[styles.width, styles.fill]}>{children}</View>}
@@ -37,6 +28,10 @@ export function FieldPage({children, scroll = true, scrollRef, refreshControl}: 
 }
 
 export function FieldMast({section, language = false}: {section: string; language?: boolean}) {
+  const appearance = useAppearance();
+  const {F} = appearance;
+  const styles = getStyles(appearance);
+  const field = getFieldStyles(appearance);
   return (
     <View style={styles.mast}>
       <View style={styles.brand}>
@@ -53,17 +48,23 @@ export function FieldMast({section, language = false}: {section: string; languag
 export function FieldAction({label, onPress, tone = "signal", disabled = false, testID}: {
   label: string; onPress: () => void; tone?: "signal" | "quiet" | "ink"; disabled?: boolean; testID?: string;
 }) {
+  const appearance = useAppearance();
+  const styles = getStyles(appearance);
   const quiet = tone === "quiet";
   return (
     <Pressable accessibilityRole="button" accessibilityState={{disabled}} disabled={disabled} onPress={onPress} testID={testID}
       android_ripple={{color: quiet || tone === "ink" ? "#FFFFFF24" : "#00000022"}}
       style={({pressed}) => [styles.action, quiet && styles.quiet, tone === "ink" && styles.ink, (pressed || disabled) && styles.pressed]}>
-      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.90} style={[styles.actionText, tone !== "signal" && styles.lightText]}><Copy text={label}/></Text>
+      <Text style={[styles.actionText, tone !== "signal" && styles.lightText]}><Copy text={label}/></Text>
     </Pressable>
   );
 }
 
 export function FieldState({loading, error, retry}: {loading?: boolean; error?: string | null; retry?: () => void}) {
+  const appearance = useAppearance();
+  const {F} = appearance;
+  const styles = getStyles(appearance);
+  const field = getFieldStyles(appearance);
   if (loading) return <View style={styles.state}><ActivityIndicator color={F.signal}/></View>;
   if (!error) return null;
   return (
@@ -75,8 +76,10 @@ export function FieldState({loading, error, retry}: {loading?: boolean; error?: 
 }
 
 export function FieldLink({label, onPress}: {label: string; onPress: () => void}) {
+  const appearance = useAppearance();
+  const styles = getStyles(appearance);
   return <Pressable accessibilityRole="button" style={({pressed}) => [styles.link, pressed && styles.pressed]} onPress={onPress}>
-    <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.90} style={styles.linkText}><Copy text={label}/></Text>
+    <Text style={styles.linkText}><Copy text={label}/></Text>
   </Pressable>;
 }
 
@@ -91,15 +94,7 @@ export function dateLabel(date: string, locale: string, options: Intl.DateTimeFo
   return value.toLocaleDateString(locale, {...options, timeZone: calendar ? "UTC" : zone});
 }
 
-export const field = StyleSheet.create({
-  type: {color: F.muted, fontFamily: "ManropeSemiBold", fontSize: 13, letterSpacing: 1},
-  heading: {color: F.chalk, fontFamily: "Archivo", fontSize: 28, letterSpacing: -.75},
-  body: {color: F.chalk, fontFamily: "Manrope", fontSize: 15, lineHeight: 22},
-  sub: {color: F.muted, fontFamily: "Manrope", fontSize: 13, lineHeight: 20},
-  group: {marginHorizontal: 20},
-});
-
-const styles = StyleSheet.create({
+const getStyles = themedStyles(({F}) => StyleSheet.create({
   safe: {flex: 1, backgroundColor: F.bg},
   width: {width: "100%", maxWidth: 640, alignSelf: "center"},
   fill: {flex: 1},
@@ -113,11 +108,11 @@ const styles = StyleSheet.create({
     justifyContent: "center", alignItems: "center", borderRadius: 3},
   quiet: {backgroundColor: "transparent", borderWidth: 1, borderColor: F.line},
   ink: {backgroundColor: F.ink},
-  actionText: {color: F.ink, fontFamily: "ManropeSemiBold", fontSize: 15, textAlign: "center", flexShrink: 1},
+  actionText: {color: F.ink, fontFamily: "ManropeSemiBold", fontSize: 16, textAlign: "center", flexShrink: 1},
   lightText: {color: F.chalk},
   pressed: {opacity: .68},
   state: {paddingVertical: 48, alignItems: "center"},
   error: {margin: 20, gap: 12, alignItems: "flex-start", borderLeftWidth: 2, borderColor: F.red, paddingLeft: 12},
   link: {alignSelf: "flex-start", minHeight: Platform.OS === "ios" ? 44 : 48, justifyContent: "center", paddingVertical: 8},
-  linkText: {color: F.chalk, fontFamily: "ManropeSemiBold", fontSize: 14, textDecorationLine: "underline"},
-});
+  linkText: {color: F.chalk, fontFamily: "ManropeSemiBold", fontSize: 15, textDecorationLine: "underline"},
+}));

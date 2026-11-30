@@ -86,7 +86,7 @@ export default function JourneyOverview({initial,embedded=false}:{initial?:Overv
   finally{setBusy(false);}
  }
  if(loading)return <p role="status"><Copy text="Trainingsweg wird geladen …"/></p>;
- if(!data)return <p role="alert" className="j7-error">{error||"Trainingsweg nicht erreichbar."}</p>;
+ if(!data)return <p role="alert" className="j7-error"><Copy text={error||"Trainingsweg nicht erreichbar."}/></p>;
  const path=data.enrollments.find(e=>e.id===selectedPath)??data.enrollments.find(e=>e.state==="ACTIVE")??data.enrollments[0];
  return <div className="j7-stack">
   {error&&<p role="alert" className="j7-error"><Copy text={error}/></p>}{notice&&<p role="status" className="j7-success"><Copy text={notice}/></p>}

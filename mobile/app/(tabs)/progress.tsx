@@ -1,8 +1,9 @@
+import {themedStyles, getFieldStyles, useAppearance} from "../../theme";
 import {useCallback, useState} from "react";
 import {Pressable, StyleSheet, Text, View, useWindowDimensions} from "react-native";
 import {router, useFocusEffect} from "expo-router";
 import Svg, {Circle, Line, Path, Text as SvgText} from "react-native-svg";
-import {F, FieldAction, FieldLink, FieldMast, FieldPage, FieldState, dateLabel, field, useFieldLocale} from "../../components/FieldKit";
+import {FieldAction, FieldLink, FieldMast, FieldPage, FieldState, dateLabel, useFieldLocale} from "../../components/FieldKit";
 import {Copy} from "../../components/Locale";
 import {api, ApiError} from "../../lib/api";
 import type {Dashboard} from "../../lib/field-data";
@@ -48,6 +49,9 @@ function Trace({points}: {points: Snapshot[]}) {
 }
 
 export default function Progress() {
+  const appearance = useAppearance();
+  const s = getStyles(appearance);
+  const field = getFieldStyles(appearance);
   const locale = useFieldLocale();
   const {width} = useWindowDimensions();
   const compact = width < 380;
@@ -203,7 +207,11 @@ export default function Progress() {
   </FieldPage>;
 }
 
-const s = StyleSheet.create({
+const getStyles = themedStyles((appearance) => {
+  const {C, women} = appearance;
+  const field = getFieldStyles(appearance);
+  const {F} = appearance;
+  return StyleSheet.create({
   wall: {backgroundColor: F.chalk, paddingHorizontal: 20, paddingTop: 22, paddingBottom: 14, borderTopWidth: 3, borderColor: F.signal},
   wallHeader: {flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: 10},
   scoreGroup: {flex: 1, minWidth: 0},
@@ -212,20 +220,20 @@ const s = StyleSheet.create({
   score: {color: F.ink, fontFamily: "Archivo", fontSize: 82, lineHeight: 86, letterSpacing: -4, fontVariant: ["tabular-nums"]},
   scoreCompact: {fontSize: 66, lineHeight: 71, letterSpacing: -3},
   scale: {color: F.darkMuted, fontFamily: "ManropeSemiBold", fontSize: 17},
-  stamp: {borderLeftWidth: 1, borderColor: "#A7AA9F", paddingLeft: 10, gap: 3, marginTop: 3, maxWidth: "48%", flexShrink: 1},
+  stamp: {borderLeftWidth: 1, borderColor: women ? C.volt : "#A7AA9F", paddingLeft: 10, gap: 3, marginTop: 3, maxWidth: "48%", flexShrink: 1},
   stampCompact: {paddingLeft: 7},
   stampDate: {color: F.ink, fontFamily: "Archivo", fontSize: 18},
   darkSmall: {color: F.darkMuted, fontFamily: "ManropeSemiBold", fontSize: 12},
-  scoreNotice: {color: "#394521", fontFamily: "ManropeSemiBold", fontSize: 13, marginTop: 4},
+  scoreNotice: {color: women ? C.dim : "#394521", fontFamily: "ManropeSemiBold", fontSize: 13, marginTop: 4},
   scoreExplainer: {color: F.darkMuted, fontFamily: "Manrope", fontSize: 13, lineHeight: 19, marginTop: 10, marginBottom: 6},
-  periods: {flexDirection: "row", marginTop: 5, marginBottom: 8, borderBottomWidth: 1, borderColor: "#B9BBB0"},
+  periods: {flexDirection: "row", marginTop: 5, marginBottom: 8, borderBottomWidth: 1, borderColor: women ? C.volt : "#B9BBB0"},
   period: {minHeight: 44, flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 3, borderBottomWidth: 2, borderColor: "transparent"},
-  periodOn: {borderColor: "#394521"},
+  periodOn: {borderColor: women ? C.line : "#394521"},
   periodTextOn: {color: F.ink},
   axis: {flexDirection: "row", justifyContent: "space-between", paddingTop: 4},
-  noPlot: {minHeight: 54, justifyContent: "center", borderTopWidth: 1, borderColor: "#C6C7BA"},
-  singlePoint: {minHeight: 72, flexDirection: "row", alignItems: "center", gap: 13, borderTopWidth: 1, borderColor: "#C6C7BA", paddingVertical: 12},
-  singleMarker: {height: 13, width: 13, borderRadius: 7, backgroundColor: "#394521"},
+  noPlot: {minHeight: 54, justifyContent: "center", borderTopWidth: 1, borderColor: women ? C.volt : "#C6C7BA"},
+  singlePoint: {minHeight: 72, flexDirection: "row", alignItems: "center", gap: 13, borderTopWidth: 1, borderColor: women ? C.volt : "#C6C7BA", paddingVertical: 12},
+  singleMarker: {height: 13, width: 13, borderRadius: 7, backgroundColor: women ? C.panel : "#394521"},
   singleCopy: {flex: 1, minWidth: 0, gap: 2},
   singleValue: {color: F.ink, fontFamily: "Archivo", fontSize: 20},
   partialNotice: {marginHorizontal: 20, marginTop: 16, paddingLeft: 11, borderLeftWidth: 2, borderColor: F.signal, gap: 2},
@@ -249,4 +257,5 @@ const s = StyleSheet.create({
   meter: {height: 3, flex: 1, backgroundColor: F.line},
   meterFill: {height: 3, backgroundColor: F.signal},
   disciplineValue: {...field.body, minWidth: 27, textAlign: "right", fontVariant: ["tabular-nums"]},
+});
 });

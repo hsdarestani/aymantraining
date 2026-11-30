@@ -61,8 +61,14 @@ export async function GET(request:Request){
  }
  const rows=await prisma.systemSetting.findMany({where:{key:{startsWith:prefix}},orderBy:{updatedAt:"desc"}});
  const locale=params.get("locale")==="en"?"en":"de";
- const items=rows.map(r=>r.value as unknown as Item).filter(item=>playback?(item.active&&isAudience(item,user.sex)&&item.locale===locale):canManage||(item.active&&isAudience(item,user.sex)));
- if(playback)items.sort((a,b)=>Number(a.audience==="GENERAL")-Number(b.audience==="GENERAL"));
+ const allowOtherLanguage=params.get("fallback")==="1";
+ const items=rows.map(row=>row.value as unknown as Item).filter(item=>{
+  const assigned=item.active&&isAudience(item,user.sex);
+  if(!playback)return canManage||assigned;
+  return assigned&&(item.locale===locale||(allowOtherLanguage&&["de","en"].includes(item.locale)));
+ });
+ if(playback)items.sort((a,b)=>Number(a.locale!==locale)-Number(b.locale!==locale)
+  ||Number(a.audience==="GENERAL")-Number(b.audience==="GENERAL"));
  return NextResponse.json({ok:true,items:items.map(view)},{headers:{"cache-control":"private, no-store"}});
 }
 export async function POST(request:Request){

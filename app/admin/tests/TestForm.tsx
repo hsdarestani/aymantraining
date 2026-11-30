@@ -37,7 +37,7 @@ export default function TestForm({users}:{users:{id:string;name:string}[]}){
  }
 
  return <article className="panel mini-form">
-  <span className="eyebrow">TEST BUILDER</span><h2><Copy text={"Test zuweisen"}/></h2>
+  <span className="eyebrow"><Copy text={"TESTEDITOR"}/></span><h2><Copy text={"Test zuweisen"}/></h2>
   <select value={userId} onChange={e=>setUserId(e.target.value)}>{users.map(u=><option key={u.id} value={u.id}>{u.name}</option>)}</select>
   <input value={name} onChange={e=>setName(e.target.value)}/>
   <div className="test-block-grid">{blocks.map(([metric,label,unit])=><button type="button" key={metric} className={selected.includes(metric)?"selected":""} onClick={()=>setSelected(x=>x.includes(metric)?x.filter(v=>v!==metric):[...x,metric])}><strong><Copy text={label}/></strong><small>{unit}</small></button>)}</div>

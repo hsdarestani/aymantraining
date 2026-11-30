@@ -11,16 +11,20 @@ import {useVideoPlayer,VideoView} from "expo-video";
 import Brand from "../components/Brand";
 import {Card,Eyebrow,SectionTitle} from "../components/Card";
 import {api} from "../lib/api";
-import {C,radius} from "../theme";
+import {radius, themedStyles, useAppearance} from "../theme";
 
 type Block={metric:string;label:string;unit:string;instructions?:string;instructionVideoUrl?:string};
 
 function InstructionVideo({uri}:{uri:string}){
+  const appearance = useAppearance();
+  const s = getStyles(appearance);
  const player=useVideoPlayer(uri,p=>{p.loop=true;p.muted=true});
  return <View style={s.videoWrap}><VideoView style={s.video} player={player} nativeControls contentFit="cover"/></View>;
 }
 
 export default function Tests(){
+  const appearance = useAppearance();
+  const s = getStyles(appearance);
  const [items,setItems]=useState<any[]>([]);
  const [values,setValues]=useState<Record<string,string>>({});
  const [proofs,setProofs]=useState<Record<string,string>>({});
@@ -89,15 +93,17 @@ export default function Tests(){
 }
 
 function History({items}:{items:any[]}){
+  const appearance = useAppearance();
+  const s = getStyles(appearance);
  return <Card><Eyebrow><Copy text={"LEISTUNGSVERLAUF"}/></Eyebrow>{items.filter(x=>x.completedAt).slice(0,20).map((x:any,i:number)=>{
   const prev=items.filter(y=>y.completedAt).slice(0,20)[i+1];
   const current=x.results?.[0]?.value,old=prev?.results?.find((r:any)=>r.metric===x.results?.[0]?.metric)?.value;
   const diff=current!=null&&old!=null?current-old:null;
-  return <View style={s.history} key={x.id}><View><Text style={s.label}>{x.name}</Text><Text style={s.note}><LocalizedValue value={new Date(x.completedAt)} format="toLocaleDateString"/></Text></View><View style={{alignItems:"flex-end"}}><Text style={s.histVal}>{current??"Keine Angabe"} {x.results?.[0]?.unit??""}</Text>{diff!=null?<Text style={diff>=0?s.up:s.down}>{diff>=0?"+":""}{Math.round(diff*10)/10}</Text>:null}</View></View>
+  return <View style={s.history} key={x.id}><View><Text style={s.label}>{x.name}</Text><Text style={s.note}><LocalizedValue value={new Date(x.completedAt)} format="toLocaleDateString"/></Text></View><View style={{alignItems:"flex-end"}}><Text style={s.histVal}>{current??<Copy text="Keine Angabe"/>} {x.results?.[0]?.unit??""}</Text>{diff!=null?<Text style={diff>=0?s.up:s.down}>{diff>=0?"+":""}{Math.round(diff*10)/10}</Text>:null}</View></View>
  })}</Card>;
 }
 
-const s=StyleSheet.create({
+const getStyles = themedStyles(({C}) => StyleSheet.create({
  safe:{flex:1,backgroundColor:C.bg},content:{padding:18,paddingBottom:60,gap:12},top:{height:54,flexDirection:"row",justifyContent:"space-between",alignItems:"center"},back:{color:C.dim,fontFamily:"ManropeSemiBold",fontSize: 13,},title:{color:C.ink,fontFamily:"Archivo",fontSize:36,lineHeight:40,letterSpacing:-.8,marginVertical:12},progress:{color:C.volt,fontFamily:"ManropeSemiBold",fontSize: 13,letterSpacing:1.5},
  note:{color:C.dim,fontFamily:"Manrope",fontSize: 13,lineHeight:16,marginTop:6},videoWrap:{marginTop:12,borderRadius:radius.md,overflow:"hidden",backgroundColor:C.panel2},video:{width:"100%",aspectRatio:16/9},timer:{marginTop:14,padding:14,borderRadius:radius.md,backgroundColor:C.panel2},timerValue:{color:C.ink,fontFamily:"Archivo",fontSize:42,fontVariant:["tabular-nums"]},timerActions:{flexDirection:"row",gap:8,marginTop:8},value:{flexDirection:"row",alignItems:"center",gap:8,marginTop:14},input:{flex:1,height:54,borderRadius:12,borderWidth:1,borderColor:C.line,backgroundColor:C.panel2,color:C.ink,textAlign:"center",fontFamily:"Manrope",fontSize:20},unit:{color:C.dim,fontFamily:"ManropeSemiBold",fontSize: 13,},proof:{height:46,borderRadius:radius.md,borderWidth:1,borderColor:C.line,alignItems:"center",justifyContent:"center",marginTop:10},proofText:{color:C.ink,fontFamily:"ManropeSemiBold",fontSize: 13,},nav:{flexDirection:"row",justifyContent:"space-between",alignItems:"center",gap:8,marginTop:14},secondary:{minHeight:42,borderRadius:radius.md,borderWidth:1,borderColor:C.line,alignItems:"center",justifyContent:"center",paddingHorizontal:14},secondaryText:{color:C.ink,fontFamily:"ManropeSemiBold",fontSize: 13,},primarySmall:{minHeight:44,borderRadius:radius.md,backgroundColor:C.volt,alignItems:"center",justifyContent:"center",paddingHorizontal:14},primaryText:{color:C.bg,fontFamily:"ManropeSemiBold",fontSize: 13,},history:{flexDirection:"row",justifyContent:"space-between",alignItems:"center",paddingVertical:11,borderBottomWidth:1,borderBottomColor:C.line},label:{color:C.ink,fontFamily:"ManropeSemiBold",fontSize: 13,},histVal:{color:C.volt,fontWeight:"900"},up:{color:C.green,fontFamily:"ManropeSemiBold",fontSize: 13,},down:{color:C.red,fontFamily:"ManropeSemiBold",fontSize: 13,},status:{color:C.green,fontFamily:"Manrope",fontSize: 13,textAlign:"center"}
-});
+}));

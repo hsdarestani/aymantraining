@@ -1,4 +1,5 @@
 "use client";
+import CoachAudioControls from "../components/CoachAudioControls";
 import {Copy} from "../components/Locale";
 
 import {useEffect,useRef,useState} from "react";
@@ -13,16 +14,13 @@ export default function FocusTimer(){
  const voice=useCoachVoice("MOTIVATION");
  const locale=useLocale();
  const t=(text:string)=>translate(text,locale);
- const voiceLabels=locale==="de"?{unavailable:"Audio momentan nicht verfügbar."}:{unavailable:"Audio unavailable."};
  const [remaining,setRemaining]=useState(LENGTH),[running,setRunning]=useState(false);
- const end=useRef(0),interval=useRef<ReturnType<typeof setInterval>|null>(null),spoken=useRef(-1);
+ const end=useRef(0),interval=useRef<ReturnType<typeof setInterval>|null>(null);
  function stopInterval(){if(interval.current){clearInterval(interval.current);interval.current=null}}
  function tick(){
   const next=Math.max(0,Math.ceil((end.current-Date.now())/1000));
   setRemaining(next);
   if(next===0){stopInterval();setRunning(false);voice.stop();return}
-  const step=Math.floor((LENGTH-next)/16);
-  if(step>spoken.current){spoken.current=step}
  }
  useEffect(()=>{
   return()=>{stopInterval();voice.stop()};
@@ -31,11 +29,11 @@ export default function FocusTimer(){
   if(running){setRemaining(Math.max(0,Math.ceil((end.current-Date.now())/1000)));stopInterval();setRunning(false);voice.stop();return}
   const duration=remaining===0?LENGTH:remaining;
   if(remaining===0)setRemaining(LENGTH);
-  end.current=Date.now()+duration*1000;spoken.current=-1;setRunning(true);
-  voice.play();
+  end.current=Date.now()+duration*1000;setRunning(true);
+  if(voice.item?.locale===locale)voice.play();
   interval.current=setInterval(tick,250);
  }
- function reset(){stopInterval();setRunning(false);setRemaining(LENGTH);spoken.current=-1;voice.stop()}
+ function reset(){stopInterval();setRunning(false);setRemaining(LENGTH);voice.stop()}
  function toggleVoice(){void voice.change(!voice.enabled)}
  const elapsed=LENGTH-remaining;
  const phase=Math.floor(elapsed/4)%2===0?"EINATMEN":"AUSATMEN";
@@ -44,7 +42,7 @@ export default function FocusTimer(){
    <div className={styles.stageHeader}><span className={styles.eyebrow}><Copy text={t("GEFÜHRTE ATEMPAUSE / 001")}/></span><span className={styles.stageCount}><Copy text={t("120 SEKUNDEN")}/></span></div>
    <div className={styles.orbitSpace}>
     <div className={styles.halo+" "+(running?styles.haloActive:"")} aria-hidden="true"/>
-    <div className={styles.orbit} role="timer" aria-label={t("Verbleibende Zeit ")+clock(remaining)} style={{background:"conic-gradient(#D4FF00 "+(elapsed/LENGTH*100)+"%,#2C393C 0%)"}}>
+    <div className={styles.orbit} role="timer" aria-label={t("Verbleibende Zeit ")+clock(remaining)} style={{background:"conic-gradient(var(--volt) "+(elapsed/LENGTH*100)+"%,var(--field-line) 0%)"}}>
      <div className={styles.orbitInner}>
       <span className={styles.clock}>{clock(remaining)}</span>
       <span aria-live="off" className={styles.phase}><Copy text={t(remaining===0?"GESCHAFFT":running?phase:"BEREIT")}/></span>
@@ -60,11 +58,11 @@ export default function FocusTimer(){
   </div>
   <aside className={styles.sidebar}>
    <div className={styles.sidebarNumber}>01<span>/</span>02</div>
-   <div><span className={styles.eyebrow}><Copy text={"BE DIFFERENT / MINDSET"}/></span><h2 className={styles.sideTitle}>STILLNESS<br/><em>IS STRENGTH.</em></h2><p className={styles.sideDescription}><Copy text={t("Ein Moment, der nur dir gehört. Ruhiger Atem, klarer Kopf, volle Kontrolle.")}/></p></div>
+   <div><span className={styles.eyebrow}><Copy text={"BE DIFFERENT / MINDSET"}/></span><h2 className={styles.sideTitle}><Copy text={"RUHE"}/><br/><em><Copy text={"IST STÄRKE."}/></em></h2><p className={styles.sideDescription}><Copy text={t("Ein Moment, der nur dir gehört. Ruhiger Atem, klarer Kopf, volle Kontrolle.")}/></p></div>
    <button type="button" disabled={!voice.ready} role="switch" aria-checked={voice.enabled} className={styles.narration+" "+(voice.enabled?styles.narrationActive:"")} onClick={toggleVoice}>
     <span className={styles.speakerIcon} aria-hidden="true">◖))</span><span className={styles.speakerText}><strong><Copy text={t(voice.enabled?"GUIDE AUDIO AKTIV":"GUIDE AUDIO EINSCHALTEN")}/></strong><small><Copy text={t("Trainerstimme")}/></small></span><span className={styles.switch}><Copy text={voice.enabled?"ON":"OFF"}/></span>
    </button>
-   {voice.error&&<p role="status">{voiceLabels.unavailable}</p>}
+   <CoachAudioControls voice={voice}/>
    <div className={styles.sideFooter}><span><Copy text={t("4 SEK. EIN")}/></span><span className={styles.dot}/><span><Copy text={t("4 SEK. AUS")}/></span><span className={styles.dot}/><span><Copy text={t("KEIN HALTEN")}/></span></div>
   </aside>
  </section>

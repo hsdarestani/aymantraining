@@ -7,6 +7,7 @@ import {getDailyProfile} from "../../lib/daily-profile-service";
 import {localDateKey} from "../../lib/daily-profile";
 import {displayJourneyLevel, JOURNEY_ONBOARDING_GOALS} from "../../lib/journey-onboarding";
 import {getDashboardPreference} from "../../lib/women-dashboard";
+import {womenTrainingContext} from "../../lib/women-training";
 import {privateCycle} from "../../lib/cycle-service";
 import {Copy, LocalizedValue} from "../components/Locale";
 import RhythmHorizon from "../components/RhythmHorizon";
@@ -65,7 +66,6 @@ export default async function Dashboard() {
   const coach = assignment?.coach.name;
   const goal = goals[0]?.type;
   const goalLabel = JOURNEY_ONBOARDING_GOALS.find(item => item.slug === goal)?.label ?? goal;
-  const journeyEnabled = process.env.JOURNEY_OVERVIEW_ENABLED === "true";
   const dayPlan = process.env.JOURNEY_DAILY_ENABLED === "true" && user.role === "ATHLETE" ? "/journey/today" : "/training";
   const timeline = dayLabels.map((label, index) => {
     const date = new Date(+today + (index - 1) * dayMs);
@@ -76,6 +76,34 @@ export default async function Dashboard() {
         .map(w => ({...w, title:displayWorkoutTitle(w.title), completed: Boolean(w.completedAt)})),
     };
   });
+
+  const coachPanel = <aside className="bd-coach-signal">
+        <span className="bd-kicker"><span className="bd-signal"/><Copy text="COACH"/></span>
+        <h2>{coach || brief?.coach.name || <Copy text="Deine Betreuung"/>}</h2>
+        {recommendation && <><span className="bd-kicker"><Copy text="HEUTE WICHTIG"/></span><strong><Copy text={recommendation.title}/></strong><p><Copy text={recommendation.action}/></p></>}
+        {!recommendation && brief && <><strong><Copy text={brief.title}/></strong>{brief.body && <p className="bd-brief-excerpt"><Copy text={brief.body}/></p>}</>}
+        {!recommendation && !brief && <p><Copy text="Halte fest, wie du dich fühlst. Dein Tagescheck hilft bei der nächsten Einheit."/></p>}
+        <div className="bd-signal-actions">
+          <Link prefetch={false} className="bd-text-link" href="/coach"><Copy text="Zum Coach"/></Link>
+          <Link prefetch={false} className="bd-text-link" href={daily.today.hasCheckIn ? dayPlan : "/lifestyle"}><Copy text={daily.today.hasCheckIn ? "Tagesplan" : "Tagescheck"}/></Link>
+        </div>
+      </aside>;
+
+  if (preference.enabled && preference.mode === "WOMEN") {
+    const training = await womenTrainingContext(user.id, daily.date, daily.today.energy, cycle.enabled);
+    return <>
+      {process.env.CELEBRATIONS_ENABLED === "true" && <CelebrationOverlay/>}
+      <WomenDashboard name={user.name} date={daily.date} goals={goals.map(({type}) =>
+        JOURNEY_ONBOARDING_GOALS.find(item => item.slug === type)?.label ?? type)}
+        level={daily.journey.confirmedLevel ? displayJourneyLevel(daily.journey.confirmedLevel) : null}
+        energy={daily.today.energy} sleep={daily.today.sleepHours} completed={daily.plan.completed} scheduled={daily.plan.scheduled}
+        cycleEnabled={cycle.enabled} cycleDay={cycle.forecast?.day ?? null} journalEnergy={training.journalEnergy} guidance={training.guidance}
+        workoutTitle={workout ? displayWorkoutTitle(workout.title) : daily.plan.status === "DONE" ? "Training erledigt." : "Plane dein Training."}
+        workoutHref={workout ? "/training/" + workout.id : dayPlan}
+        workoutAction={workout ? (workout.startedAt ? "Training fortsetzen" : "Einheit öffnen") : "Zum Trainingsplan"}
+        timeline={<RhythmHorizon days={timeline} timeZone={daily.timeZone}/>} coaching={coachPanel}/>
+    </>;
+  }
 
   return <main className="bd-field bd-start" data-bd-screen="start">
     {process.env.CELEBRATIONS_ENABLED === "true" && <CelebrationOverlay/>}
@@ -113,22 +141,10 @@ export default async function Dashboard() {
 
     <div className="bd-start-below">
       <RhythmHorizon days={timeline} timeZone={daily.timeZone}/>
-      <aside className="bd-coach-signal">
-        <span className="bd-kicker"><span className="bd-signal"/><Copy text="COACH"/></span>
-        <h2>{coach || brief?.coach.name || <Copy text="Deine Betreuung"/>}</h2>
-        {recommendation && <><span className="bd-kicker"><Copy text="HEUTE WICHTIG"/></span><strong><Copy text={recommendation.title}/></strong><p><Copy text={recommendation.action}/></p></>}
-        {!recommendation && brief && <><strong><Copy text={brief.title}/></strong>{brief.body && <p className="bd-brief-excerpt"><Copy text={brief.body}/></p>}</>}
-        {!recommendation && !brief && <p><Copy text="Halte fest, wie du dich fühlst. Dein Tagescheck hilft bei der nächsten Einheit."/></p>}
-        <div className="bd-signal-actions">
-          <Link prefetch={false} className="bd-text-link" href="/coach"><Copy text="Zum Coach"/></Link>
-          <Link prefetch={false} className="bd-text-link" href={daily.today.hasCheckIn ? dayPlan : "/lifestyle"}><Copy text={daily.today.hasCheckIn ? "Tagesplan" : "Tagescheck"}/></Link>
-        </div>
-      </aside>
+      {coachPanel}
     </div>
 
-    <WomenDashboard preference={preference} journeyEnabled={journeyEnabled} confirmedLevel={daily.journey.confirmedLevel}
-      completed={daily.plan.completed} scheduled={daily.plan.scheduled} energy={daily.today.energy} sleepHours={daily.today.sleepHours}
-      goals={goals.map(g => g.type)}/>
+
     <footer className="bd-field-links">
       <Link prefetch={false} href="/athlete"><Copy text="Digital Twin"/></Link>
       <Link prefetch={false} href="/focus"><Copy text="BE FOCUSED"/></Link>

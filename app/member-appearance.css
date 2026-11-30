@@ -1,0 +1,114 @@
+html[data-training-view="women"] {
+  --black: #18121d;
+  --graphite: #261d2c;
+  --steel: #34263c;
+  --white: #fff4fa;
+  --ash: #cebbd0;
+  --volt: #f7afc8;
+  --line: #5b4363;
+  --field-bg: var(--black);
+  --field-surface: var(--graphite);
+  --field-raised: var(--steel);
+  --field-ink: var(--white);
+  --field-muted: var(--ash);
+  --field-line: var(--line);
+  --field-edge: #947695;
+  --field-selected: var(--steel);
+  --field-on-accent: var(--black);
+  --field-error: #ffa8ae;
+}
+@media (prefers-color-scheme: light) {
+  html[data-training-view="women"] {
+    color-scheme: light;
+    --black: #fff6fa;
+    --graphite: #f5e8f0;
+    --steel: #eddcec;
+    --white: #2d1933;
+    --ash: #664f69;
+    --volt: #842b59;
+    --line: #c9aecb;
+    --field-edge: #89648c;
+    --field-error: #a72246;
+  }
+}
+html[data-training-view="women"] body { background: var(--black); color: var(--white); }
+[data-training-view="women"] :is(.app-desktop-top, .app-mobile-top, .app-bottom-nav, .app-drawer aside) {
+  background: var(--field-bg) !important;
+  border-color: var(--field-line);
+}
+[data-training-view="women"] :is(.app-desktop-top nav a, .app-mobile-top button, .app-bottom-nav a, .drawer-head button) {
+  color: var(--field-muted);
+}
+[data-training-view="women"] :is(.app-desktop-top nav a.active, .app-bottom-nav a.active) {
+  color: var(--volt);
+  background: var(--field-selected);
+  box-shadow: none;
+}
+[data-training-view="women"] :is(.bd-action, .primary, .cycle-primary) {
+  background: var(--volt);
+  color: var(--field-on-accent);
+  border-color: var(--volt);
+}
+[data-training-view="women"] :is(.bd-action, .primary, .cycle-primary):hover {
+  background: color-mix(in srgb, var(--volt) 85%, var(--field-bg));
+}
+[data-training-view="women"] .member-stage :is(.panel, .cycle-panel, .day-card, .test-card, .session-exercise) {
+  background: var(--field-surface);
+  color: var(--field-ink);
+  border-color: var(--field-line);
+}
+[data-training-view="women"] .member-stage :is(input:not([type="checkbox"], [type="radio"]), select, textarea) {
+  background: var(--field-raised);
+  color: var(--field-ink);
+  border-color: var(--field-edge);
+  color-scheme: inherit;
+}
+[data-training-view="women"] .member-stage :is(.muted, .bd-coach-signal p, .bd-lane-program p, .cycle-panel p) {
+  color: var(--field-muted);
+}
+[data-training-view="women"] :is(.bd-coach-signature, .cycle-kicker, .cycle-intro span, .cycle-panel a, .cycle-back a) {
+  color: var(--volt);
+}
+[data-training-view="women"] :is(.cycle-day, .cycle-hint, .cycle-share-confirm, .cycle-secondary, .app-drawer aside a) {
+  background: var(--field-raised);
+  border-color: var(--field-line);
+  color: var(--field-ink);
+}
+[data-training-view="women"] .cycle-day.selected { border-color: var(--volt); }
+[data-training-view="women"] .cycle-hint { border-inline-start-color: var(--volt); }
+[data-training-view="women"] :is(.cycle-day small, .cycle-panel legend) { color: var(--field-muted); }
+[data-training-view="women"] :is(.cycle-check, .cycle-choices, .cycle-symptoms) input { accent-color: var(--volt); }
+[data-training-view="women"] .app-wordmark img { display: none; }
+[data-training-view="women"] .app-wordmark::before {
+  content: "BE DIFFERENT";
+  color: var(--volt);
+  font: 800 17px/1 Archivo, system-ui, sans-serif;
+  letter-spacing: -.04em;
+}
+
+.app-desktop-top nav a { font-size: max(.875rem, 13px); }
+.member-stage :is(.bd-field .bd-kicker, .cycle-fields label, .cycle-panel legend) { font-size: .875rem; }
+.member-stage :is(.bd-field button, .cycle-primary, .cycle-secondary, .cycle-danger) { font-size: max(.875rem, 14px); }
+.member-stage :is(button, a, input, select, textarea):focus-visible {
+  outline: 2px solid var(--volt);
+  outline-offset: 3px;
+}
+.coach-audio-controls { display: grid; justify-items: start; gap: 8px; margin-block: 10px; }
+.coach-audio-controls p { margin: 0; }
+@media (max-width: 980px) {
+  body .app-bottom-nav a small,
+  body:has(.bd-field) .app-bottom-nav a small {
+    font-size: clamp(10px, 3vw, 12px) !important;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: center;
+    letter-spacing: normal;
+  }
+}
+
+@media (max-width: 980px) and (pointer: coarse) {
+  body:has(.member-stage :is(input:not([type="checkbox"], [type="radio"], [type="button"], [type="file"]), textarea):focus) .app-bottom-nav {
+    visibility: hidden;
+  }
+  .member-stage :is(input, textarea, select) { scroll-margin-block: 5rem; }
+}

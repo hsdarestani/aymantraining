@@ -4,9 +4,20 @@ import english from './en.json';
 export type Locale='de'|'en';
 let locale:Locale='de';const listeners=new Set<()=>void>();
 export function currentLocale(){return locale}
-export function translate(text:string){if(locale==='de')return text;const trimmed=text.trim(),value=(english as Record<string,string>)[trimmed];if(value!==undefined)return text.replace(trimmed,value);
+export function translate(text:string){if(locale==='de')return text;const trimmed=text.trim(),value=(english as Record<string,string>)[trimmed];if(value!==undefined)return text.replace(trimmed,()=>value);
 
  const patterns:[RegExp,(...parts:string[])=>string][]=[
+  [/^Guten Morgen(?:, (.+))?$/,(_,name)=>name ? `Good morning, ${name}` : "Good morning"],
+  [/^(?:Regeneration (\d+) Prozent\. )?Heute: (.+)\.$/,(_,recovery,plan)=>
+    (recovery ? `Recovery ${recovery} percent. ` : "") + `Today: ${plan==="Regeneration und Beständigkeit" ? "recovery and consistency" : plan}.`],
+  [/^In etwa 1 Stunde: (.+)\. Deine Konkurrenz trainiert schon\.$/,(_,workout)=>`In about one hour: ${workout}.`],
+  [/^Du liegst ungefähr (\d+(?:,\d+)?) l unter deinem Tagesziel\.$/,(_,volume)=>`You are about ${volume.replace(",",".")} L short of your daily target.`],
+  [/^Morgen steht (.+) an\. Heute bewusst früher runterfahren\.$/,(_,workout)=>`${workout} is scheduled for tomorrow. Take time to wind down earlier tonight.`],
+  [/^Score ([+-]?\d+) %\. Öffne deinen Wochenreport\.$/,(_,score)=>`Score ${score}%. View your weekly report.`],
+  [/^Neues Abzeichen: (.+)\.$/,(_,badge)=>`New badge: ${badge}.`],
+  [/^Dein Test „(.+)“ ist fällig\.$/,(_,test)=>`Your test “${test}” is due.`],
+  [/^Dein Trainer hat dein Video bei (\d+:\d+) kommentiert\.$/,(_,time)=>`Your coach commented on your video at ${time}.`],
+  [/^(\d+) Wdh\.?$/,(_,count)=>`${count} reps`],
   [/^REGENERATION (\d+|Keine Angabe)$/,(_,a)=>`RECOVERY ${a==='Keine Angabe'?'No data':a}`],
   [/^(.*) · Tag (\d+)$/,(_,a,b)=>`${a} · Day ${b}`],
   [/^(\d+) Übungen importiert(?: · (\d+) Hinweise)?\.$/,(_,a,b)=>`${a} exercises imported${b?` · ${b} notices`:""}.`],

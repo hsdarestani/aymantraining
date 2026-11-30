@@ -1,3 +1,4 @@
+import RecordedAudio from "../components/RecordedAudio";
 import Link from "next/link";
 import {requireUser} from "../../lib/auth";
 import {prisma} from "../../lib/db";
@@ -58,7 +59,7 @@ export default async function CoachPage() {
             <time><LocalizedValue value={brief.publishAt} format="toLocaleDateString"/></time></div>
           <h2><Copy text={brief.title}/></h2>
           {brief.body && <p><Copy text={brief.body}/></p>}
-          {brief.mediaId && <audio controls preload="none" src={"/api/media/"+brief.mediaId} aria-label="Sprachnachricht"/>}
+          {brief.mediaId && <RecordedAudio src={"/api/media/"+brief.mediaId}/>}
           {brief.coach.name && <span className="bd-coach-signature">{brief.coach.name}</span>}
         </> : <>
           <span className="bd-kicker"><Copy text="DEIN WOCHENCHECK"/></span>
@@ -74,7 +75,7 @@ export default async function CoachPage() {
         <Link prefetch={false} className="bd-text-link" href={canSeeDay ? "/journey/today" : "/training"}><Copy text="Deinen Plan ansehen"/></Link>
         {hasFeedback && brief && <details><summary><Copy text="Aktuelle Mitteilung vom Coach"/></summary>
           <strong><Copy text={brief.title}/></strong>{brief.body && <p><Copy text={brief.body}/></p>}
-          {brief.mediaId && <audio controls preload="none" src={"/api/media/"+brief.mediaId} aria-label="Sprachnachricht"/>}
+          {brief.mediaId && <RecordedAudio src={"/api/media/"+brief.mediaId}/>}
         </details>}
       </aside>
     </div>
