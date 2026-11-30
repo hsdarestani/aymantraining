@@ -13,9 +13,11 @@ import {Card,Eyebrow,SectionTitle} from "../../components/Card";
 import {API,api} from "../../lib/api";
 import {exerciseVideoSource,localMediaUri} from "../../lib/media-cache";
 import {getSession} from "../../lib/session";
-import {C,radius} from "../../theme";
+import {radius, themedStyles, useAppearance} from "../../theme";
 
 function CoachVideo({source}:{source:ReturnType<typeof exerciseVideoSource>}){
+  const appearance = useAppearance();
+  const s = getStyles(appearance);
   const player=useVideoPlayer(source);
   const {status}=useEvent(player,"statusChange",{status:player.status});
   if(status==="error")return <FieldState error="Das Video konnte nicht abgespielt werden." retry={()=>void player.replaceAsync(source).catch(()=>undefined)}/>;
@@ -23,6 +25,8 @@ function CoachVideo({source}:{source:ReturnType<typeof exerciseVideoSource>}){
 }
 
 export default function Exercise(){
+  const appearance = useAppearance();
+  const s = getStyles(appearance);
   const {id}=useLocalSearchParams<{id:string}>();
   const [x,setX]=useState<any>(null);
   const [media,setMedia]=useState<Record<string,string>>({});
@@ -65,12 +69,12 @@ export default function Exercise(){
     <View style={s.top}><Brand compact/><Pressable onPress={()=>router.back()}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={s.back}><Copy text={"ZURÜCK"}/></Text></Pressable></View>
     <Eyebrow>{String(x.id).replaceAll("-"," ")}<Copy text={"· STUFE"}/>{x.level}</Eyebrow>
     <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={s.title}><ExerciseName exercise={x}/></Text>
-    <Text style={s.meta}>{x.category.toUpperCase()} · {x.equipment||"OHNE GERÄTE"}</Text>
+    <Text style={s.meta}>{x.category.toUpperCase()} · {x.equipment||<Copy text="OHNE GERÄTE"/>}</Text>
 
     {imageUris.length?<Pressable accessibilityRole="button" style={s.motion} onPress={()=>setLightbox(frame)}><Image source={{uri:imageUris[frame].uri}} style={s.motionImage}/><View style={s.motionLabel}><Text style={s.motionLabelText}><Copy text={labels[imageUris[frame].slot]}/><Copy text={"· BEWEGUNGSABLAUF"}/></Text></View></Pressable>:null}
     <View style={s.images}>{images.map((uri:any,i:number)=>uri?<Pressable key={i} style={s.imageButton} accessibilityRole="button" onPress={()=>{const index=imageUris.findIndex(item=>item.slot===i);setFrame(index);setLightbox(index)}}><Image source={{uri:media[uri]||(uri.startsWith("http")?uri:API+uri)}} style={s.image}/><Text style={s.imageLabel}>{labels[i]}</Text></Pressable>:<View key={i} style={s.placeholder}><Text style={s.placeholderText}>{labels[i]}</Text></View>)}</View>
     {video&&(showVideo?<CoachVideo source={video}/>:<FieldLink label="Video öffnen" onPress={()=>setShowVideo(true)}/>)}
-    <Card><Eyebrow><Copy text={"ZIELMUSKELN"}/></Eyebrow><SectionTitle>{x.primaryMuscles||"Keine Angabe"}</SectionTitle>{x.secondaryMuscles?<Text style={s.secondary}>{x.secondaryMuscles}</Text>:null}</Card>
+    <Card><Eyebrow><Copy text={"ZIELMUSKELN"}/></Eyebrow><SectionTitle><Copy text={x.primaryMuscles||"Keine Angabe"}/></SectionTitle>{x.secondaryMuscles?<Text style={s.secondary}>{x.secondaryMuscles}</Text>:null}</Card>
     <Card><Eyebrow><Copy text={"TRAINERHINWEISE"}/></Eyebrow><SectionTitle><Copy text={"Sauber ausführen."}/></SectionTitle>{[x.coachCue1,x.coachCue2,x.coachCue3].filter(Boolean).map((c:string,i:number)=><View style={s.cue} key={c}><Text style={s.cueNr}>{i+1}</Text><Text style={s.cueText}>{c}</Text></View>)}</Card>
     <Card><Eyebrow><Copy text={"HÄUFIGE FEHLER"}/></Eyebrow>{mistakes.map((m:string)=><Text style={s.error} key={m}>× {m}</Text>)}</Card>
     {(x.easierExerciseId||x.harderExerciseId)&&<Card><Eyebrow><Copy text={"ALTERNATIVEN"}/></Eyebrow><View style={s.alternatives}>{x.easierExerciseId&&<Pressable style={s.alt} onPress={()=>router.replace({pathname:"/exercise/[id]",params:{id:x.easierExerciseId}})}><Text style={s.altLabel}><Copy text={"LEICHTER"}/></Text><Text style={s.altText}>{String(x.easierExerciseId).replaceAll("-"," ")}</Text></Pressable>}{x.harderExerciseId&&<Pressable style={s.alt} onPress={()=>router.replace({pathname:"/exercise/[id]",params:{id:x.harderExerciseId}})}><Text style={s.altLabel}><Copy text={"SCHWERER"}/></Text><Text style={s.altText}>{String(x.harderExerciseId).replaceAll("-"," ")}</Text></Pressable>}</View></Card>}
@@ -80,7 +84,7 @@ export default function Exercise(){
     </Modal>
   </ScrollView></SafeAreaView>;
 }
-const s=StyleSheet.create({
+const getStyles = themedStyles(({C}) => StyleSheet.create({
  safe:{flex:1,backgroundColor:C.bg},center:{flex:1,backgroundColor:C.bg,alignItems:"center",justifyContent:"center"},content:{padding:18,paddingBottom:60,gap:12},
  top:{height:54,flexDirection:"row",justifyContent:"space-between",alignItems:"center"},back:{color:C.dim,fontFamily:"ManropeSemiBold",fontSize: 13,},title:{color:C.ink,fontFamily:"Archivo",fontSize:36,lineHeight:40,letterSpacing:-.8,marginTop:7},meta:{color:C.dim,fontFamily:"ManropeSemiBold",fontSize: 13,},
  motion:{borderRadius:radius.lg,overflow:"hidden",backgroundColor:C.panel2},motionImage:{width:"100%",aspectRatio:4/5,backgroundColor:C.panel2},motionLabel:{position:"absolute",left:10,bottom:10,paddingVertical:6,paddingHorizontal:9,borderRadius:20,backgroundColor:"#050606D9"},motionLabelText:{color:C.ink,fontFamily:"ManropeSemiBold",fontSize: 13,letterSpacing:1},
@@ -89,4 +93,4 @@ const s=StyleSheet.create({
  secondary:{color:C.dim,fontFamily:"Manrope",fontSize:12,marginTop:7},cue:{flexDirection:"row",gap:10,paddingVertical:10,borderBottomWidth:1,borderBottomColor:C.line},cueNr:{color:C.volt,fontWeight:"900"},cueText:{color:C.ink,flex:1,fontFamily:"Manrope",fontSize:12},error:{color:C.red,fontFamily:"Manrope",fontSize:12,paddingVertical:6},
  alternatives:{flexDirection:"row",gap:8,marginTop:12},alt:{flex:1,borderWidth:1,borderColor:C.line,borderRadius:radius.md,padding:13},altLabel:{color:C.volt,fontFamily:"ManropeSemiBold",fontSize: 13,letterSpacing:1},altText:{color:C.ink,fontFamily:"ManropeSemiBold",fontSize: 13,marginTop:4},
  modal:{flex:1,backgroundColor:"#050606FA",justifyContent:"center"},close:{position:"absolute",top:58,right:20,zIndex:4,paddingVertical:10,paddingHorizontal:12,borderRadius:20,borderWidth:1,borderColor:C.line},closeText:{color:C.ink,fontFamily:"ManropeSemiBold",fontSize: 13,},slide:{height:"100%",alignItems:"center",justifyContent:"center",paddingHorizontal:22},fullImage:{width:"100%",height:"70%"},fullLabel:{color:C.volt,fontFamily:"ManropeSemiBold",fontSize: 13,letterSpacing:2,marginTop:12},swipe:{position:"absolute",bottom:52,alignSelf:"center",color:C.dim,fontFamily:"ManropeSemiBold",fontSize: 13,letterSpacing:1}
-});
+}));

@@ -5,6 +5,7 @@ import {scoreView} from "../../../../lib/score-view";
 import {getDailyProfile} from "../../../../lib/daily-profile-service";
 import {localDateKey} from "../../../../lib/daily-profile";
 import {getDashboardPreference} from "../../../../lib/women-dashboard";
+import {womenTrainingContext} from "../../../../lib/women-training";
 import {privateCycle} from "../../../../lib/cycle-service";
 import {hasFeature} from "../../../../lib/entitlements";
 
@@ -16,6 +17,8 @@ export async function GET(){
  const dailyProfile=await getDailyProfile(user.id);
  const dashboardPreference=await getDashboardPreference(user.id);
  const cycleOverview=await privateCycle(user.id,{includeEntries:false});
+ const womenTraining=dashboardPreference.mode==="WOMEN"
+  ? await womenTrainingContext(user.id,dailyProfile.date,dailyProfile.today.energy,cycleOverview.enabled) : null;
  const goals=await prisma.goal.findMany({where:{userId:user.id,active:true},select:{type:true},orderBy:{createdAt:"asc"},take:12});
  const today=new Date(dailyProfile.date+"T00:00:00.000Z");
  const tomorrow=new Date(today.getTime()+dayMs);
@@ -56,6 +59,7 @@ export async function GET(){
   score:scoreView(score,scoreDetails,dailyProfile.journey.confirmedLevel),
   dailyProfile,
   dashboardPreference,
+  womenTraining,
   goals:goals.map(g=>g.type),
   womenGoals:dashboardPreference.mode==="WOMEN"?goals.map(g=>g.type):[],
   pillarPreview:scoreDetails&&score?{

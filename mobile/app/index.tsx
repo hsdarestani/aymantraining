@@ -1,7 +1,8 @@
+import {themedStyles, getFieldStyles, useAppearance} from "../theme";
 import {useCallback, useRef, useState} from "react";
 import {KeyboardAvoidingView, Linking, Platform, StyleSheet, Text, View} from "react-native";
 import {router, useFocusEffect} from "expo-router";
-import {F, FieldAction, FieldLink, FieldMast, FieldPage, FieldState, field} from "../components/FieldKit";
+import {FieldAction, FieldLink, FieldMast, FieldPage, FieldState} from "../components/FieldKit";
 import {Copy, LocalizedTextInput} from "../components/Locale";
 import {API, ApiError, api} from "../lib/api";
 import {getSession, setSession} from "../lib/session";
@@ -10,6 +11,9 @@ type User = {id: string; onboardingCompleted: boolean};
 const destination = (user: User) => user.onboardingCompleted ? "/(tabs)" : "/onboarding";
 
 export default function Login() {
+  const appearance = useAppearance();
+  const s = getStyles(appearance);
+  const field = getFieldStyles(appearance);
   const [register, setRegister] = useState(false);
   const [checking, setChecking] = useState(true);
   const [resume, setResume] = useState(false);
@@ -87,10 +91,14 @@ export default function Login() {
   </KeyboardAvoidingView>;
 }
 
-const s = StyleSheet.create({
+const getStyles = themedStyles((appearance) => {
+  const field = getFieldStyles(appearance);
+  const {F} = appearance;
+  return StyleSheet.create({
   screen: {flex: 1, backgroundColor: F.bg},
   body: {marginHorizontal: 20, marginTop: 28, gap: 12},
   title: {fontFamily: "Archivo", fontSize: 48, lineHeight: 50, letterSpacing: -2.2, color: F.chalk, marginBottom: 10},
   input: {minHeight: 54, color: F.chalk, fontSize: 16, borderRadius: 3},
   error: {...field.body, color: F.red},
+});
 });

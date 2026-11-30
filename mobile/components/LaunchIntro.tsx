@@ -2,7 +2,7 @@ import {useEffect,useRef} from "react";
 import {AccessibilityInfo,Animated,Easing,StyleSheet,Text,View} from "react-native";
 import {LinearGradient} from "expo-linear-gradient";
 import Svg,{Defs,RadialGradient,Rect,Stop} from "react-native-svg";
-import {C} from "../theme";
+import {themedStyles, useAppearance} from "../theme";
 import {Copy} from "./Locale";
 import {useLocale} from "../lib/i18n/locale";
 
@@ -10,6 +10,8 @@ const SEGMENTS=7;
 const SEGMENT_WIDTH=26;
 
 function ProgressSegment({index,progress}:{index:number;progress:Animated.Value}){
+  const appearance = useAppearance();
+  const styles = getStyles(appearance);
   // Animate only native-driver transforms. Changing width on a detached
   // Fabric view can race with the launcher being removed.
   const amount=progress.interpolate({
@@ -43,6 +45,8 @@ function Halo({secondary=false}:{secondary?:boolean}){
 }
 
 export default function LaunchIntro({onDone}:{onDone:()=>void}){
+  const appearance = useAppearance();
+  const styles = getStyles(appearance);
   const locale=useLocale();
   const progress=useRef(new Animated.Value(0)).current;
   const glow=useRef(new Animated.Value(0)).current;
@@ -128,7 +132,7 @@ export default function LaunchIntro({onDone}:{onDone:()=>void}){
   </View>;
 }
 
-const styles=StyleSheet.create({
+const getStyles = themedStyles(({C}) => StyleSheet.create({
   safe:{flex:1,backgroundColor:C.bg,alignItems:"center",justifyContent:"center",overflow:"hidden"},
   halo:{position:"absolute",width:440,height:440},
   haloTop:{top:"2%",left:"-33%"},
@@ -143,4 +147,4 @@ const styles=StyleSheet.create({
     transform:[{skewX:"-18deg"}],borderRadius:1},
   segmentFill:{width:SEGMENT_WIDTH,height:6,backgroundColor:C.volt},
   caption:{color:"#9AA49C",fontFamily:"ManropeSemiBold",fontSize: 12,letterSpacing:2.7,marginTop:21}
-});
+}));

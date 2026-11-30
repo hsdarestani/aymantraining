@@ -1,32 +1,73 @@
 import Link from "next/link";
-import {Copy} from "./Locale";
-import type {DashboardPreference} from "../../lib/women-dashboard";
+import type {ReactNode} from "react";
+import {Copy, LocalizedValue} from "./Locale";
 
-type Props={preference:DashboardPreference;journeyEnabled:boolean;confirmedLevel:string|null;
- completed:number;scheduled:number;energy:number|null;sleepHours:number|null;goals:string[]};
-const goalLabels:Record<string,string>={
- muscle_building:"Muskelaufbau",fat_loss:"Fettabbau",athleticism:"Athletik",
- football:"Fußball",calisthenics:"Calisthenics",health:"Gesundheit"
+type Props = {
+  name: string | null;
+  date: string;
+  goals: string[];
+  level: string | null;
+  energy: number | null;
+  sleep: number | null;
+  completed: number;
+  scheduled: number;
+  cycleEnabled: boolean;
+  cycleDay: number | null;
+  journalEnergy: number | null;
+  guidance: string | null;
+  workoutTitle: string;
+  workoutHref: string;
+  workoutAction: string;
+  timeline: ReactNode;
+  coaching: ReactNode;
 };
-export default function WomenDashboard({preference,journeyEnabled,confirmedLevel,completed,scheduled,energy,sleepHours,goals}:Props){
- if(!preference.enabled||preference.mode!=="WOMEN")return null;
- return <section className="bd-women-home" aria-label="Persönliche Trainingsansicht">
-  <div className="bd-women-heading">
-   <span><Copy text="DEINE ANSICHT · DEINE ENTSCHEIDUNG"/></span>
-   <h2><Copy text="STARK IN DEINEM TEMPO."/></h2>
-   <p><Copy text="Deine Trainingsziele und deine echten Messwerte bleiben im Mittelpunkt. Alle Sportarten stehen dir offen."/></p>
-   <Link prefetch={false} href="/settings"><Copy text="ANSICHT ANPASSEN →"/></Link>
-  </div>
-  <div className="bd-women-tiles">
-   <article><small><Copy text="HEUTE"/></small><strong>{scheduled===0?<Copy text="Keine Einheit eingetragen"/>:completed===scheduled?<Copy text="Alle geplanten Einheiten erledigt"/>:<>{completed} <Copy text="von"/> {scheduled} <Copy text="Einheiten geschafft"/></>}</strong><Link prefetch={false} href="/training"><Copy text="TRAININGSPLAN ANSEHEN →"/></Link></article>
-   <article><small><Copy text="DEINE TAGESFORM"/></small><strong><Copy text="Energie:"/> {energy??<Copy text="Keine Angabe"/>}</strong>
-     <p><Copy text="Schlaf:"/> {sleepHours==null?<Copy text="Keine Angabe"/>:sleepHours+" h"}</p><Link prefetch={false} href="/lifestyle"><Copy text="TAGESCHECK ÖFFNEN →"/></Link></article>
-   <article><small><Copy text="DEIN BESTÄTIGTER STAND"/></small><strong>{confirmedLevel?.replaceAll("_"," ")??<Copy text="Noch keine Einstufung"/>}</strong>
-    <Link prefetch={false} href={journeyEnabled?"/journey":"/training"}><Copy text={journeyEnabled?"TRAININGSWEG ANSEHEN →":"TRAININGSPLAN ANSEHEN →"}/></Link></article>
-  </div>
-  {goals.length>0&&<div className="bd-women-goals"><small><Copy text="DEINE ZIELE"/></small><p>{goals.map((g,i)=><span key={i}>{i>0?" · ":""}<Copy text={goalLabels[g]??g}/></span>)}</p></div>}
-  <p className="bd-women-foot"><Copy text={preference.presenterPreference==="TRAINERIN"
-  ?"Aufnahmen mit Trainerinnen werden bevorzugt angezeigt, sofern freigegebenes Material verfügbar ist. Keine Übungen werden aufgrund dieser Ansicht gesperrt."
-  :"In den Einstellungen kannst du Aufnahmen mit Trainerinnen bevorzugen, sofern verfügbar. Keine Übung wird dadurch gesperrt."}/></p>
- </section>;
+
+export default function WomenDashboard(props: Props) {
+  return <main className="bd-field bd-women-home" data-bd-screen="start">
+    <header className="bd-women-heading">
+      <time dateTime={props.date}><LocalizedValue value={new Date(props.date + "T00:00:00Z")} format="toLocaleDateString"
+        options={{weekday: "long", day: "numeric", month: "long", timeZone: "UTC"}}/></time>
+      <h1><Copy text="Dein Rhythmus"/></h1>
+      {props.name && <p><Copy text="Hi,"/> {props.name.trim().split(/\s+/)[0]}</p>}
+    </header>
+    <div className="bd-women-grid">
+      <section className="bd-women-card bd-women-today">
+        <h2><Copy text="Deine Tagesform"/></h2>
+        <dl className="bd-women-metrics">
+          <div><dt><Copy text="Energie"/></dt><dd>{props.energy == null ? "—" : props.energy + " / 10"}</dd></div>
+          <div><dt><Copy text="Schlaf"/></dt><dd>{props.sleep == null ? "—" : <><LocalizedValue value={props.sleep}/> h</>}</dd></div>
+        </dl>
+        <Link className="bd-text-link" href="/lifestyle"><Copy text="Tagescheck öffnen"/></Link>
+      </section>
+      <section className="bd-women-card bd-women-plan">
+        <h2><Copy text="Dein Training"/></h2>
+        <strong><Copy text={props.workoutTitle}/></strong>
+        {props.scheduled > 0 && <p><Copy text={`Training ${props.completed} von ${props.scheduled}`}/></p>}
+        {props.guidance && <p className="bd-women-guidance"><Copy text={props.guidance}/></p>}
+        <Link className="bd-action" href={props.workoutHref}><Copy text={props.workoutAction}/></Link>
+      </section>
+      <div className="bd-women-schedule">{props.timeline}</div>
+      {props.cycleEnabled && <section className="bd-women-card">
+        <h2><Copy text="Privater Zykluskalender"/></h2>
+        {props.cycleDay != null && <p><Copy text="Geschätzter Zyklustag"/> {props.cycleDay}</p>}
+        {props.journalEnergy != null && <p><Copy text="Energie im Zyklusjournal"/> · {props.journalEnergy} / 10</p>}
+        <Link className="bd-text-link" href="/cycle"><Copy text="Zykluskalender öffnen"/></Link>
+      </section>}
+      <section className="bd-women-card">
+        <h2><Copy text="Deine Ziele"/></h2>
+        {props.goals.length > 0
+          ? <ul className="bd-women-goals">{props.goals.map(goal => <li key={goal}><Copy text={goal}/></li>)}</ul>
+          : <Link className="bd-text-link" href="/settings"><Copy text="Ziel festlegen"/></Link>}
+        <p><Copy text="Bestätigte Stufe"/> · <Copy text={props.level ?? "Einstufung offen"}/></p>
+        <Link className="bd-text-link" href="/progress"><Copy text="Fortschritt ansehen"/></Link>
+      </section>
+      {props.coaching}
+    </div>
+    <footer className="bd-field-links">
+      <Link href="/athlete"><Copy text="Digital Twin"/></Link>
+      <Link href="/focus"><Copy text="BE FOCUSED"/></Link>
+      <Link href="/community"><Copy text="Gemeinschaft"/></Link>
+      {process.env.MILESTONES_ENABLED === "true" && <Link href="/milestones"><Copy text="Meilensteine"/></Link>}
+    </footer>
+  </main>;
 }

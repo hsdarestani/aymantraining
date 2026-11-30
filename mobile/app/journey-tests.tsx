@@ -1,7 +1,8 @@
+import {themedStyles, getFieldStyles, useAppearance} from "../theme";
 import {useCallback, useRef, useState} from "react";
 import {StyleSheet, Text, View} from "react-native";
 import {router, useFocusEffect, useLocalSearchParams} from "expo-router";
-import {F, FieldAction, FieldLink, FieldMast, FieldPage, FieldState, field, useFieldLocale} from "../components/FieldKit";
+import {FieldAction, FieldLink, FieldMast, FieldPage, FieldState, useFieldLocale} from "../components/FieldKit";
 import {Copy, LocalizedTextInput} from "../components/Locale";
 import {api} from "../lib/api";
 import {levelLabel, parseDecimal} from "../lib/field-data";
@@ -29,6 +30,9 @@ function range(metric: Metric, locale: string) {
 function ExamResult({exam, enrollmentId, ready, placement, reload}: {
   exam: Exam; enrollmentId: string; ready: boolean; placement?: boolean; reload: () => Promise<void>;
 }) {
+  const appearance = useAppearance();
+  const s = getStyles(appearance);
+  const field = getFieldStyles(appearance);
   const locale = useFieldLocale();
   const [values, setValues] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
@@ -98,6 +102,9 @@ function ExamResult({exam, enrollmentId, ready, placement, reload}: {
 }
 
 export default function JourneyTests() {
+  const appearance = useAppearance();
+  const s = getStyles(appearance);
+  const field = getFieldStyles(appearance);
   const {enrollmentId, chapterId} = useLocalSearchParams<{enrollmentId?: string; chapterId?: string}>();
   const [data, setData] = useState<Journey[]>([]);
   const [loading, setLoading] = useState(true);
@@ -162,7 +169,10 @@ export default function JourneyTests() {
   </FieldPage>;
 }
 
-const s = StyleSheet.create({
+const getStyles = themedStyles((appearance) => {
+  const field = getFieldStyles(appearance);
+  const {F} = appearance;
+  return StyleSheet.create({
   content: {marginHorizontal: 20, gap: 12},
   group: {gap: 7, marginTop: 6},
   title: {...field.heading, fontSize: 21},
@@ -176,4 +186,5 @@ const s = StyleSheet.create({
   item: {gap: 5, borderTopWidth: 1, borderColor: F.line, paddingVertical: 8},
   metric: {gap: 4},
   input: {minHeight: 50, color: F.chalk, fontSize: 16},
+});
 });

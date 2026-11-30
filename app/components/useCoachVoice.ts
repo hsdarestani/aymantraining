@@ -1,18 +1,120 @@
 "use client";
-import {useCallback,useEffect,useRef,useState} from "react";
+import {useCallback, useEffect, useRef, useState} from "react";
 import {useLocale} from "./Locale";
-type Category="WARM_UP"|"MOTIVATION"|"COOL_DOWN";
-type Item={id:string;url:string;title:string;category:Category};
-export function useCoachVoice(category?:Category){
- const locale=useLocale(),[enabled,setEnabled]=useState(false),[ready,setReady]=useState(false),[item,setItem]=useState<Item|null>(null),[error,setError]=useState(false);
- const audio=useRef<HTMLAudioElement|null>(null),generation=useRef(0);
- const stop=useCallback(()=>{generation.current++;audio.current?.pause();if(audio.current){audio.current.removeAttribute("src");audio.current.load();audio.current=null;}},[]);
- useEffect(()=>{let alive=true;setReady(false);setItem(null);stop();
-  Promise.all([fetch("/api/voice-preference",{cache:"no-store"}).then(async r=>{if(!r.ok)throw Error();return r.json()}),category?fetch("/api/voice-guidance?playback=1&locale="+locale,{cache:"no-store"}).then(async r=>r.ok?r.json():{items:[]}):Promise.resolve({items:[]})]).then(([pref,data])=>{if(alive){setEnabled(pref.enabled===true);setItem(data.items.find((x:Item)=>x.category===category)||null);setReady(true);}}).catch(()=>{if(alive)setError(true)});
-  return()=>{alive=false;stop()};
- },[category,locale,stop]);
- useEffect(()=>{const hide=()=>{if(document.hidden)stop()};document.addEventListener("visibilitychange",hide);return()=>document.removeEventListener("visibilitychange",hide)},[stop]);
- async function change(value:boolean){if(!value){stop();setEnabled(false)}setReady(false);setError(false);try{const r=await fetch("/api/voice-preference",{method:"PATCH",headers:{"content-type":"application/json"},body:JSON.stringify({enabled:value})});if(!r.ok)throw Error();setEnabled(value);}catch{setError(true)}finally{setReady(true)}}
- function play(){if(!enabled||!item)return;stop();const current=++generation.current;const a=new Audio("/api/voice-guidance?id="+encodeURIComponent(item.id));audio.current=a;setError(false);a.onerror=()=>{if(generation.current===current)setError(true)};void a.play().catch(()=>{if(generation.current===current)setError(true)});}
- return {enabled,ready,item,error,change,play,stop,locale};
+
+type Category = "WARM_UP" | "MOTIVATION" | "COOL_DOWN";
+type Item = {id: string; url: string; title: string; category: Category; locale: "de" | "en"};
+type Playback = "idle" | "loading" | "playing" | "error";
+let activeAudio: HTMLAudioElement | null = null;
+
+export function activateCoachAudio(audio: HTMLAudioElement) {
+  if (activeAudio !== audio) activeAudio?.pause();
+  activeAudio = audio;
+}
+
+export function releaseCoachAudio(audio: HTMLAudioElement) {
+  if (activeAudio === audio) activeAudio = null;
+  audio.pause();
+}
+
+async function request(path: string, init?: RequestInit) {
+  const response = await fetch(path, {cache: "no-store", ...init});
+  if (!response.ok) throw new Error("Coach audio request failed");
+  return response.json();
+}
+
+export function useCoachVoice(category?: Category) {
+  const locale = useLocale();
+  const [enabled, setEnabled] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [item, setItem] = useState<Item | null>(null);
+  const [libraryError, setLibraryError] = useState(false);
+  const [playback, setPlayback] = useState<Playback>("idle");
+  const [reload, setReload] = useState(0);
+  const current = useRef<HTMLAudioElement | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const stop = useCallback(() => {
+    if (timer.current) clearTimeout(timer.current);
+    const audio = current.current;
+    current.current = null;
+    if (audio) {
+      releaseCoachAudio(audio);
+      audio.removeAttribute("src");
+      audio.load();
+    }
+    setPlayback("idle");
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const init = {signal: controller.signal};
+    setLoading(true);
+    setReady(false);
+    setItem(null);
+    setLibraryError(false);
+    void Promise.all([
+      request("/api/voice-preference", init),
+      category ? request(`/api/voice-guidance?playback=1&fallback=1&locale=${locale}`, init) : Promise.resolve({items: []}),
+    ]).then(([preference, recordings]) => {
+      if (controller.signal.aborted) return;
+      setEnabled(preference.enabled === true);
+      setItem(recordings.items.find((recording: Item) => recording.category === category) ?? null);
+      setReady(true);
+    }).catch(() => {
+      if (!controller.signal.aborted) setLibraryError(true);
+    }).finally(() => {
+      if (!controller.signal.aborted) setLoading(false);
+    });
+    return () => { controller.abort(); stop(); };
+  }, [category, locale, reload, stop]);
+
+  useEffect(() => {
+    const hide = () => { if (document.hidden) stop(); };
+    document.addEventListener("visibilitychange", hide);
+    return () => document.removeEventListener("visibilitychange", hide);
+  }, [stop]);
+
+  async function change(value: boolean) {
+    if (!ready) return;
+    if (!value) stop();
+    setReady(false);
+    setLibraryError(false);
+    try {
+      await request("/api/voice-preference", {method: "PATCH", headers: {"content-type": "application/json"}, body: JSON.stringify({enabled: value})});
+      setEnabled(value);
+    } catch {
+      setLibraryError(true);
+    } finally {
+      setReady(true);
+    }
+  }
+
+  function play() {
+    if (!enabled || !ready || !item || playback === "loading" || playback === "playing") return;
+    stop();
+    const audio = new Audio("/api/voice-guidance?id=" + encodeURIComponent(item.id));
+    current.current = audio;
+    const fail = () => {
+      if (current.current !== audio) return;
+      stop();
+      setPlayback("error");
+    };
+    timer.current = setTimeout(fail, 20_000);
+    audio.onplaying = () => {
+      if (current.current !== audio) return;
+      if (timer.current) clearTimeout(timer.current);
+      setPlayback("playing");
+    };
+    audio.onpause = () => { if (current.current === audio && !audio.ended) stop(); };
+    audio.onended = () => { if (current.current === audio) stop(); };
+    audio.onerror = fail;
+    activateCoachAudio(audio);
+    setPlayback("loading");
+    void audio.play().catch(fail);
+  }
+
+  return {enabled, ready, item, loading, libraryError, playback, change, play, stop, locale,
+    error: libraryError || playback === "error", retry: () => setReload(value => value + 1)};
 }

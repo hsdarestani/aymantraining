@@ -1,6 +1,6 @@
+import {useAppearance} from "../theme";
 import {StyleSheet, View} from "react-native";
 import Svg, {Circle, Path} from "react-native-svg";
-import {F} from "./FieldKit";
 
 export type TwinFocus = "strength" | "athleticism" | "recovery";
 const points = {strength: [102, 79], athleticism: [112, 159], recovery: [134, 96]} as const;
@@ -8,6 +8,7 @@ const points = {strength: [102, 79], athleticism: [112, 159], recovery: [134, 96
 export default function AthleteTwin({compact = false, light = false, focus = "athleticism"}: {
   compact?: boolean; light?: boolean; focus?: TwinFocus;
 }) {
+  const {F} = useAppearance();
   const [x, y] = points[focus];
   const contour = light ? "#232721" : "#B9C0AB";
   const facet = light ? "#717667" : "#464D41";

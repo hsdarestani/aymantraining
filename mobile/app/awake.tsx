@@ -3,7 +3,7 @@ import {Pressable,StyleSheet,Text,View} from "react-native";
 import {router} from "expo-router";
 import Screen from "../components/Screen";
 import {Copy} from "../components/Locale";
-import {C} from "../theme";
+import {themedStyles, useAppearance} from "../theme";
 import {api} from "../lib/api";
 
 const actions=[
@@ -13,6 +13,8 @@ const actions=[
  {number:"04",title:"GADGETS",detail:"Aktuelle Gesundheitsdaten synchronisieren",route:"/wearables"}
 ] as const;
 export default function Awake(){
+  const appearance = useAppearance();
+  const s = getStyles(appearance);
  const [energy,setEnergy]=useState<number|null>(null);
  const [status,setStatus]=useState("");
  const [saving,setSaving]=useState(false);
@@ -38,19 +40,19 @@ export default function Awake(){
   <Text style={s.note}><Copy text="Deine Gerätewerte werden nur nach deiner Freigabe gelesen."/></Text>
  </Screen>;
 }
-const s=StyleSheet.create({
- hero:{paddingVertical:20,borderBottomWidth:1,borderBottomColor:"#334324"},eyebrow:{color:C.volt,fontFamily:"ManropeSemiBold",fontSize: 12,letterSpacing:2},
+const getStyles = themedStyles(({C, women}) => StyleSheet.create({
+ hero:{paddingVertical:20,borderBottomWidth:1,borderBottomColor:women ? C.line : "#334324"},eyebrow:{color:C.volt,fontFamily:"ManropeSemiBold",fontSize: 12,letterSpacing:2},
  title:{color:C.ink,fontFamily:"Archivo",fontSize:62,lineHeight:62,marginTop:12},accent:{color:C.volt},
  description:{color:C.dim,fontFamily:"Manrope",fontSize:13,lineHeight:21,maxWidth:280,marginTop:18},
- checkPanel:{backgroundColor:"#1A231B",borderColor:"#52652D",borderWidth:1,padding:16,borderRadius:16,gap:12},
+ checkPanel:{backgroundColor:women ? C.panel : "#1A231B",borderColor:women ? C.line : "#52652D",borderWidth:1,padding:16,borderRadius:16,gap:12},
  checkTitle:{color:C.ink,fontFamily:"Archivo",fontSize:19},
  checkHint:{color:C.dim,fontFamily:"Manrope",fontSize: 13},
  energyRow:{flexDirection:"row",flexWrap:"wrap",gap:4},
- energyChoice:{width:"18%",height:40,borderRadius:8,borderWidth:1,borderColor:"#465146",alignItems:"center",justifyContent:"center"},
+ energyChoice:{width:"18%",height:40,borderRadius:8,borderWidth:1,borderColor:women ? C.line : "#465146",alignItems:"center",justifyContent:"center"},
  energyActive:{backgroundColor:C.volt,borderColor:C.volt},energyText:{color:C.ink,fontFamily:"ManropeSemiBold",fontSize:13},energyTextActive:{color:C.bg},
  saveButton:{paddingVertical:13,borderRadius:10,backgroundColor:C.volt,alignItems:"center"},saveLabel:{color:C.bg,fontFamily:"ManropeSemiBold",fontSize:12},
  checkStatus:{color:C.ink,fontFamily:"Manrope",fontSize: 13},
- list:{gap:10},action:{minHeight:90,borderRadius:15,padding:16,flexDirection:"row",gap:14,alignItems:"center",borderWidth:1,borderColor:C.line,backgroundColor:"#111714"},number:{color:C.volt,fontFamily:"Archivo",fontSize:24},
+ list:{gap:10},action:{minHeight:90,borderRadius:15,padding:16,flexDirection:"row",gap:14,alignItems:"center",borderWidth:1,borderColor:C.line,backgroundColor:women ? C.panel2 : "#111714"},number:{color:C.volt,fontFamily:"Archivo",fontSize:24},
  info:{flex:1},name:{color:C.ink,fontFamily:"Archivo",fontSize:17},detail:{color:C.dim,fontFamily:"Manrope",fontSize: 13,marginTop:5},arrow:{color:C.volt,fontSize:21},
  note:{color:C.dim,fontFamily:"Manrope",fontSize: 13,lineHeight:18}
-});
+}));

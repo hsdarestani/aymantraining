@@ -1,14 +1,17 @@
 import {useCallback,useState} from "react";
-import {ActivityIndicator,Pressable,StyleSheet,Text,TextInput,View} from "react-native";
+import {ActivityIndicator,Pressable,StyleSheet,Text,View} from "react-native";
 import {router,useFocusEffect} from "expo-router";
 import Screen from "../components/Screen";
-import {Copy} from "../components/Locale";
+import {Copy,LocalizedTextInput} from "../components/Locale";
 import {ApiError,api} from "../lib/api";
 import {clearSession} from "../lib/session";
 import {signOut} from "../lib/logout";
-import {C,radius} from "../theme";
+import {radius, themedStyles, useAppearance} from "../theme";
 
 export default function Profile(){
+  const appearance = useAppearance();
+  const {C} = appearance;
+  const s = getStyles(appearance);
  const [user,setUser]=useState<{id:string;name:string;tier:string}|null>(null);
  const [name,setName]=useState("");
  const [busy,setBusy]=useState(false);
@@ -54,15 +57,15 @@ export default function Profile(){
   {loading&&!user?<ActivityIndicator color={C.volt}/>:null}
   {user?<View style={s.identity}>
    <Text style={s.caption}><Copy text="ANGEMELDET ALS"/></Text>
-   <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={s.person}>{user.name||"ATHLET"}</Text>
+   <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={s.person}>{user.name||<Copy text="ATHLET"/>}</Text>
    <Text style={s.membership}>{user.tier==="FREE"?"STANDARD":user.tier}</Text>
    <Text style={s.label}><Copy text="NAME BEARBEITEN"/></Text>
-   <TextInput style={s.input} value={name} onChangeText={setName} autoCapitalize="words" accessibilityLabel="Name" placeholder="Dein Name" placeholderTextColor={C.dim}/>
+   <LocalizedTextInput style={s.input} value={name} onChangeText={setName} autoCapitalize="words" accessibilityLabel="Name" placeholder="Dein Name" placeholderTextColor={C.dim}/>
    <Pressable accessibilityRole="button" disabled={busy||name.trim().length<2||name.trim()===user.name} onPress={save} style={[s.save,(busy||name.trim().length<2||name.trim()===user.name)&&s.disabled]}>
     <Text style={s.saveText}><Copy text={busy?"BITTE WARTEN":"ÄNDERUNG SPEICHERN"}/></Text>
    </Pressable>
   </View>:null}
-  {error?<View style={s.errorBox}><Text style={s.error}>{error}</Text><Pressable onPress={()=>void load()}><Text style={s.retry}><Copy text="ERNEUT VERSUCHEN →"/></Text></Pressable></View>:null}
+  {error?<View style={s.errorBox}><Text style={s.error}><Copy text={error}/></Text><Pressable onPress={()=>void load()}><Text style={s.retry}><Copy text="ERNEUT VERSUCHEN →"/></Text></Pressable></View>:null}
   {user?<View style={s.list}>
    {entries.map(item=><Pressable key={item.route} accessibilityRole="button" style={s.entry} onPress={()=>router.push(item.route as any)}>
     <View style={s.entryBody}><Text style={s.entryTitle}><Copy text={item.label}/></Text><Text style={s.detail}><Copy text={item.detail}/></Text></View><Text style={s.arrow}>↗</Text>
@@ -71,10 +74,10 @@ export default function Profile(){
   </View>:null}
  </Screen>;
 }
-const s=StyleSheet.create({
+const getStyles = themedStyles(({C, women}) => StyleSheet.create({
  eyebrow:{color:C.volt,fontFamily:"ManropeSemiBold",fontSize: 12,letterSpacing:2},
  title:{color:C.ink,fontFamily:"Archivo",fontSize:37,lineHeight:41,letterSpacing:-1},
- identity:{padding:20,backgroundColor:"#131916",borderTopWidth:3,borderTopColor:C.volt,gap:12},
+ identity:{padding:20,backgroundColor:women ? C.panel : "#131916",borderTopWidth:3,borderTopColor:C.volt,gap:12},
  caption:{color:C.dim,fontFamily:"ManropeSemiBold",fontSize: 13,letterSpacing:1.2},
  person:{color:C.ink,fontFamily:"Archivo",fontSize:30},
  membership:{color:C.volt,fontFamily:"ManropeSemiBold",fontSize:12},
@@ -93,4 +96,4 @@ const s=StyleSheet.create({
  errorBox:{padding:15,borderWidth:1,borderColor:C.red},
  error:{color:C.red,fontFamily:"Manrope",fontSize:12},
  retry:{color:C.volt,fontFamily:"ManropeSemiBold",fontSize: 13,marginTop:12}
-});
+}));

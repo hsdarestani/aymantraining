@@ -3,9 +3,11 @@ import {RefreshControl, StyleSheet, Text, View, useWindowDimensions} from "react
 import {router, useFocusEffect} from "expo-router";
 import {Radio} from "lucide-react-native";
 import Svg, {Circle, Path} from "react-native-svg";
-import {F, FieldAction, FieldLink, FieldMast, FieldPage, FieldState, dateLabel, field, useFieldLocale} from "../../components/FieldKit";
+import {FieldAction, FieldLink, FieldMast, FieldPage, FieldState, dateLabel, useFieldLocale} from "../../components/FieldKit";
 import {Copy} from "../../components/Locale";
 import MilestoneCelebration from "../../components/MilestoneCelebration";
+import WomenDashboard from "../../components/WomenDashboard";
+import {applyDashboardAppearance, themedStyles, getFieldStyles, useAppearance} from "../../theme";
 import RhythmHorizon from "../../components/RhythmHorizon";
 import {api} from "../../lib/api";
 import type {CoachBrief, Dashboard, JourneyOverview} from "../../lib/field-data";
@@ -19,6 +21,9 @@ const goalNames: Record<string, string> = {
 };
 
 function TrackMark() {
+  const appearance = useAppearance();
+  const {F} = appearance;
+  const s = getStyles(appearance);
   return <View pointerEvents="none" accessible={false} style={s.track}>
     <Svg width="100%" height="100%" viewBox="0 0 420 240" preserveAspectRatio="xMaxYMid slice">
       <Path d="M182 240L378 0M218 240L414 0M254 240L450 0M290 240L486 0M326 240L522 0M362 240L558 0"
@@ -31,6 +36,10 @@ function TrackMark() {
 }
 
 export default function Home() {
+  const appearance = useAppearance();
+  const {F} = appearance;
+  const s = getStyles(appearance);
+  const field = getFieldStyles(appearance);
   const locale = useFieldLocale();
   const {width} = useWindowDimensions();
   const compact = width < 380;
@@ -56,6 +65,7 @@ export default function Home() {
       const value = await api<Dashboard>("/api/mobile/dashboard");
       if (!isActive()) return;
       setDashboard(value);
+      applyDashboardAppearance(value.dashboardPreference);
       void syncHomeWidget(value).catch(() => undefined);
       void registerPush().catch(() => undefined);
       if (Date.now() - lastSubscriptionSync.current > 15 * 60_000) {
@@ -88,8 +98,8 @@ export default function Home() {
   const name = dashboard?.user.name?.trim().split(/\s+/)[0];
   const level = today?.journey.confirmedLevel;
   const goals = journey?.intake?.goals ?? journey?.legacy.activeGoals ?? dashboard?.goals ?? dashboard?.womenGoals ?? [];
-  const goal = goals[0];
-  const goalText = goal ? (journey?.goals.find(item => item.slug === goal)?.label ?? goalNames[goal] ?? goal) : null;
+  const goalLabels = goals.map(goal => journey?.goals.find(item => item.slug === goal)?.label ?? goalNames[goal] ?? goal);
+  const goalText = goalLabels[0] ?? null;
   const priority = dashboard?.recommendations?.find(item => item.severity !== "locked");
   const nextAction = activeWorkout ? (activeWorkout.completed ? "Einheit ansehen" : selected === 0 ? "Einheit starten" : "Einheit ansehen")
     : selected === 0 && !today?.today.hasCheckIn ? "Tagescheck öffnen" : "Trainingsplan öffnen";
@@ -107,7 +117,11 @@ export default function Home() {
     <MilestoneCelebration/>
     <FieldMast section="START" language/>
     <FieldState loading={loading} error={error} retry={() => void load()}/>
-    {dashboard && <>
+    {dashboard?.dashboardPreference?.enabled && dashboard.dashboardPreference.mode === "WOMEN"
+      ? <WomenDashboard dashboard={dashboard} goals={goalLabels} selected={selected} onSelect={setSelected}
+          title={title} action={nextAction} openWorkout={openNext}
+          coach={brief ? {title: brief.title, body: brief.body ?? ""} : priority ? {title: priority.title, body: priority.action} : null}/>
+      : dashboard && <>
       <View style={s.cockpit}>
         <TrackMark/>
         <Text style={s.stamp}>
@@ -162,15 +176,16 @@ export default function Home() {
       </View>
       <View style={s.foot}>
         {!goalText && <FieldLink label="Ziel festlegen" onPress={() => router.push(journey ? "/journey" : "/settings")}/>}
-        {dashboard.dashboardPreference?.mode === "WOMEN" && dashboard.dashboardPreference.enabled &&
-          <Text style={field.sub}><Copy text="Energie"/> · {today?.today.energy ?? "—"} / 5</Text>}
         {dashboard.cycleJournalEnabled && <FieldLink label="Privater Zykluskalender" onPress={() => router.push("/cycle")}/>}
       </View>
     </>}
   </FieldPage>;
 }
 
-const s = StyleSheet.create({
+const getStyles = themedStyles((appearance) => {
+  const field = getFieldStyles(appearance);
+  const {F} = appearance;
+  return StyleSheet.create({
   cockpit: {paddingHorizontal: 20, paddingTop: 26, overflow: "hidden"},
   track: {position: "absolute", width: "100%", height: 230, right: 0, top: 0, opacity: .72},
   stamp: {...field.type, color: F.signal, marginBottom: 8},
@@ -193,4 +208,5 @@ const s = StyleSheet.create({
   coachContent: {flex: 1, gap: 4},
   coachTitle: {...field.heading, fontSize: 23, flexShrink: 1},
   foot: {marginHorizontal: 20, paddingTop: 4},
+});
 });

@@ -1,9 +1,10 @@
+import {themedStyles, getFieldStyles, useAppearance} from "../../theme";
 import {useCallback, useState} from "react";
 import {Platform, Pressable, StyleSheet, Text, View, useWindowDimensions} from "react-native";
 import {router, useFocusEffect} from "expo-router";
 import {Crosshair, Moon, Sunrise, Utensils, Watch} from "lucide-react-native";
 import AthleteTwin, {type TwinFocus} from "../../components/AthleteTwin";
-import {F, FieldAction, FieldLink, FieldMast, FieldPage, FieldState, dateLabel, field, useFieldLocale} from "../../components/FieldKit";
+import {FieldAction, FieldLink, FieldMast, FieldPage, FieldState, dateLabel, useFieldLocale} from "../../components/FieldKit";
 import {Copy} from "../../components/Locale";
 import {api} from "../../lib/api";
 import {levelLabel, type Dashboard} from "../../lib/field-data";
@@ -19,6 +20,10 @@ const extraLinks = [
 ] as const;
 
 export default function Athlete() {
+  const appearance = useAppearance();
+  const {F} = appearance;
+  const s = getStyles(appearance);
+  const field = getFieldStyles(appearance);
   const locale = useFieldLocale();
   const {width} = useWindowDimensions();
   const compact = width < 390;
@@ -133,7 +138,11 @@ export default function Athlete() {
   </FieldPage>;
 }
 
-const s = StyleSheet.create({
+const getStyles = themedStyles((appearance) => {
+  const {C, women} = appearance;
+  const field = getFieldStyles(appearance);
+  const {F} = appearance;
+  return StyleSheet.create({
   identity: {backgroundColor: "#E4E5D6", paddingHorizontal: 20, paddingTop: 20},
   pass: {flexDirection: "row", alignItems: "center", minHeight: 210, gap: 4},
   passCompact: {minHeight: 194},
@@ -149,9 +158,9 @@ const s = StyleSheet.create({
   value: {color: F.ink, fontFamily: "Archivo", fontSize: 42, lineHeight: 46, letterSpacing: -1.25},
   unit: {fontSize: 14, color: F.darkMuted, letterSpacing: 0},
   caption: {fontFamily: "Manrope", fontSize: 12, color: F.darkMuted},
-  lenses: {flexDirection: "row", borderTopWidth: 1, borderColor: "#A6AA9C"},
+  lenses: {flexDirection: "row", borderTopWidth: 1, borderColor: women ? C.volt : "#A6AA9C"},
   lens: {flex: 1, minHeight: 47, paddingHorizontal: 4, justifyContent: "center", alignItems: "center", borderBottomWidth: 3, borderColor: "transparent"},
-  lensSelected: {borderBottomColor: "#536129", backgroundColor: "#D8DEBD"},
+  lensSelected: {borderBottomColor: women ? C.line : "#536129", backgroundColor: "#D8DEBD"},
   lensLabel: {color: F.ink, fontFamily: "ManropeSemiBold", fontSize: 13, textAlign: "center"},
   lensLabelNarrow: {fontSize: 13},
   twinLink: {marginHorizontal: 20, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8},
@@ -164,9 +173,9 @@ const s = StyleSheet.create({
   routineTitle: {color: F.chalk, fontFamily: "Archivo", fontSize: 17, flexShrink: 1},
   routineDetail: {flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 8},
   routineSub: {...field.sub, fontSize: 12, textAlign: "right", flexShrink: 1},
-  fuel: {backgroundColor: "#2B3121", borderBottomColor: "#575F40"},
-  fuelText: {color: "#E2F4A4"},
-  fuelMuted: {color: "#CDD3B8"},
+  fuel: {backgroundColor: women ? C.panel : "#2B3121", borderBottomColor: women ? C.line : "#575F40"},
+  fuelText: {color: women ? C.ink : "#E2F4A4"},
+  fuelMuted: {color: women ? C.dim : "#CDD3B8"},
   pressed: {opacity: .65},
   device: {marginHorizontal: 20, paddingVertical: 17, marginTop: 16, gap: 12, flexDirection: "row", alignItems: "center", borderBottomWidth: 1, borderColor: F.line},
   deviceBody: {flex: 1, minWidth: 0, gap: 2},
@@ -174,4 +183,5 @@ const s = StyleSheet.create({
   manage: {color: F.chalk, fontFamily: "ManropeSemiBold", textDecorationLine: "underline", fontSize: 12},
   account: {marginHorizontal: 20, marginTop: 6},
   accountToggle: {minHeight: 52, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8},
+});
 });

@@ -1,6 +1,7 @@
+import {themedStyles, getFieldStyles, useAppearance} from "../theme";
 import {Pressable, StyleSheet, Text, View} from "react-native";
 import {Check} from "lucide-react-native";
-import {F, dateLabel, field, useFieldLocale} from "./FieldKit";
+import {dateLabel, useFieldLocale} from "./FieldKit";
 import {Copy} from "./Locale";
 import {translate} from "../lib/i18n/locale";
 import type {RhythmDay} from "../lib/field-data";
@@ -14,6 +15,9 @@ export default function RhythmHorizon({days, selected, onSelect}: {
   selected: Offset;
   onSelect: (offset: Offset) => void;
 }) {
+  const appearance = useAppearance();
+  const {F} = appearance;
+  const styles = getStyles(appearance);
   const locale = useFieldLocale();
   if (!days.length) return null;
   return (
@@ -42,15 +46,20 @@ export default function RhythmHorizon({days, selected, onSelect}: {
   );
 }
 
-const styles = StyleSheet.create({
+const getStyles = themedStyles((appearance) => {
+  const {C, women} = appearance;
+  const field = getFieldStyles(appearance);
+  const {F} = appearance;
+  return StyleSheet.create({
   timeline: {flexDirection: "row", position: "relative", marginHorizontal: -7},
-  rail: {height: 1, backgroundColor: "#545A50", left: "16.66%", right: "16.66%", top: 35, position: "absolute"},
+  rail: {height: 1, backgroundColor: women ? C.panel : "#545A50", left: "16.66%", right: "16.66%", top: 35, position: "absolute"},
   stop: {flex: 1, minHeight: 72, alignItems: "center", paddingTop: 5, gap: 5},
   day: {...field.type, fontSize: 12, color: F.muted, letterSpacing: .4, lineHeight: 17},
-  dot: {height: 17, width: 17, borderWidth: 1, borderColor: "#787E73", borderRadius: 9, backgroundColor: F.bg,
+  dot: {height: 17, width: 17, borderWidth: 1, borderColor: women ? C.line : "#787E73", borderRadius: 9, backgroundColor: F.bg,
     alignItems: "center", justifyContent: "center"},
   plannedDot: {borderColor: F.chalk},
   activeDot: {backgroundColor: F.signal, borderColor: F.signal},
   date: {fontFamily: "Manrope", color: F.muted, fontSize: 12},
   activeText: {color: F.signal},
+});
 });

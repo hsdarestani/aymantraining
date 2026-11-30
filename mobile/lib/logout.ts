@@ -1,6 +1,8 @@
 import {router} from "expo-router";
 import {api} from "./api";
 import {clearPushRegistration} from "./push";
+import {applyDashboardAppearance} from "../theme";
+import {stopRecordedAudio} from "./recorded-audio";
 import {clearSession} from "./session";
 
 // A single logout path for ATHLET, Profile and Settings. Always clear the
@@ -17,6 +19,8 @@ export function signOut():Promise<void>{
     }finally{
       await clearSession();
     }
+    stopRecordedAudio();
+    applyDashboardAppearance();
     // Dismiss private nested screens and show the actual login form.
     if(router.canDismiss())router.dismissAll();
     router.replace("/");

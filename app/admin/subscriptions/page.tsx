@@ -40,8 +40,8 @@ export default async function Subscriptions(){
  const estimatedMrr=Math.round(activePaid*Number(settings.proMonthly)*100)/100;
  const latest=subs.slice(0,50);
  return <main className="admin-content" style={{margin:"0 auto"}}>
-   <header className="admin-header"><div><span className="eyebrow"><Copy text={"TRAINERBEREICH"}/></span><h1>Subscriptions & KPIs</h1></div><Link href="/admin" className="ghost">← Dashboard</Link></header>
-   <div className="kpis"><div><span>ATHLETS</span><strong>{total}</strong><small><Copy text={"gesamt"}/></small></div><div><span>PRO</span><strong>{pro}</strong><small>{pct(pro,total)} %</small></div><div><span>WAITLIST</span><strong>{waitlist}</strong><small><Copy text={"Kapazität"}/>{settings.proCapacity}</small></div><div><span>EST. MRR</span><strong><LocalizedValue value={estimatedMrr} format="toLocaleString"/> €</strong><small><Copy text={"vor Store Gebühren"}/></small></div></div>
+   <header className="admin-header"><div><span className="eyebrow"><Copy text={"TRAINERBEREICH"}/></span><h1><Copy text={"Abos & Kennzahlen"}/></h1></div><Link href="/admin" className="ghost"><Copy text={"← Übersicht"}/></Link></header>
+   <div className="kpis"><div><span><Copy text={"ATHLETEN"}/></span><strong>{total}</strong><small><Copy text={"gesamt"}/></small></div><div><span>PRO</span><strong>{pro}</strong><small>{pct(pro,total)} %</small></div><div><span><Copy text={"WARTELISTE"}/></span><strong>{waitlist}</strong><small><Copy text={"Kapazität"}/>{settings.proCapacity}</small></div><div><span><Copy text={"GESCHÄTZTER MONATSUMSATZ"}/></span><strong><LocalizedValue value={estimatedMrr} format="toLocaleString"/> €</strong><small><Copy text={"vor Store Gebühren"}/></small></div></div>
    <section className="kpi-target-grid">
      {[
        ["ONBOARDING",pct(onboarding,total),70],
@@ -67,6 +67,6 @@ export default async function Subscriptions(){
   </div>
   <p className="muted"><Copy text={"Die Kennzahl EST. MRR oben basiert weiterhin ausschließlich auf echten bestätigten Store Subscriptions. Keine Demo Buchungen werden eingerechnet."}/></p>
 </article>}
-   <article className="panel"><span className="eyebrow">BILLING EVENTS</span><h2><Copy text={"ANBIETERÜBERSICHT"}/></h2>{latest.length?latest.map(s=><div className="history-row" key={s.id}><strong>{s.provider} · {s.tier}</strong><span>{s.status} · {s.renewsAt?.toLocaleDateString("de-DE")||"—"}</span></div>):<p className="muted"><Copy text={"Noch keine Store Subscription Events."}/></p>}</article>
+   <article className="panel"><span className="eyebrow"><Copy text={"ZAHLUNGSEREIGNISSE"}/></span><h2><Copy text={"ANBIETERÜBERSICHT"}/></h2>{latest.length?latest.map(s=><div className="history-row" key={s.id}><strong>{s.provider} · {s.tier}</strong><span>{s.status} · {s.renewsAt?.toLocaleDateString("de-DE")||"—"}</span></div>):<p className="muted"><Copy text={"Noch keine Store Subscription Events."}/></p>}</article>
  </main>;
 }

@@ -82,7 +82,7 @@ export default function AppNav(){
   return <>
     <header className="app-desktop-top">
       <div className="app-desktop-inner">
-        <Link prefetch={false} href="/dashboard" className="app-wordmark"><img src="/green logo.png" alt="BE DIFFERENT"/></Link>
+        <Link prefetch={false} href="/dashboard" className="app-wordmark" aria-label="BE DIFFERENT"><img src="/green logo.png" alt="BE DIFFERENT"/></Link>
         {workout&&<Link prefetch={false} href="/training" className="desktop-back"><Icon name="back"/><Copy text={"ZURÜCK ZUM TRAINING"}/></Link>}
         <LocalizedElement as="nav" aria-label="Hauptnavigation">
           {items.map(([href,label,icon])=>{
@@ -95,7 +95,7 @@ export default function AppNav(){
     </header>
 
     <div className="app-mobile-top">
-      {workout?<Link prefetch={false} href="/training" className="mobile-back"><Icon name="back"/><span><Copy text="TRAINING"/></span></Link>:<Link prefetch={false} href="/dashboard" className="app-wordmark"><img src="/green logo.png" alt="BE DIFFERENT"/></Link>}
+      {workout?<Link prefetch={false} href="/training" className="mobile-back"><Icon name="back"/><span><Copy text="TRAINING"/></span></Link>:<Link prefetch={false} href="/dashboard" className="app-wordmark" aria-label="BE DIFFERENT"><img src="/green logo.png" alt="BE DIFFERENT"/></Link>}
       <LocalizedElement as="button" type="button" aria-label="Menü öffnen" aria-expanded={open} aria-controls={drawerId} onClick={openMenu}><Icon name="menu"/></LocalizedElement>
     </div>
 

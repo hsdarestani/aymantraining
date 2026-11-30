@@ -1,11 +1,15 @@
+import {themedStyles, useAppearance, getFieldStyles} from "../theme";
 import {useCallback, useState} from "react";
 import {StyleSheet, Text, View} from "react-native";
 import {router, useFocusEffect} from "expo-router";
-import {F, FieldAction, FieldLink, FieldMast, FieldPage, FieldState, field} from "../components/FieldKit";
+import {FieldAction, FieldLink, FieldMast, FieldPage, FieldState} from "../components/FieldKit";
 import {Copy} from "../components/Locale";
 import {api} from "../lib/api";
 
 export default function Membership() {
+  const appearance = useAppearance();
+  const s = getStyles(appearance);
+  const field = getFieldStyles(appearance);
   const [tier, setTier] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -45,8 +49,8 @@ export default function Membership() {
     </View>
   </FieldPage>;
 }
-const s = StyleSheet.create({
+const getStyles = themedStyles(({F}) => StyleSheet.create({
   content: {paddingHorizontal: 20, gap: 12},
   status: {gap: 12, padding: 16, backgroundColor: F.surface, borderLeftWidth: 2, borderColor: F.signal},
   tier: {fontFamily: "Archivo", color: F.chalk, fontSize: 35},
-});
+}));
