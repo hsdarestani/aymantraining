@@ -41,8 +41,8 @@ export default function WomenDashboard({dashboard, goals, selected, onSelect, ti
     <View style={s.card}>
       <View style={s.row}><Activity size={21} color={F.signal}/><Text accessibilityRole="header" style={s.heading}><Copy text="Deine Tagesform"/></Text></View>
       <View style={s.metrics}>
-        <View style={s.metric}><Text style={field.sub}><Copy text="Energie"/></Text><Text style={s.value}>{energy == null ? "—" : energy + " / 10"}</Text></View>
-        <View style={s.metric}><Text style={field.sub}><Copy text="Schlaf"/></Text><Text style={s.value}>{sleep == null ? "—" : new Intl.NumberFormat(locale,{maximumFractionDigits:1}).format(sleep) + " h"}</Text></View>
+        <View style={s.metric}><Text style={field.sub}><Copy text="Energie"/></Text><Text style={s.value}>{energy == null ? <Copy text="Keine Angabe"/> : energy + " / 10"}</Text></View>
+        <View style={s.metric}><Text style={field.sub}><Copy text="Schlaf"/></Text><Text style={s.value}>{sleep == null ? <Copy text="Keine Angabe"/> : new Intl.NumberFormat(locale,{maximumFractionDigits:1}).format(sleep) + " h"}</Text></View>
       </View>
       <FieldLink label="Tagescheck öffnen" onPress={() => router.push("/lifestyle")}/>
     </View>
