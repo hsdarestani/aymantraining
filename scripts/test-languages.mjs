@@ -38,7 +38,21 @@ const nativeVoice=fs.readFileSync('mobile/lib/coach-voice.ts','utf8');
 const webVoice=fs.readFileSync('app/components/useCoachVoice.ts','utf8');
 const voiceApi=fs.readFileSync('app/api/voice-guidance/route.ts','utf8');
 assert(focusNative.includes('useCoachVoice("MOTIVATION")')&&focusWeb.includes('useCoachVoice("MOTIVATION")'),'Both Focus screens must use recorded coach audio');
-assert(nativeVoice.includes('playback=1&locale=')&&webVoice.includes('playback=1&locale='),'Both clients must request the selected recording language');
+// Match the complete playback request, including explicit fallback opt-in.
+for (const client of [nativeVoice,webVoice]) {
+ const request=client.match(/\/api\/voice-guidance\?([^\x60]+)\x60/);
+ assert(request,'Client must request the recorded audio library');
+ const query=new URLSearchParams(request[1].replace('${locale}','en'));
+ assert.equal(query.get('playback'),'1');
+ assert.equal(query.get('locale'),'en','Both clients must request the selected recording language');
+ assert.equal(query.get('fallback'),'1','Other-language audio is only an explicitly labeled fallback');
+}
+assert(voiceApi.includes('params.get("fallback")==="1"')&&voiceApi.includes('Number(a.locale!==locale)-Number(b.locale!==locale)'),'Fallback must be opt-in and selected recording language must be prioritized');
+for (const client of ['app/components/CoachAudioControls.tsx','mobile/components/CoachAudioControls.tsx']) {
+ const controls=fs.readFileSync(client,'utf8');
+ assert(controls.includes('voice.item.locale !== voice.locale')&&controls.includes('Deutsche Aufnahme abspielen')&&controls.includes('Englische Aufnahme abspielen'),'Alternate language playback must be explicitly identified');
+}
+assert(focusNative.includes('voice.item?.locale===voice.locale')&&focusWeb.includes('voice.item?.locale===locale'),'Automatic focus playback must use the selected language');
 assert(voiceApi.includes('item.locale===locale')&&voiceApi.includes('isAudience(item,user.sex)'),'Server must filter recorded audio by language and audience');
 assert(!focusNative.includes('Speech.speak(')&&!focusWeb.includes('SpeechSynthesisUtterance'),'Do not substitute synthetic narration for uploaded coach audio');
 assert(focusPage.includes('<Copy text="DEIN MOMENT."/>'), 'Web focus headline must use the catalog');
