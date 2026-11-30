@@ -71,7 +71,7 @@ export default function Workout(){
 
  if(cooldown)return <SafeAreaView style={s.safe}>
   <ScrollView contentContainerStyle={[s.content,{gap:16}]}>
-   <Text accessibilityRole="header" style={s.title}><Copy text="Abwärmen"/></Text>
+   <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={s.title}><Copy text="Abwärmen"/></Text>
    <CoachAudioControls voice={voice}/>
    <FieldAction label="Weiter" onPress={()=>{voice.stop();router.replace("/(tabs)")}}/>
   </ScrollView>
