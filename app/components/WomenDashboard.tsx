@@ -34,8 +34,8 @@ export default function WomenDashboard(props: Props) {
       <section className="bd-women-card bd-women-today">
         <h2><Copy text="Deine Tagesform"/></h2>
         <dl className="bd-women-metrics">
-          <div><dt><Copy text="Energie"/></dt><dd>{props.energy == null ? "—" : props.energy + " / 10"}</dd></div>
-          <div><dt><Copy text="Schlaf"/></dt><dd>{props.sleep == null ? "—" : <><LocalizedValue value={props.sleep}/> h</>}</dd></div>
+          <div><dt><Copy text="Energie"/></dt><dd>{props.energy == null ? <Copy text="Keine Angabe"/> : props.energy + " / 10"}</dd></div>
+          <div><dt><Copy text="Schlaf"/></dt><dd>{props.sleep == null ? <Copy text="Keine Angabe"/> : <><LocalizedValue value={props.sleep}/> h</>}</dd></div>
         </dl>
         <Link className="bd-text-link" href="/lifestyle"><Copy text="Tagescheck öffnen"/></Link>
       </section>
