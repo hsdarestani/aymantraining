@@ -1,4 +1,3 @@
-import {cache} from "react";
 import {prisma} from "./db";
 import type {JourneyDashboard} from "@prisma/client";
 
@@ -12,7 +11,7 @@ export const dashboardEnabled=()=>process.env.WOMEN_DASHBOARD_ENABLED==="true";
 /** This is an interface preference, not a declaration of sex or health state.
  * Safe fallback for older shared-host DBs before the additive table exists.
  */
-export const getDashboardPreference=cache(async function(userId:string):Promise<DashboardPreference>{
+export async function getDashboardPreference(userId:string):Promise<DashboardPreference>{
  const base:DashboardPreference={enabled:dashboardEnabled(),mode:"GENERAL",presenterPreference:"ANY",source:"default",cycleModuleEnabled:false};
  if(!dashboardEnabled())return base;
  const saved=await prisma.athleteDashboardPreference.findUnique({where:{userId},
@@ -23,7 +22,7 @@ export const getDashboardPreference=cache(async function(userId:string):Promise<
   if(intake)return {...base,mode:intake.dashboard,source:"onboarding"};
  }
  return base;
-});
+}
 
 /** Prioritize licensed/approved presenter variants if available.
  * Never create a synthetic trainer or discard another authorized variant.
