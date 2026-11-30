@@ -32,10 +32,10 @@ test("onboarding-selected women layout remains voluntary and no cycle tracking i
  expect(response.cycleModuleEnabled).toBe(false);
  await expect(page.getByText(/Beide Ansichten enthalten dieselben Sportarten, Trainingswege und Zugriffsrechte/)).toBeVisible();
  await page.goto(host+"/dashboard");
- await expect(page.getByRole("heading",{name:"Dein Rhythmus"})).toBeVisible();
+ await expect(page.getByRole("heading",{name:"Dein Rhythmus",level:1,exact:true})).toBeVisible();
  await expect(page.locator("html")).toHaveAttribute("data-training-view","women");
- await expect(page.getByRole("heading",{name:"Deine Tagesform"})).toBeVisible();
- await expect(page.getByRole("heading",{name:"Dein Training"})).toBeVisible();
+ await expect(page.locator(".bd-women-home").getByRole("heading",{name:"Deine Tagesform",exact:true})).toBeVisible();
+ await expect(page.locator(".bd-women-home").getByRole("heading",{name:"Dein Training",exact:true})).toBeVisible();
  await expect(page.getByRole("heading",{name:"Privater Zykluskalender"})).toHaveCount(0);
  await expect(page.getByRole("link",{name:"Zykluskalender öffnen"})).toHaveCount(0);
  const localDay=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Berlin',day:'2-digit'}).format(new Date());
@@ -52,7 +52,7 @@ test("preferences persist for one athlete without changing other users or earned
  await a.page.getByRole("button",{name:"ALLGEMEINE ANSICHT"}).click();
  await expect(a.page.getByRole("status")).toContainText("Ansicht gespeichert.");
  await a.page.goto(host+"/dashboard");
- await expect(a.page.getByRole("heading",{name:"Dein Rhythmus"})).toHaveCount(0);
+ await expect(a.page.getByRole("heading",{name:"Dein Rhythmus",level:1,exact:true})).toHaveCount(0);
  await expect(a.page.locator("html")).not.toHaveAttribute("data-training-view","women");
  await a.page.goto(host+"/settings");
  await a.page.getByRole("button",{name:"FRAUENANSICHT"}).click();
