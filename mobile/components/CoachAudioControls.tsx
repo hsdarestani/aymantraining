@@ -24,7 +24,7 @@ export default function CoachAudioControls({voice}: {voice: ReturnType<typeof us
     {voice.libraryError && <FieldAction label="Erneut laden" onPress={voice.retry} tone="quiet"/>}
     {voice.ready && voice.enabled && !voice.item &&
       <Text style={field.sub}><Copy text="Keine passende Traineraufnahme verfügbar."/></Text>}
-    {voice.ready && voice.enabled && voice.item && !playing && !busy &&
+    {voice.ready && voice.enabled && voice.item && !playing && !busy && voice.playback !== "paused" &&
       <FieldAction label={voice.playback === "error" ? "Erneut versuchen" : playLabel} onPress={() => void voice.play()} tone="quiet"/>}
     {(voice.playback === "loading" || playing || voice.playback === "paused") &&
       <FieldAction label="Audio stoppen" onPress={voice.stop} tone="quiet"/>}
