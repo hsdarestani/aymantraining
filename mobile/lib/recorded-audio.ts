@@ -22,9 +22,10 @@ export function useRecordedAudio() {
 
   const dispose = useCallback(() => {
     generation.current++;
-    if (activeAudio?.owner === owner) activeAudio = undefined;
-    release.current?.();
+    const cleanup = release.current;
     release.current = undefined;
+    if (activeAudio?.owner === owner) activeAudio = undefined;
+    cleanup?.();
   }, [owner]);
   const stop = useCallback(() => {
     dispose();
@@ -42,7 +43,8 @@ export function useRecordedAudio() {
 
   async function play(path: string) {
     if (AppState.currentState && AppState.currentState !== "active") return;
-    if (activeAudio?.owner === owner && (playback === "loading" || playback === "idle" || playback === "playing")) return;
+    // Ownership is synchronous; React state can be stale during rapid taps.
+    if (activeAudio?.owner === owner) return;
 
     stopRecordedAudio();
     activeAudio = {owner, stop};
@@ -80,8 +82,17 @@ export function useRecordedAudio() {
         uri: API + path,
         headers: {Authorization: `Bearer ${token}`, "x-bd-client": "mobile"},
       });
+      // Register cleanup before subscribing/playing so a partial setup failure
+      // cannot leak a player. Removing a player alone is not a stop command.
+      let subscription: ReturnType<typeof player.addListener> | undefined;
+      release.current = () => {
+        clearPlaybackTimeout();
+        try { subscription?.remove(); } catch { /* still stop the player */ }
+        try { player.pause(); } catch { /* still release the player */ }
+        try { player.remove(); } catch { /* already released */ }
+      };
       let started = false;
-      const subscription = player.addListener("playbackStatusUpdate", status => {
+      subscription = player.addListener("playbackStatusUpdate", status => {
         if (generation.current !== current) return;
         if (status.didJustFinish) {
           stop();
@@ -97,11 +108,7 @@ export function useRecordedAudio() {
           setPlayback("paused");
         }
       });
-      release.current = () => {
-        clearPlaybackTimeout();
-        subscription.remove();
-        player.remove();
-      };
+      if (generation.current !== current) return;
       player.play();
     } catch {
       fail();
