@@ -10,7 +10,8 @@
     "prebuild": "expo prebuild",
     "doctor": "npx expo-doctor",
     "typecheck": "tsc --noEmit",
-    "check:layout": "node scripts/check-native-layout.mjs"
+    "check:layout": "node scripts/check-native-layout.mjs",
+    "check:audio": "node scripts/check-native-audio.mjs"
   },
   "dependencies": {
     "@bacons/apple-targets": "5.0.0",
