@@ -85,7 +85,7 @@ export default async function Dashboard() {
         {!recommendation && !brief && <p><Copy text="Halte fest, wie du dich fühlst. Dein Tagescheck hilft bei der nächsten Einheit."/></p>}
         <div className="bd-signal-actions">
           <Link prefetch={false} className="bd-text-link" href="/coach"><Copy text="Zum Coach"/></Link>
-          <Link prefetch={false} className="bd-text-link" href={daily.today.hasCheckIn ? dayPlan : "/lifestyle"}><Copy text={daily.today.hasCheckIn ? "Tagesplan" : "Tagescheck"}/></Link>
+          {!(preference.enabled && preference.mode === "WOMEN" && !daily.today.hasCheckIn) && <Link prefetch={false} className="bd-text-link" href={daily.today.hasCheckIn ? dayPlan : "/lifestyle"}><Copy text={daily.today.hasCheckIn ? "Tagesplan" : "Tagescheck"}/></Link>}
         </div>
       </aside>;
 

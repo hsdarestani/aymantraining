@@ -59,6 +59,12 @@ export default function Cycle(){
     </View>:<>
      <View style={s.card}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={s.kicker}><Copy text="PRIVATER KALENDER · NUR SCHÄTZUNG"/></Text>
       <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={s.title}>{d.forecast?<><Copy text="GESCHÄTZTER TAG"/> {d.forecast.day}</>:<Copy text="NOCH KEINE SCHÄTZUNG"/>}</Text>
+      {d.forecast && d.cycleLengthDays != null && d.cycleLengthDays > 0 &&
+       <View accessibilityRole="progressbar" accessibilityLabel="Geschätzter Zyklustag"
+        accessibilityValue={{min:1,now:d.forecast.day,max:d.cycleLengthDays}}
+        style={{height:6,borderRadius:3,overflow:"hidden",backgroundColor:C.line}}>
+        <View style={{height:6,backgroundColor:C.volt,width:`${100*d.forecast.day/d.cycleLengthDays}%`}}/>
+       </View>}
       <Text style={s.copy}>{d.forecast?<><Copy text="Nächster geschätzter Beginn:"/> {d.forecast.estimatedNextStarts[0]}</>:<Copy text="Trage einen bekannten Beginn ein. Ohne aktuelle Angaben zeigen wir keine Prognose."/>}</Text>
       <Text style={s.copy}><Copy text="Keine Vorhersage von Eisprung, Fruchtbarkeit oder Schwangerschaft."/></Text>
       <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={s.kicker}><Copy text="LETZTER TATSÄCHLICHER BEGINN · JJJJ-MM-TT"/></Text>

@@ -37,3 +37,22 @@
 @media (max-width: 720px) {
   .bd-women-grid { grid-template-columns: minmax(0, 1fr); }
 }
+.bd-women-home .bd-women-heading {padding:12px 0;margin-bottom:16px}
+.bd-women-home .bd-women-heading h1 {margin:6px 0}
+.bd-women-grid {grid-template-columns:1.2fr 1fr}
+.bd-women-home .bd-women-plan {border-inline-start:5px solid currentColor}
+.bd-women-home .bd-women-plan h2 {font-size:14px;letter-spacing:.08em;text-transform:uppercase}
+.bd-women-home .bd-women-plan strong {font-size:clamp(24px,5vw,36px);line-height:1.12;letter-spacing:-.035em}
+.bd-women-plan .bd-action {width:100%;justify-content:center}
+.bd-women-home .rhythm-link {grid-column:1/-1;display:flex;align-items:center;flex-wrap:wrap}
+.rhythm-link a {margin-left:auto}
+@media(max-width:720px){
+ .bd-women-grid {grid-template-columns:minmax(0,1fr);gap:12px}
+ .bd-women-home .bd-women-today,.bd-women-home .rhythm-link {
+   background:transparent;border:0;border-bottom:1px solid var(--field-line);border-radius:0;padding:12px 0;
+   display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;
+ }
+ .bd-women-today dl {order:3;width:100%;margin:0}
+ .bd-women-home .rhythm-link h2 {width:100%}
+ .bd-women-home .rhythm-link a {margin:0}
+}

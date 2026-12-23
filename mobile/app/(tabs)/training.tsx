@@ -111,6 +111,10 @@ export default function Training() {
       <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={s.title}><Copy text="Dein Trainingsweg"/></Text>
       {enrollment && <Text style={field.sub}><Copy text={enrollment.pathway}/> · {enrollment.completedChapters}/{enrollment.totalChapters} <Copy text="Kapitel"/></Text>}
     </View>
+        <View style={s.tools}>
+          <FieldLink label="Trainingspläne" onPress={() => router.push("/plans")}/>
+          <FieldLink label="Übungsbibliothek" onPress={() => router.push("/library")}/>
+        </View>
     <FieldState loading={loading} error={!overview && !workouts ? overviewError || workoutError : ""} retry={() => void load()}/>
     {!loading && <>
       {(overviewError || workoutError) && (overview || workouts) && <View style={s.partialNotice}>
@@ -180,10 +184,6 @@ export default function Training() {
           <Text style={field.sub}>{dateLabel(workout.completedAt!, locale, {day: "numeric", month: "long"})}</Text>
         </Pressable>)}
         {historyOpen && completed.length === 0 && <Text style={field.sub}><Copy text="Noch keine abgeschlossene Einheit."/></Text>}
-        <View style={s.tools}>
-          <FieldLink label="Trainingspläne" onPress={() => router.push("/plans")}/>
-          <FieldLink label="Übungsbibliothek" onPress={() => router.push("/library")}/>
-        </View>
       </View>
     </>}
   </FieldPage>;

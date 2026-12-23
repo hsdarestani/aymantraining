@@ -89,3 +89,22 @@ test("individual delete, export, revoke erase all rows, consent and sharing",asy
  expect((await request(a.page,"/api/cycle/entries","PUT",{date:recentDay})).status).toBe(409);
  await a.ctx.close();await c.ctx.close();
 });
+
+test("mobile calendar opens today's journal and keeps the entry after reload",async({browser})=>{
+ const {ctx,page}=await open(browser,"owner");
+ await page.setViewportSize({width:360,height:800});
+ await enableJournal(page);
+ await page.reload();
+ const today=page.locator('.journal-month button[aria-current="date"]');
+ await today.click();
+ const check=page.locator("#journal-check");
+ await expect(check).toBeFocused();
+ await check.locator("select").first().selectOption("LIGHT");
+ await check.getByRole("button",{name:"TAG SPEICHERN"}).click();
+ await expect(page.getByText("Eintrag privat gespeichert.")).toBeVisible();
+ await page.reload();
+ await expect(today.locator("i")).toHaveCount(1);
+ await today.click();
+ await expect(check.locator("select").first()).toHaveValue("LIGHT");
+ await ctx.close();
+});

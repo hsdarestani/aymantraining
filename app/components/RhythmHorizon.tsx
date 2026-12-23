@@ -17,7 +17,7 @@ export default function RhythmHorizon({days, timeZone}: {days: RhythmDay[]; time
 
   return <section className="bd-rhythm-track" aria-labelledby="bd-rhythm-heading">
     <header className="bd-rhythm-title">
-      <h2 id="bd-rhythm-heading"><Copy text="Dein Rhythmus"/></h2>
+      <h2 id="bd-rhythm-heading"><Copy text="Deine Einheiten"/></h2>
       <span className="bd-kicker">72 h</span>
     </header>
     <div className="bd-rhythm-days" role="group" aria-label={t("Trainingstag auswählen")}>

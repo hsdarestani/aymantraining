@@ -30,15 +30,18 @@ export default async function TrainingPage() {
   ]);
   const next = upcoming.find(w => w.startedAt) ?? upcoming[0];
 
+  const later = upcoming.filter(w => w.id !== next?.id);
   return <main className="bd-field bd-training" data-bd-screen="training">
     <header className="bd-training-lead">
-      <div><span className="bd-kicker"><Copy text="TRAINING"/></span><h1><Copy text="Der Trainingsweg"/></h1></div>
+      <div><span className="bd-kicker"><Copy text="TRAINING"/></span><h1><Copy text="Dein Training"/></h1></div>
       {next && <Link prefetch={false} href={"/training/" + next.id} className="bd-training-next">
         <span className="bd-kicker"><Copy text={next.startedAt ? "LAUFENDE EINHEIT" : "NÄCHSTE EINHEIT"}/></span>
         <strong><Copy text={displayWorkoutTitle(next.title)}/></strong>
+        <span>{next.scheduledAt && <><LocalizedValue value={next.scheduledAt} options={{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}}/> · </>}{next._count.exercises} <Copy text={next._count.exercises===1?"Übung":"Übungen"}/></span>
         <span className="bd-text-link"><Copy text={next.startedAt ? "Training fortsetzen" : "Einheit öffnen"}/></span>
       </Link>}
     </header>
+    <div className="bd-field-links"><Link prefetch={false} href="/plans"><Copy text="Trainingspläne"/></Link><Link prefetch={false} href="/library"><Copy text="Übungsbibliothek"/></Link></div>
     {journey && <section className="bd-training-journey">
       <JourneyOverview initial={journey} embedded/>
       <div className="bd-field-links">
@@ -48,20 +51,20 @@ export default async function TrainingPage() {
       </div>
     </section>}
     <div className="bd-training-log">
-      <section>
-        <h2><Copy text="Deine Einheiten"/></h2>
-        {upcoming.length ? <ol className="bd-session-list">
-          {upcoming.map(w => <li key={w.id}><Link prefetch={false} href={"/training/" + w.id}>
+      {(!next || later.length>0) && <section>
+        <h2><Copy text={next?"Weitere Einheiten":"Deine Einheiten"}/></h2>
+        {later.length ? <ol className="bd-session-list">
+          {later.map(w => <li key={w.id}><Link prefetch={false} href={"/training/" + w.id}>
             <span className="bd-kicker">{w.startedAt ? <Copy text="GESTARTET"/> : w.scheduledAt
               ? <LocalizedValue value={w.scheduledAt} format="toLocaleDateString" options={{weekday:"short", day:"numeric", month:"numeric"}}/>
               : <Copy text="Ohne Termin"/>}</span>
             <strong><Copy text={displayWorkoutTitle(w.title)}/></strong><span>{w._count.exercises} <Copy text="Übungen"/></span>
           </Link></li>)}
         </ol> : <p><Copy text="Keine Einheit geplant."/></p>}
-        <div className="bd-field-links"><Link prefetch={false} href="/plans"><Copy text="Trainingspläne"/></Link><Link prefetch={false} href="/library"><Copy text="Übungsbibliothek"/></Link></div>
-      </section>
+
+      </section>}
       <section>
-        <h2><Copy text="Trainingsverlauf"/></h2>
+        <h2 id="verlauf"><Copy text="Trainingsverlauf"/></h2>
         {user.subscriptionTier === "FREE" && <span className="bd-kicker"><Copy text="Letzte 30 Tage"/></span>}
         {history.length ? <ol className="bd-session-list bd-session-history">
           {history.map(w => <li key={w.id}>
