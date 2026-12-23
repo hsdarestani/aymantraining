@@ -1,4 +1,4 @@
-name: Native review preflight
+name: Native screen review
 on:
   push:
     branches: [qa/native-review-53]
@@ -7,9 +7,82 @@ permissions:
 jobs:
   android:
     runs-on: ubuntu-latest
+    timeout-minutes: 55
+    defaults:
+      run:
+        working-directory: mobile
     steps:
-      - run: test -c /dev/kvm
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - run: |
+          sudo chmod 666 /dev/kvm
+          npm ci
+          CI=1 npx expo prebuild --platform android --clean
+          chmod +x android/gradlew
+          ./android/gradlew -p android --no-daemon :app:assembleDebug -PreactNativeArchitectures=x86_64 > /tmp/gradle.log || { tail -50 /tmp/gradle.log; exit 1; }
+      - run: |
+          python ../fixture.py
+          CI=1 npx expo start --localhost --offline >/tmp/metro.log 2>&1 &
+          sleep 12
+          curl -fsS 'http://localhost:8081/node_modules/expo-router/entry.bundle?platform=android&dev=true&minify=false' -o /dev/null || { tail -40 /tmp/metro.log; exit 1; }
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: false
+          working-directory: mobile
+          script: bash ../capture.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-android
+          path: mobile/captures
+          retention-days: 5
   ios:
     runs-on: macos-15
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: mobile
     steps:
-      - run: xcrun simctl list devices available
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          npm ci
+          python3 ../fixture.py
+          rm -rf targets/watch targets/watch-widget
+          CI=1 npx expo prebuild --platform ios --clean
+          cd ios
+          workspace="$(find . -maxdepth 1 -name '*.xcworkspace' -print -quit)"
+          scheme="$(xcodebuild -list -json -workspace "$workspace" | python3 -c 'import json,sys; print(json.load(sys.stdin)["workspace"]["schemes"][0])')"
+          xcodebuild -workspace "$workspace" -scheme "$scheme" -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/review ONLY_ACTIVE_ARCH=YES ARCHS=$(uname -m) CODE_SIGNING_ALLOWED=NO build >/tmp/build.log || { tail -60 /tmp/build.log; exit 1; }
+          app="$(find /tmp/review/Build/Products/Release-iphonesimulator -maxdepth 1 -name '*.app' -type d -print -quit)"
+          codesign --force --deep --sign - "$app"
+          udid=$(xcrun simctl list devices available -j | python3 -c 'import sys,json;print(next(d["udid"] for l in json.load(sys.stdin)["devices"].values() for d in l if d["name"].startswith("iPhone")))')
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          xcrun simctl install "$udid" "$app"
+          mkdir -p ../captures
+          xcrun simctl launch "$udid" com.smarbiz.bedifferent
+          sleep 9
+          xcrun simctl io "$udid" screenshot ../captures/start.png
+          sleep 12
+          xcrun simctl io "$udid" screenshot ../captures/calendar.png
+          sleep 11
+          xcrun simctl io "$udid" screenshot ../captures/training.png
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-ios
+          path: mobile/captures
+          retention-days: 5
