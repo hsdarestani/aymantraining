@@ -29,7 +29,7 @@ jobs:
           ./android/gradlew -p android --no-daemon :app:assembleDebug -PreactNativeArchitectures=x86_64 > /tmp/gradle.log || { tail -50 /tmp/gradle.log; exit 1; }
       - run: |
           python ../fixture.py
-          CI=1 npx expo start --localhost --offline >/tmp/metro.log 2>&1 &
+          CI=1 npx expo start --offline >/tmp/metro.log 2>&1 &
           sleep 12
           curl -fsS 'http://localhost:8081/node_modules/expo-router/entry.bundle?platform=android&dev=true&minify=false' -o /dev/null || { tail -40 /tmp/metro.log; exit 1; }
       - uses: reactivecircus/android-emulator-runner@v2
