@@ -87,7 +87,7 @@ export default function CycleClient(){
    <div className="cycle-grid">
     <article className="cycle-panel"><span className="cycle-kicker"><Copy text={"KALENDER"}/></span><h2><Copy text={"Dein Verlauf"}/></h2>
       {data.forecast && data.cycleLengthDays && <div className="journal-position">
-        <strong>Tag {data.forecast.day} von {data.cycleLengthDays} · geschätzt</strong>
+        <strong><Copy text="Tag"/> {data.forecast.day} <Copy text="von"/> {data.cycleLengthDays} · <Copy text="geschätzt"/></strong>
         <progress aria-label="Geschätzter Zyklustag" value={data.forecast.day} max={data.cycleLengthDays}/>
       </div>}
       <Calendar data={data} selected={entry.date} choose={date=>{
