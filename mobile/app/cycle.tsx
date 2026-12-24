@@ -65,6 +65,13 @@ export default function Cycle(){
         style={{height:6,borderRadius:3,overflow:"hidden",backgroundColor:C.line}}>
         <View style={{height:6,backgroundColor:C.volt,width:`${100*d.forecast.day/d.cycleLengthDays}%`}}/>
        </View>}
+      {d.cycleLengthDays && period && <View accessibilityLabel="Kalender" style={{gap:6}}>
+       <Text style={s.kicker}><Copy text="ZYKLUSÜBERSICHT"/></Text>
+       <View style={{flexDirection:"row",flexWrap:"wrap",gap:5}}>
+        {Array.from({length:d.cycleLengthDays},(_,i)=>{const day=i+1;const date=new Date(Date.parse(period+"T00:00:00Z")+i*86400000).toISOString().slice(0,10);const entry=d.entries.find(x=>x.date===date);const marked=entry?.flow&&entry.flow!=="NONE";return <Pressable key={date} accessibilityRole="button" accessibilityLabel={`Zyklustag ${day} ${date}`} onPress={()=>editDay(date)} style={{width:36,height:36,borderRadius:18,alignItems:"center",justifyContent:"center",backgroundColor:marked?C.volt:date===today()?C.panel2:C.bg,borderWidth:date===today()?2:1,borderColor:date===today()?C.volt:C.line}}><Text style={{color:marked?C.ink:C.ink,fontFamily:"ManropeSemiBold",fontSize:12}}>{day}</Text></Pressable>})}
+       </View>
+       <Text style={s.copy}><Copy text="Auswahl öffnet den privaten Tageseintrag. Schätzungen bleiben ungefähre Angaben."/></Text>
+      </View>}
       <Text style={s.copy}>{d.forecast?<><Copy text="Nächster geschätzter Beginn:"/> {d.forecast.estimatedNextStarts[0]}</>:<Copy text="Trage einen bekannten Beginn ein. Ohne aktuelle Angaben zeigen wir keine Prognose."/>}</Text>
       <Text style={s.copy}><Copy text="Keine Vorhersage von Eisprung, Fruchtbarkeit oder Schwangerschaft."/></Text>
       <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={s.kicker}><Copy text="LETZTER TATSÄCHLICHER BEGINN · JJJJ-MM-TT"/></Text>
