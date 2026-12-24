@@ -9,7 +9,7 @@
   ],
   "android_track": "production",
   "auto_submit": true,
-  "release_notes": "Native redesign of Start, navigation, training hierarchy and the female cycle journal experience.",
+  "release_notes": "Native mobile redesign improves the daily Start experience, navigation clarity, training hierarchy, female dashboard and private menstrual cycle journal. It preserves existing exercise media permissions, coaching, health integrations, subscriptions and privacy controls.",
   "source_branch": "main",
-  "request_revision": 19
+  "request_revision": 20
 }
