@@ -112,3 +112,24 @@ html[data-training-view="women"] body { background: var(--black); color: var(--w
   }
   .member-stage :is(input, textarea, select) { scroll-margin-block: 5rem; }
 }
+
+/* Keep the longer central label intact on compact phones. */
+@media(max-width:980px){
+  html body .app-bottom-nav, html body:has(.bd-field) .app-bottom-nav {
+    grid-template-columns: 1fr 1.15fr 1.55fr 1fr 1fr !important;
+  }
+  html body .app-bottom-nav a small,html body:has(.bd-field) .app-bottom-nav a small {
+    font-size:clamp(9px,2.65vw,12px)!important;
+    white-space:nowrap;
+  }
+}
+body .app-drawer[aria-hidden=true] aside {box-shadow:none!important}
+body .app-drawer[aria-hidden=true] {visibility:hidden}
+body .app-bottom-nav a:active {opacity:.72}
+@media(prefers-reduced-motion:no-preference){
+ .app-bottom-nav .nav-icon {transition:transform .16s ease}
+ .app-bottom-nav .active .nav-icon {transform:translateY(-2px)}
+}
+.bd-training-lead + .bd-field-links {margin:0 0 24px; padding-block:14px}
+.exercise-detail summary {cursor:pointer;padding:16px 0;font-weight:700}
+.exercise-detail .exercise-video {object-fit:contain;max-height:65svh}

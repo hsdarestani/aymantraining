@@ -34,12 +34,12 @@ export default function TabsLayout() {
   if (authorized === false) return <Redirect href="/"/>;
   if (authorized === null) return null;
   return (
-    <Tabs screenOptions={{
+    <Tabs backBehavior="history" screenOptions={{
       headerShown: false, tabBarHideOnKeyboard: true, tabBarLabelPosition: "below-icon",
       tabBarActiveTintColor: F.signal, tabBarInactiveTintColor: F.muted,
       tabBarStyle: {height: 65 + bottom + Math.round(14 * Math.min(1.5, fontScale)), backgroundColor: F.bg, borderTopColor: F.line, paddingTop: 7, paddingBottom: bottom + 5},
-      tabBarLabel: ({color, children}) => <Text maxFontSizeMultiplier={1.4} numberOfLines={2}
-        style={{color, fontFamily: "ManropeSemiBold", fontSize: compact ? 12 : 13, textAlign: "center"}}>
+      tabBarLabel: ({color, children}) => <Text maxFontSizeMultiplier={1.4} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={.78}
+        style={{color, fontFamily: "ManropeSemiBold", fontSize: compact ? 10 : 11, textAlign: "center"}}>
         {compact && children === "FORTSCHRITT" ? "FORTSCHR." : translate(children)}
       </Text>,
       tabBarItemStyle: {paddingHorizontal: 0},

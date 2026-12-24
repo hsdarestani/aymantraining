@@ -80,6 +80,7 @@ export default async function AthletePage() {
       <Link prefetch={false} href="/api/story" target="_blank" rel="noopener"><Copy text="Fortschrittsbild"/></Link>
       <Link prefetch={false} href="/community"><Copy text="Gemeinschaft"/></Link>
       <Link prefetch={false} href="/coach"><Copy text="Zum Coach"/></Link>
+      {user.role === "ATHLETE" && process.env.CYCLE_JOURNAL_ENABLED === "true" && <Link prefetch={false} href="/cycle"><Copy text="Privater Zykluskalender"/></Link>}
       <Link prefetch={false} href="/settings"><Copy text="Einstellungen"/></Link>
     </footer>
   </main>;

@@ -41,7 +41,7 @@ export default async function CoachPage() {
       <h1>{coachName || <Copy text="Dein Coach"/>}</h1>
       <div className="bd-coach-intro-links">
         {allowed && canWrite && <a href="#coach-dialogue" className="bd-text-link"><Copy text="Zum Gespräch"/></a>}
-        <Link prefetch={false} href="/checkin" className="bd-text-link"><Copy text="Wochencheck öffnen"/></Link>
+        {(hasFeedback || brief) && <Link prefetch={false} href="/checkin" className="bd-text-link"><Copy text="Wochencheck öffnen"/></Link>}
       </div>
     </header>
     <div className="bd-coach-columns">

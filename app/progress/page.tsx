@@ -56,12 +56,12 @@ export default async function ProgressPage() {
             <span className="bd-kicker"><Copy text="MESSREIHE"/></span>
             <h2><Copy text={details ? "Dein erster Messpunkt" : "Verlauf mit PRO"}/></h2>
             <p><Copy text={details ? "Sobald ein Messwert vorliegt, beginnt hier dein Verlauf." : "Mit PRO kannst du deine Messwerte im Zeitverlauf vergleichen."}/></p>
-            <Link prefetch={false} href={details ? "/tests" : "/pricing"} className="bd-text-link"><Copy text={details ? "Zu den Leistungstests" : "PRO ansehen"}/></Link>
+            {!details && <Link prefetch={false} href="/pricing" className="bd-text-link"><Copy text="PRO ansehen"/></Link>}
           </div>}
       </div>
     </section>
     <section className="bd-evidence-wall">
-      <header className="bd-evidence-head"><h2><Copy text="Deine Nachweise"/></h2><span><strong>{completed}</strong> <Copy text="Einheiten abgeschlossen"/></span></header>
+      <header className="bd-evidence-head"><h2><Copy text="Deine Nachweise"/></h2><Link href="/training#verlauf" className="bd-text-link"><Copy text="Trainingsverlauf"/> · {completed}</Link></header>
       <dl className="bd-measure-strip">
         {measurements.map(({label,unit,entry,key})=><div key={key}>
           <dt><Copy text={label}/></dt>

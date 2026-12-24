@@ -31,14 +31,6 @@ export default function WomenDashboard(props: Props) {
       {props.name && <p><Copy text="Hi,"/> {props.name.trim().split(/\s+/)[0]}</p>}
     </header>
     <div className="bd-women-grid">
-      <section className="bd-women-card bd-women-today">
-        <h2><Copy text="Deine Tagesform"/></h2>
-        <dl className="bd-women-metrics">
-          <div><dt><Copy text="Energie"/></dt><dd>{props.energy == null ? <Copy text="Keine Angabe"/> : props.energy + " / 10"}</dd></div>
-          <div><dt><Copy text="Schlaf"/></dt><dd>{props.sleep == null ? <Copy text="Keine Angabe"/> : <><LocalizedValue value={props.sleep}/> h</>}</dd></div>
-        </dl>
-        <Link className="bd-text-link" href="/lifestyle"><Copy text="Tagescheck öffnen"/></Link>
-      </section>
       <section className="bd-women-card bd-women-plan">
         <h2><Copy text="Dein Training"/></h2>
         <strong><Copy text={props.workoutTitle}/></strong>
@@ -46,13 +38,21 @@ export default function WomenDashboard(props: Props) {
         {props.guidance && <p className="bd-women-guidance"><Copy text={props.guidance}/></p>}
         <Link className="bd-action" href={props.workoutHref}><Copy text={props.workoutAction}/></Link>
       </section>
-      <div className="bd-women-schedule">{props.timeline}</div>
-      {props.cycleEnabled && <section className="bd-women-card">
+      <section className="bd-women-card bd-women-today">
+        <h2><Copy text="Deine Tagesform"/></h2>
+        {(props.energy != null || props.sleep != null) && <dl className="bd-women-metrics">
+          <div><dt><Copy text="Energie"/></dt><dd>{props.energy == null ? <Copy text="Keine Angabe"/> : props.energy + " / 10"}</dd></div>
+          <div><dt><Copy text="Schlaf"/></dt><dd>{props.sleep == null ? <Copy text="Keine Angabe"/> : <><LocalizedValue value={props.sleep}/> h</>}</dd></div>
+        </dl>}
+        <Link className="bd-text-link" href="/lifestyle"><Copy text="Tagescheck öffnen"/></Link>
+      </section>
+      {props.cycleEnabled && <section className="bd-women-card rhythm-link">
         <h2><Copy text="Privater Zykluskalender"/></h2>
         {props.cycleDay != null && <p><Copy text="Geschätzter Zyklustag"/> {props.cycleDay}</p>}
         {props.journalEnergy != null && <p><Copy text="Energie im Zyklusjournal"/> · {props.journalEnergy} / 10</p>}
         <Link className="bd-text-link" href="/cycle"><Copy text="Zykluskalender öffnen"/></Link>
       </section>}
+      <div className="bd-women-schedule">{props.timeline}</div>
       <section className="bd-women-card">
         <h2><Copy text="Deine Ziele"/></h2>
         {props.goals.length > 0

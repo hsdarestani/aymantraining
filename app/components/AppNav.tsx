@@ -44,6 +44,16 @@ const more=[
   ["/legal/impressum","Impressum"]
 ] as const;
 
+function inSection(path:string,href:string){
+  const sections:Record<string,string[]> = {
+    "/training":["journey","library","exercise","plans"],
+    "/progress":["tests","milestones","report"],
+    "/athlete":["settings","wearables","lifestyle","cycle","pricing","fuel","awake","focus"],
+    "/coach":["checkin"]
+  };
+  return path===href || path.startsWith(href+"/") || sections[href]?.includes(path.split("/")[1]);
+}
+
 export default function AppNav(){
   const path=usePathname();
   const locale=useLocale();
@@ -86,7 +96,7 @@ export default function AppNav(){
         {workout&&<Link prefetch={false} href="/training" className="desktop-back"><Icon name="back"/><Copy text={"ZURÜCK ZUM TRAINING"}/></Link>}
         <LocalizedElement as="nav" aria-label="Hauptnavigation">
           {items.map(([href,label,icon])=>{
-            const active=path===href||(href!=="/dashboard"&&path.startsWith(href+"/"))||(href==="/training"&&path.startsWith("/journey"));
+            const active=inSection(path,href);
             return <Link prefetch={false} href={href} className={active?"active":""} aria-current={active?"page":undefined} key={href}><Icon name={icon}/><span><Copy text={label==="START"&&locale==="en"?"HOME":label}/></span></Link>;
           })}
         </LocalizedElement>
@@ -101,7 +111,7 @@ export default function AppNav(){
 
     <LocalizedElement as="nav" className="app-bottom-nav" aria-label="Hauptnavigation">
       {items.map(([href,label,icon])=>{
-        const active=path===href||(href!=="/dashboard"&&path.startsWith(href+"/"))||(href==="/training"&&path.startsWith("/journey"));
+        const active=inSection(path,href);
         return <Link prefetch={false} href={href} className={active?"active":""} aria-current={active?"page":undefined} key={href}><span className="nav-icon"><Icon name={icon}/></span><small><Copy text={label==="START"&&locale==="en"?"HOME":label}/></small></Link>;
       })}
     </LocalizedElement>

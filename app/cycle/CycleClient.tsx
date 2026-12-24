@@ -16,6 +16,40 @@ async function send(path:string,method:string,body:unknown){
  if(!response.ok)throw new Error(data.error||"Speichern nicht möglich.");
  return data;
 }
+function Calendar({data,selected,choose}:{data:Data;selected:string;choose:(day:string)=>void}){
+ const today=localDate();
+ const [month,setMonth]=useState(today.slice(0,7));
+ const first=new Date(month+"-01T00:00:00Z");
+ const offset=(first.getUTCDay()+6)%7;
+ function shift(n:number){
+   return new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth()+n,1)).toISOString().slice(0,7);
+ }
+ const count=new Date(Date.parse(shift(1)+"-01")-86400000).getUTCDate();
+ const oldest=new Date(Date.parse(today)-119*86400000).toISOString().slice(0,10);
+ return <div className="journal-month">
+   <div>
+     <button type="button" disabled={month<=oldest.slice(0,7)} aria-label="Voriger Monat" onClick={()=>setMonth(shift(-1))}>‹</button>
+     <strong aria-live="polite">{first.toLocaleDateString("de-DE",{month:"long",year:"numeric",timeZone:"UTC"})}</strong>
+     <button type="button" disabled={month>=(data.forecast?.estimatedNextStarts.at(-1) || today).slice(0,7)} aria-label="Nächster Monat" onClick={()=>setMonth(shift(1))}>›</button>
+   </div>
+   <section aria-label="Kalendertage">
+    {["Mo","Di","Mi","Do","Fr","Sa","So"].map(day=><small key={day}>{day}</small>)}
+    {Array.from({length:count},(_,i)=>{
+      const date=month+"-"+String(i+1).padStart(2,"0");
+      const logged=data.entries.some(e=>e.date===date);
+      const mark=date===data.lastPeriodStart?"Beginn":data.forecast?.estimatedNextStarts.includes(date)?"Schätzung":"";
+      return <button key={date} style={i===0?{gridColumnStart:offset+1}:undefined}
+        aria-label={[date,mark,logged?"Eintrag":""].filter(Boolean).join(" ")}
+        aria-current={date===today?"date":undefined} aria-pressed={selected===date}
+        data-mark={mark} disabled={date>today || date<oldest} onClick={()=>choose(date)}>
+        {i+1}{logged && <i/>}
+      </button>
+    })}
+   </section>
+   <small>● Eintrag　■ Beginn　◌ Schätzung</small>
+ </div>
+}
+
 export default function CycleClient(){
  const t=useT();
  const [data,setData]=useState<Data|null>(null),[entry,setEntry]=useState<Entry>(initial);
@@ -39,8 +73,8 @@ export default function CycleClient(){
  if(loading)return <p role="status"><Copy text={"Privater Bereich wird geladen …"}/></p>;
  return <section className="cycle-stack">
   <header className="cycle-intro"><span><Copy text={"FREIWILLIG · PRIVAT"}/></span><h1><Copy text={"DEIN ZYKLUS. DEINE DATEN."}/></h1>
-   <p><Copy text={"Ein persönliches Tagebuch für dein Befinden und flexible Trainingswünsche. Nur du entscheidest, ob du etwas einträgst oder mit deinem Trainer teilst."}/></p>
-   <p><Copy text={"Schätzungen sind ungenau und weder zur Verhütung noch zur Feststellung einer Schwangerschaft geeignet. Es gibt keine automatische Änderung deines Trainings oder deiner Stufe."}/></p></header>
+   <p><Copy text={"Du entscheidest, was du einträgst und mit deinem Coach teilst."}/></p>
+   <p><Copy text={"Schätzungen eignen sich weder zur Verhütung noch zur Feststellung einer Schwangerschaft. Training und Stufe bleiben unverändert."}/></p></header>
   {error&&<p role="alert" className="cycle-error"><Copy text={error}/></p>}{notice&&<p role="status" className="cycle-success"><Copy text={notice}/></p>}
   {!data?.available?<article className="cycle-panel"><h2><Copy text={"Diese Funktion ist noch nicht freigeschaltet."}/></h2><p><Copy text={"Dein Training funktioniert unverändert weiter."}/></p></article>:
    !data.enabled?<article className="cycle-panel"><h2><Copy text={"Nur mit deiner Einwilligung."}/></h2>
@@ -51,9 +85,17 @@ export default function CycleClient(){
     </article>:
   <>
    <div className="cycle-grid">
-    <article className="cycle-panel"><span className="cycle-kicker"><Copy text={"KALENDER · UNGEFÄHRE ANGABEN"}/></span><h2><Copy text={"Dein Verlauf"}/></h2>
-      {data.forecast?<><p><Copy text={"Beobachteter Start: "}/>{data.lastPeriodStart}<Copy text={". Geschätzter Zyklustag: "}/>{data.forecast.day}.</p>
-       <p><Copy text={"Nächster geschätzter Beginn: "}/><strong>{data.forecast.estimatedNextStarts[0]}</strong><Copy text={". Individuelle Abweichungen sind normal."}/></p></>:<p><Copy text={"Du hast noch keinen ausreichend aktuellen Zyklusbeginn eingetragen. Es wird nichts erfunden."}/></p>}
+    <article className="cycle-panel"><span className="cycle-kicker"><Copy text={"KALENDER"}/></span><h2><Copy text={"Dein Verlauf"}/></h2>
+      {data.forecast && data.cycleLengthDays && <div className="journal-position">
+        <strong>Tag {data.forecast.day} von {data.cycleLengthDays} · geschätzt</strong>
+        <progress aria-label="Geschätzter Zyklustag" value={data.forecast.day} max={data.cycleLengthDays}/>
+      </div>}
+      <Calendar data={data} selected={entry.date} choose={date=>{
+        selectDate(date);
+        document.getElementById("journal-check")?.focus();
+      }}/>
+      {data.forecast?<><p><Copy text={"Beobachteter Start: "}/>{data.lastPeriodStart}</p>
+       <p><Copy text={"Nächster geschätzter Beginn: "}/><strong>{data.forecast.estimatedNextStarts[0]}</strong><Copy text={". Individuelle Abweichungen sind normal."}/></p></>:<p><Copy text={"Für eine Schätzung fehlt ein aktueller Periodenbeginn."}/></p>}
       <div className="cycle-fields"><label><Copy text={"Letzter tatsächlicher Beginn"}/><input type="date" value={period} onChange={e=>setPeriod(e.target.value)}/></label>
       <label><Copy text={"Übliche Zykluslänge (20–45 Tage)"}/><input type="number" min="20" max="45" value={length} onChange={e=>setLength(e.target.value)}/></label></div>
       <button className="cycle-secondary" disabled={busy||!length||Number(length)<20||Number(length)>45}
@@ -61,7 +103,7 @@ export default function CycleClient(){
       <p><Copy text={"Keine Fruchtbarkeits-, Eisprung- oder Verhütungsprognose."}/></p>
       {data.reminder&&<p className="cycle-hint"><Copy text={data.reminder.text}/></p>}
     </article>
-    <article className="cycle-panel"><span className="cycle-kicker"><Copy text={"DEIN TAGESCHECK"}/></span><h2><Copy text={"Wie geht es dir?"}/></h2>
+    <article className="cycle-panel" id="journal-check" tabIndex={-1}><span className="cycle-kicker"><Copy text={"DEIN TAGESCHECK"}/></span><h2><Copy text={"Wie geht es dir?"}/></h2>
       <div className="cycle-fields"><label><Copy text={"Datum"}/><input type="date" value={entry.date} onChange={e=>selectDate(e.target.value)}/></label>
       <label><Copy text={"Blutung"}/><select value={entry.flow||""} onChange={e=>setEntry({...entry,flow:e.target.value||null})}>
        <option value=""><Copy text={"Keine Angabe"}/></option>{flows.map(([id,label])=><option key={id} value={id}><Copy text={label}/></option>)}</select></label></div>
