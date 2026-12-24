@@ -9,7 +9,6 @@ import MilestoneCelebration from "../../components/MilestoneCelebration";
 import WomenDashboard from "../../components/WomenDashboard";
 import {applyDashboardAppearance, themedStyles, getFieldStyles, useAppearance} from "../../theme";
 import RhythmHorizon from "../../components/RhythmHorizon";
-import {Reveal} from "../../components/NativeControls";
 import {api} from "../../lib/api";
 import type {CoachBrief, Dashboard, JourneyOverview} from "../../lib/field-data";
 import {levelLabel} from "../../lib/field-data";
@@ -160,7 +159,7 @@ export default function Home() {
         {!activeWorkout && selected === 0 && dashboard.nextWorkout?.scheduledAt && today &&
           <Text style={s.sessionNote}><Copy text="Nächster Termin"/> · {dateLabel(dashboard.nextWorkout.scheduledAt, locale,
             {weekday: "short", day: "numeric", month: "short"}, today.timeZone)}</Text>}
-        <Reveal key={selected}><FieldAction label={nextAction} onPress={openNext} tone="ink"/></Reveal>
+        <FieldAction label={nextAction} onPress={openNext} tone="ink"/>
       </View>
       <View style={s.coach}>
         <View style={s.coachMark}><Radio size={23} strokeWidth={1.65} color={F.signal}/></View>
