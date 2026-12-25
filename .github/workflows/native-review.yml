@@ -1,7 +1,7 @@
 name: Native phone review
 on:
-  push:
-    branches: [ux/native-review-1310]
+  pull_request:
+    branches: [main]
     paths: ['mobile/**', '.github/workflows/native-review.yml']
 permissions:
   contents: read
