@@ -43,7 +43,7 @@ replace('app/_layout.tsx','export default function Layout()', 'require("react-na
 replace('app/_layout.tsx','  const segments=useSegments();','''  const segments=useSegments();
   useEffect(()=>{
     if(!ready)return;
-    const base="http://127.0.0.1:8089/";
+    const base=require("react-native").Platform.OS==="ios"?"http://localhost:8089/":"http://127.0.0.1:8089/";
     async function run(){
       let next="next";
       while(true){

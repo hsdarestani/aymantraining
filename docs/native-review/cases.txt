@@ -1,0 +1,68 @@
+login|Sign in|index|Removed the large English slogan. The email and password lead straight to sign in. Session resume errors have a retry.|Resume, password reset and sign in
+register|Create account|index|Same form, plus the name field. One submit action and a return to sign in. Validation stays inline.|Register and enter setup
+onboarding|Goals|onboarding|One question replaces stacked captions. Multi goal selection stays available in journey setup. Legacy setup uses one choice.|Save goals
+onboarding2|Personal details|onboarding|Shorter heading with back and continue in one flow. Optional dashboard preference stays with personal details.|Validate details and choose appearance
+onboarding3|Experience|onboarding|The step indicator carries sequence information. One experience choice drives placement in journey mode.|Select level and go back
+onboarding4|Health consent|onboarding|Condensed the permission explanation. The profile now matches the name of the destination for later import.|Continue with and without consent
+onboarding5|Starting test|onboarding|The action names the save operation. Optional running result stays secondary to the two basic measures.|Save or retry a test
+onboarding6|Setup result|onboarding|A single exit opens Start. Provisional score and unconfirmed placement remain distinct.|Complete setup and restore session
+home|Start, general|@index|Removed the score and goal banner and repeated shortcuts. Day, session, plan progress and the launch action share one area. Coach detail expands.|Change day and open session
+women|Start, women|@index|Replaced the separate dashboard with the same day and workout layout. One optional calendar entry replaces exposed journal details. Training advice expands.|Change day, check calendar visibility
+training|Training, general|@training|One next action resolves placement, chapter, test, workout or plan. The five level rows move into one disclosure. Completed sessions stay under history.|Start and review sessions
+women-training|Training, women|@training|The same next action and chapter progression use the preferred palette. Removed repeated active workout rows when the hero already opens one.|Verify placement and locks
+journey|Training path|journey|Reduced level and chapter stacks to sections that open at the current level. Kept the transition for legacy accounts.|Select a path, switch levels
+chapter|Chapter|journey|The first unfinished item opens automatically. Remaining descriptions, exercise guidance and media stay within their own item.|Open media and mark an item
+journey-tests|Placement and chapter tests|journey-tests|Group requirements, result and feedback under the relevant chapter. Pending placement no longer passes a chapter filter.|Submit, retry and verify outcome
+plans|Plans|plans|Show the plan name, access and block count together. Removed repeated card shells. Expand to start a plan, or start directly when only one is offered.|Start eligible plan and check access
+library|Exercise library|library|Removed card wrappers around every result. A compact list keeps exercise names central and offers recovery from a failed load.|Browse, load and select
+exercise_push|Exercise details|exercise/[id]|Technique and media lead. Muscles and common mistakes expand separately. Keep image viewer, playback and easier or harder alternatives.|Play media and swap difficulty
+workout_1|Active workout|workout/[id]|Show one exercise editor at a time. Live set count, progress and completed marks replace a long wall of inputs. Finish reveals effort and notes.|Save sets, pause, complete and sync offline
+technique|Workout technique modal|workout/[id]|The exercise name can wrap beside a fixed 48 point close control. The prior header shrank both labels. Opening motion observes the system setting.|Open, play, dismiss and resume
+workout_2|Completed workout|workout/[id]|The history view opens the first logged exercise without starting a workout. It omits unrecorded set editors. Edit and completion controls are hidden for completed sessions.|Review previous sets with no mutation
+progress|Progress, general|@progress|The score and trend share a themed surface. The activity list initially shows at most three of eight records. Profile detail expands.|Change period and expand activity
+women-progress|Progress, women|@progress|Reused the same score, trend and history. Replaced fixed dark chart styling with appearance colors.|Compare trends, missing data and access
+performance-timeline|Performance timeline|performance-timeline|Removed the extra page headline above the chart and used the selected palette for axes and points. The stack title identifies the route. Keep restricted, empty and data states.|Check timeline entitlement
+tests|Performance tests|tests|Show due tests first. Previous results move into History. Keep video evidence and result entry beside each test.|Attach evidence and save
+milestones|Milestones|milestones|Show streak and earned milestones first. The explanation of what counts now expands.|Check streak and awards
+award|Achievement modal|milestones|Preserved the existing celebration and reduced motion mode above a simpler milestones page. No change to award logic.|Acknowledge, dismiss and change preference
+digital-twin|Digital Twin|digital-twin|Removed the repeated full figure above measured data. Score and target lead. Body details now group the interactive strength, athleticism and recovery illustration.|Select focus and review body data
+report|Weekly report|report|Removed repeated eyebrow headings and page branding. Grouped report sections keep strengths, focus and actions distinct.|Compare restricted and full report
+progress-photos|Progress photos|progress-photos|Photo comparison stays first. The full gallery expands under history and empty state leads to capture.|Take and compare two photos
+progress-photo|Photo capture|progress-photo|Removed local navigation competing with the camera. Each state offers permission or capture.|Allow, deny, capture and upload
+coach|Coach, general|@coach|Removed repeated entry into messages. One switch separates feedback and chat. The dedicated note link only appears for separate content or media. The daily check is offered when needed.|Switch panes and review feedback
+women-coach|Coach, women|@coach|Same message and feedback hierarchy. Private journal data is absent from the message composer.|Verify coach visibility and access
+messages|Coach conversation|@coach|Group text, voice, video and send around one composer. Direct recording is available alongside library selection.|Record, discard, send, page and replay
+coach-brief|Coach briefing|coach-brief|Removed redundant page caption. Lead with the actual message, voice control and publication date. Added retry.|Open and stop voice message
+journey-today|Daily plan and feedback|journey-today|Removed the repeated title and back control. Retain recovery, instructions, coach notes and the upload question in context.|Submit a technique question
+technique-video|Record technique|technique-video|One camera action. The recorded clip requires explicit send or discard before media upload. This adds one confirmation for privacy.|Grant access, record, discard and send
+different-ai|Different AI|different-ai|Removed two introductory labels and kept the conversation, send action and coach handoff together.|Send, request coach and check locks
+checkin|Weekly check|checkin|Inputs and optional media stay with submission. Moved older submissions under history.|Save with and without photos
+athlete|Profile, general|@athlete|Removed the second performance dashboard. Identity and account actions lead. Grouped four routines and two community destinations.|Edit profile and find routines
+women-athlete|Profile, women|@athlete|Same grouped profile. Appearance and calendar remain optional through preferences. No cycle fields in identity.|Find preferences and sign out
+profile|Edit profile|profile|Kept name editing and membership together. Removed duplicate feature links from account details.|Save name and open membership
+settings|Settings|settings|Replaced five always expanded card groups with five disclosure rows. Separate appearance, alerts, health, privacy and account. Women’s mode shows the optional calendar directly. General mode keeps setup in health preferences.|Change settings and inspect destructive prompts
+membership|Membership|membership|Show current tier and one refresh action with result or retry. Removed repeated heading. No new checkout or purchase links.|Verify free and paid entitlements
+context|Training context|context|Lead with targets. Match day, travel and daily targets expand separately. A failed read offers retry before editing.|Load and save preferences
+awake|Morning routine|awake|One energy check replaces the list of competing actions. Four additional routines share one disclosure.|Save energy and reopen
+focus|Breathing|focus|Separate breathing from daily data entry. Timer and audio stay together. The daily check is a contextual link.|Start, pause, stop and check reduced motion
+focus-check|Daily check|focus|Open the scales directly from Start. No timer above the form. A failed read blocks editing default values.|Save mood, energy, sleep, stress and soreness
+lifestyle|Sleep and recovery|lifestyle|The summary comes first. Trends, sleep detail and individual recovery instructions expand separately.|Inspect trends and restricted metrics
+fuel|Nutrition|fuel|Keep common entries, targets and scanner accessible. Additional nutrients and the scoring explanation expand.|Save intake, water and scanned values
+barcode|Food scanner|barcode|Removed page branding above the scanner. Keep permission, lookup, product, retry and return to nutrition in sequence.|Deny access, retry and use a product
+consent|Journal opt in|cycle|Explain privacy before activation, with explicit consent and a single activation action. Coach sharing stays separate.|Decline and enable separately
+cycle|Private journal|cycle|A selectable week replaces manual date entry. Four disclosures contain optional ratings, history, forecast settings and privacy. Switching days protects unsaved edits.|Edit, save, delete, revoke and check sharing
+wearables|Health data|wearables|Platform health access is prominent. Secondary providers and sources move under two rows. Pairing has its own destination.|Authorize, sync and disconnect
+watch|Watch and widgets|watch|Lead with optional pairing. Return to health import uses navigation to the existing route. Keep code expiry and widget guidance.|Pair device, expire and return
+events|Events and calls|events|Removed the introductory block above appointments. Keep joining and the meeting link within the event.|Join and open call
+community|Community|community|Challenges stay visible. Badges and ranking expand independently. Fewer stacked cards.|Join a challenge and view leaderboard
+referral|Invite friends|referral|Share a code first. Redeeming a code is a separate expandable action with feedback.|Share and redeem
+cooldown|Cooldown|workout/[id]|Audio and one exit stay together after completion. The session editor is no longer visible.|Stop audio and return to Start
+finish|Finish and effort|workout/[id]|One finish panel groups effort, notes and completion. Set editors are collapsed for inactive exercises.|Complete and confirm offline queue behavior
+free|Standard membership|membership|Keep the access explanation and account refresh together without a checkout link.|Verify server entitlement change
+loading|Library loading|library|Retain search context while the shared loading indicator is shown.|Load a delayed result
+error|Library failure|library|The retry stays beside the search field without a second search button. Empty results use a separate message.|Retry a failed request
+legacy1|Legacy goal|onboarding|A single choice and plain heading replace the numbered caption.|Select one goal
+legacy2|Legacy details|onboarding|The same form fits the five-step flow without a duplicate number.|Validate and go back
+legacy3|Legacy consent|onboarding|Health consent follows personal details directly. No journey experience step is injected.|Continue without granting access
+legacy4|Legacy initial test|onboarding|Keep the same two basic measures and optional run together.|Save legacy results
+legacy5|Legacy result|onboarding|One exit to Start without a journey placement prompt.|Return to Start

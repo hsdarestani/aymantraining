@@ -50,6 +50,9 @@ jobs:
           arch: x86_64
           profile: pixel_6
           script: bash scripts/native-review/run.sh android
+      - name: Assemble offline comparison and check coverage
+        if: always()
+        run: python3 scripts/native-review/report.py ${{ matrix.platform }}
       - if: always()
         uses: actions/upload-artifact@v4
         with:
