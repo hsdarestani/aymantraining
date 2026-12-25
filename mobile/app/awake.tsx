@@ -1,3 +1,4 @@
+import { FieldState } from "../components/FieldKit";
 import { Fold,Row } from "../components/Flow";
 import { useEffect,useState } from "react";
 import { Pressable,StyleSheet,Text,View } from "react-native";
@@ -19,7 +20,12 @@ export default function Awake(){
  const [energy,setEnergy]=useState<number|null>(null);
  const [status,setStatus]=useState("");
  const [saving,setSaving]=useState(false);
- useEffect(()=>{api<any>("/api/daily-check").then(x=>setEnergy(x.item?.energy??null)).catch(()=>{})},[]);
+ const [loadState,setLoadState]=useState<"loading"|"ready"|"error">("loading");
+ function load(){
+  setLoadState("loading");
+  void api<any>("/api/daily-check").then(x=>setEnergy(x.item?.energy??null)).then(()=>setLoadState("ready")).catch(()=>setLoadState("error"));
+ }
+ useEffect(load,[]);
  async function saveEnergy(){
   if(energy==null||saving)return;
   setSaving(true);setStatus("");
@@ -27,13 +33,13 @@ export default function Awake(){
   catch(e:any){setStatus(e.message||"Speichern fehlgeschlagen")}finally{setSaving(false)}
  }
  return <Screen>
-  <View style={s.checkPanel}>
+  {loadState!=="ready"?<FieldState loading={loadState==="loading"} error="Daten konnten nicht geladen werden." retry={load}/>:<View style={s.checkPanel}>
     <Text style={s.checkTitle}><Copy text="WIE IST DEINE ENERGIE HEUTE?"/></Text>
     <Text style={s.checkHint}><Copy text="Ein Wert für deinen Tagescheck. Du kannst ihn später ändern."/></Text>
     <View style={s.energyRow}>{[1,2,3,4,5,6,7,8,9,10].map(value=><Pressable accessibilityRole="button" accessibilityLabel={String(value)} key={value} onPress={()=>setEnergy(value)} style={[s.energyChoice,energy===value&&s.energyActive]}><Text style={[s.energyText,energy===value&&s.energyTextActive]}>{value}</Text></Pressable>)}</View>
     <Pressable accessibilityRole="button" style={[s.saveButton,energy==null&&{opacity:.4}]} disabled={energy==null||saving} onPress={saveEnergy}><Text style={s.saveLabel}><Copy text={saving?"SPEICHERT…":"TAGESCHECK SPEICHERN"}/></Text></Pressable>
     {status?<Text style={s.checkStatus}><Copy text={status}/></Text>:null}
-   </View>
+   </View>}
   <Fold title="Weitere Routinen">{actions.map(a=><Row key={a.route} title={a.detail} onPress={()=>router.push(a.route)}/>)}</Fold>
  </Screen>;
 }

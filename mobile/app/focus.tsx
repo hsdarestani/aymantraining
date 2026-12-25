@@ -1,3 +1,4 @@
+import { FieldState } from "../components/FieldKit";
 import { Row,useMotionOff } from "../components/Flow";
 import CoachAudioControls from "../components/CoachAudioControls";
 import { Copy,LocalizedTextInput } from "../components/Locale";
@@ -28,7 +29,12 @@ export default function Focus(){
  const timer=useRef<ReturnType<typeof setInterval>|null>(null);
  const deadline=useRef(0),breath=useRef(new Animated.Value(.88)).current;
 
- useEffect(()=>{api<any>("/api/focus").then(x=>{setD(x);setStress(x.check?.stress??5);setMood(x.check?.mood??7);setEnergy(x.check?.energy??7);setSoreness(x.check?.soreness??4);setSleepHours(x.check?.sleepHours==null?"":String(x.check.sleepHours))}).catch(()=>{})},[]);
+ const [loadState,setLoadState]=useState<"loading"|"ready"|"error">("loading");
+ function load(){
+  setLoadState("loading");
+  void api<any>("/api/focus").then(x=>{setD(x);setStress(x.check?.stress??5);setMood(x.check?.mood??7);setEnergy(x.check?.energy??7);setSoreness(x.check?.soreness??4);setSleepHours(x.check?.sleepHours==null?"":String(x.check.sleepHours))}).then(()=>setLoadState("ready")).catch(()=>setLoadState("error"));
+ }
+ useEffect(load,[]);
  useEffect(()=>()=>{if(timer.current)clearInterval(timer.current);voice.stop()},[]);
  useEffect(()=>{
   if(!running||reduce){breath.stopAnimation();breath.setValue(.88);return}
@@ -66,6 +72,7 @@ export default function Focus(){
  async function save(){try{await api("/api/daily-check",{method:"POST",body:JSON.stringify({stress,mood,energy,soreness,sleepHours:Number(sleepHours.replace(",","."))||undefined})});setStatus("GESPEICHERT")}catch(e:any){setStatus(e.message||"Fehler")}}
  const elapsed=DURATION-seconds,phase=Math.floor(elapsed/4)%2===0?"EINATMEN":"AUSATMEN";
  const progress=elapsed/DURATION;
+ if(check==="1"&&loadState!=="ready")return <View style={s.safe}><FieldState loading={loadState==="loading"} error="Daten konnten nicht geladen werden." retry={load}/></View>;
  return <View style={s.safe}><ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets>
 
   {check!=="1" ? <><View style={s.breathCard}>

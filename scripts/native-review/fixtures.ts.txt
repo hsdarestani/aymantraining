@@ -1,0 +1,39 @@
+const date=new Date().toISOString().slice(0,10)
+const shift=(days:number)=>new Date(Date.now()+days*86400000).toISOString().slice(0,10);
+export const exercise={id:'push',category:'Kraft',equipment:'Matte',level:2,nameDe:'Liegestütze',coachCue1:'Spanne den Bauch an und halte den Rücken gerade.',primaryMuscles:'Brust, Trizeps',commonMistakes:['Durchhängende Hüfte']}
+const exercises=[exercise,{...exercise,id:'squat',nameDe:'Kniebeugen'},{...exercise,id:'plank',nameDe:'Unterarmstütz'}]
+const workout={id:'1',title:'Kraft im Alltag',scheduledAt:date+'T16:30:00Z',completed:false,sets:[],exercises:exercises.map(x=>({exerciseId:x.id,id:x.id,exercise:x,targetSets:3,restSeconds:60}))}
+const history={...workout,id:'2',title:'Beintraining',completed:true,completedAt:shift(-1),sets:[{exerciseId:'squat',setNumber:1,reps:12,rpe:7}]}
+const pillars={strength:76,athleticism:80,recovery:69,mobility:75,fuel:66,consistency:81,endurance:73}
+const brief={title:'Technik vor Tempo',body:'Lass dir heute Zeit für die ersten Wiederholungen.',publishAt:date,audienceTier:'PRO'}
+const chapter={id:'intro',titleDe:'Kraft aufbauen',description:'Drei Übungen für den ganzen Körper.',position:1,unlocked:true,finished:false,mandatoryDone:0,mandatoryTotal:1,level:'READY',items:[{id:'one',titleDe:'Grundlagen',description:'Führe jede Wiederholung kontrolliert aus.',mandatory:true,done:false,media:[],kind:'EXERCISE'}]}
+const level={code:'READY',earned:false,description:'Grundlagen und Trainingsroutine',chapters:[chapter]}
+const enrollment={id:'plan',pathway:'Kraft',state:'ACTIVE',confirmedLevel:'READY',completedChapters:1,totalChapters:5,levels:[level],chapters:[chapter]}
+const scores=[60,64,61,73,71,75].map((total,i)=>({total,date:shift(i*4-20),completeness:82}))
+const item={id:'k',date,weightKg:70}
+const performance={id:'1',name:'Krafttest',completedAt:shift(-2),results:[{value:14,unit:'Wdh.'}]}
+export function fixture(url:string){
+ const women=!!globalThis.qaWomen
+ const user={id:'review',tier:'PRO',name:women?'Lea':'Leon',onboardingCompleted:true,locale:'de'}
+ const dashboardPreference={enabled:true,mode:women?'WOMEN':'GENERAL',presenterPreference:'ANY'}
+ const today={energy:7,sleepHours:7.5,hasCheckIn:true}
+ const dashboard={user,dashboardPreference,cycleJournalEnabled:true,dailyProfile:{date,timeZone:'Europe/Berlin',profile:{value:75,completeness:82,recordedDate:date},today,plan:{scheduled:3,completed:1},journey:{confirmedLevel:'READY'}},dayStrip:[-1,0,1].map(offset=>({offset,date:shift(offset),workouts:offset===0?[workout]:offset===-1?[history]:[]})),pillarPreview:pillars,goals:['muscle_building'],nextWorkout:workout,activity:{proteinG:98}}
+ const data:any={
+  'auth/me':{user,dashboardPreference,journeyOnboardingEnabled:true},'mobile/dashboard':dashboard,'dashboard-preference':{preference:dashboardPreference},
+  'journey/overview':{goals:[{slug:'muscle_building',label:'Muskelaufbau'}],levels:[level],testsEnabled:true,intake:{goals:['muscle_building']},enrollments:[enrollment],legacy:{}},
+  'journey/tests':{enrollments:[enrollment]},'journey/chapters/intro':{chapter},'journey/daily':{date,dayState:'TRAINING_PLANNED',actual:{...today,scheduledToday:1,completedToday:0,workout,soreness:2,sleepMinutes:450},recovery:{note:'Plane eine Pause nach jedem Satz ein.',needsCheckIn:false},coach:{assigned:true,name:'Ayman',brief,adjustments:[],feedback:[],openVideos:0}},
+  'daily-check':{item:today},'focus':{check:today},'lifestyle':{advanced:true,sleep:{hoursLatest:7.5,score:80,average7:7,average30:7.2},recovery:{}},
+  'coach-brief':{item:brief},'celebrations':{enabled:false,preference:{enabled:false},pending:[]},'media/preload':{urls:[]},
+  'plans/templates':{items:[{id:'1',name:'Kraft für den Alltag',items:exercises,description:'Drei Trainingstage pro Woche.',proOnly:false}]},
+  'workouts':{workouts:[workout,history]},'workouts/1':{workout},'workouts/2':{workout:history},'exercises':{items:exercises},'exercises/push':{item:exercise},'performance-tests':{items:[performance]},'performance-timeline':{scores,body:[item],tests:[performance]},
+  'body-metrics':{items:[item]},'milestones':{enabled:true,streak:3,best:9,awards:[{title:'Erstes Training',id:'1',achievedAt:shift(-3),message:'Dein erstes Training ist geschafft.'}],next:[]},
+  'cycle':{available:true,enabled:true,entries:[],remindersEnabled:false,shareWithCoach:false,cycleLengthDays:28,forecast:null},
+  'entitlements':{tier:'PRO'},'subscription/sync':{tier:'PRO'},'gamification':{streak:3,level:'READY',badges:[]},'challenges':{items:[{id:'1',title:'Aktive Woche',description:'Trainiere an drei Tagen.'}]},
+  'referral':{code:'BEISPIEL',successful:2},'nutrition':{items:[{waterMl:750,fuelGrade:'B',fuelScore:76}]},'digital-twin':{current:{total:75,pillars},target:{score:80,pillars,date:shift(28)},history:scores,body:item},
+  'weekly-report':{score:75,delta:3,full:true,positives:['Drei Trainingstage'],focus:['Schlaf'],actions:['Früher ins Bett gehen']},
+  'wearables/connections':{items:[],providers:[]},'voice-preference':{enabled:false}
+ }
+ if(globalThis.qaCase==='award'&&url==='/api/celebrations')return {enabled:true,preference:{enabled:true,reduceMotion:true},pending:[{...data.milestones.awards[0],intensity:'FULL'}]};
+ if(globalThis.qaCase==='consent'&&url==='/api/cycle')return {available:true,enabled:false,entries:[]};
+ return data[url.split('?')[0].replace('/api/','')]||{items:[]}
+}

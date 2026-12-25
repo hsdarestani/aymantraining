@@ -10,7 +10,7 @@ import { router } from "expo-router";
 import { Card,Eyebrow,SectionTitle } from "../components/Card";
 import { api } from "../lib/api";
 import { radius,themedStyles,useAppearance } from "../theme";
-import AthleteTwin from "../components/AthleteTwin";
+import AthleteTwin,{type TwinFocus} from "../components/AthleteTwin";
 
 const labels=[["strength","KRAFT"],["endurance","AUSDAUER"],["athleticism","ATHLETIK"],["mobility","BEWEGLICHKEIT"],["recovery","RECOVERY"],["fuel","FUEL"],["consistency","KONSTANZ"]] as const;
 const signal=(v:number,C:ReturnType<typeof useAppearance>["C"])=>v<60?{color:C.red,label:"ROT"}:v<80?{color:C.amber,label:"GELB"}:{color:C.green,label:"GRÜN"};
@@ -28,6 +28,7 @@ export default function DigitalTwin(){
   const appearance = useAppearance();
   const {C} = appearance;
   const s = getStyles(appearance);
+ const [focus,setFocus]=useState<TwinFocus>("athleticism");
  const [d,setD]=useState<any>(null),[error,setError]=useState("");
  useEffect(()=>{api("/api/digital-twin").then(setD).catch(e=>setError(e.message||"Nicht verfügbar"))},[]);
  const trend=useMemo(()=>{if(!d?.history?.length)return 0;return d.history.at(-1).total-d.history[0].total},[d]);
@@ -45,10 +46,17 @@ export default function DigitalTwin(){
  </ScrollView></View>;
  return <View style={s.safe}><ScrollView automaticallyAdjustKeyboardInsets keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}>
 
-  <View style={s.animatedTwin}><AthleteTwin/><Text style={s.twinInfo}><Copy text="SCHEMATISCHE DARSTELLUNG"/></Text></View>
   <Card><View style={s.scoreRow}><View><Text style={s.score}>{d.current.total}%</Text><Text style={[s.level,{color:signal(d.current.total,C).color}]}><Copy text={d.current.level??"Noch nicht bestätigt"}/></Text></View><View style={s.target}><Text style={s.targetLabel}><Copy text={"ZIEL"}/></Text><Text style={s.targetValue}>{d.target.score}%</Text><Text style={s.date}><LocalizedValue value={new Date(d.target.date)} format="toLocaleDateString"/></Text></View></View><Radar current={d.current.pillars} target={d.target.pillars}/><View style={s.signalList}>{labels.map(([key,label])=>{const raw=d.current.pillars[key],value=typeof raw==="number"?raw:null,state=value==null?{color:C.dim,label:"OFFEN"}:signal(value,C);return <View style={s.signalRow} key={key}><View style={[s.signalDot,{backgroundColor:state.color}]}/><Text style={s.signalName}><Copy text={label}/></Text><Text style={s.signalValue}>{value==null?"?":value+"%"}</Text><Text style={[s.signalState,{color:state.color}]}><Copy text={state.label}/></Text></View>})}</View><Text style={s.signalGuide}><Copy text="Ampel: Rot unter 60 · Gelb 60 bis 79 · Grün ab 80. Der BD SCORE bleibt das Zielbild Richtung 100%."/></Text></Card>
   <View style={s.grid}><Card style={s.half}><Eyebrow><Copy text={"90 TAGE"}/></Eyebrow><Text style={trend>=0?s.good:s.bad}>{trend>=0?"+":""}{trend}</Text><Text style={s.small}><Copy text={"PUNKTE ENTWICKLUNG"}/></Text></Card><Card style={s.half}><Eyebrow><Copy text={"PROGNOSE"}/></Eyebrow><Text style={s.projected}>{d.target.projected}%</Text><Text style={s.small}><Copy text={"BEI GLEICHEM TREND"}/></Text></Card></View>
-  <Fold title="Körperprofil"><SectionTitle><Copy text={"Messbare Entwicklung"}/></SectionTitle><View style={s.body}><AthleteTwin compact/></View><Text style={s.copy}><Copy text={"Gewicht"}/>{d.body?.weightKg??<Copy text="Keine Angabe"/>}<Copy text={"kg · Taille"}/>{d.body?.waistCm??<Copy text="Keine Angabe"/>}<Copy text={"cm · Körperfett"}/><Copy text={d.body?.bodyFat??"Keine Angabe"}/></Text></Fold>
+  <Fold title="Körperprofil"><View style={s.body}><AthleteTwin compact light={appearance.light} focus={focus}/></View>
+   <View accessibilityRole="tablist" style={{flexDirection:"row",flexWrap:"wrap",gap:6}}>
+    {(["strength","athleticism","recovery"] as const).map(key=>
+      <Pressable accessibilityRole="tab" accessibilityState={{selected:focus===key}} key={key} onPress={()=>setFocus(key)}
+       style={{flexGrow:1,alignItems:"center",padding:10,borderRadius:12,backgroundColor:focus===key?C.panel2:C.bg}}>
+       <Text style={[s.copy,{color:focus===key?C.volt:C.ink}]}><Copy text={{strength:"Kraft",athleticism:"Athletik",recovery:"Erholung"}[key]}/></Text>
+       <Text style={s.copy}>{d.current.pillars[key]==null?<Copy text="Keine Angabe"/>:d.current.pillars[key]+"%"}</Text>
+      </Pressable>)}
+   </View><Text style={s.copy}><Copy text={"Gewicht"}/>{d.body?.weightKg??<Copy text="Keine Angabe"/>}<Copy text={"kg · Taille"}/>{d.body?.waistCm??<Copy text="Keine Angabe"/>}<Copy text={"cm · Körperfett"}/><Copy text={d.body?.bodyFat??"Keine Angabe"}/></Text></Fold>
   <Pressable style={s.secondary} onPress={()=>router.push("/context")}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={s.secondaryText}><Copy text={"ZIEL UND KONTEXT ANPASSEN"}/></Text></Pressable>
   <Text style={s.disclaimer}><Copy text={d.disclaimer}/></Text>
  </ScrollView></View>;

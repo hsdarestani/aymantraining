@@ -97,7 +97,7 @@ export default function Training() {
     nextChapter ? "Kapitel öffnen" : nextWorkout ? "Einheit öffnen" : "Trainingspläne ansehen";
   function openNext() {
     if (enrollment && (needsPlacement || chapterReadyForTest)) {
-      router.push({pathname: "/journey-tests", params: {enrollmentId: enrollment.id, ...(nextChapter && {chapterId: nextChapter.id})}});
+      router.push({pathname: "/journey-tests", params: {enrollmentId: enrollment.id, ...(!needsPlacement && nextChapter && {chapterId: nextChapter.id})}});
     } else if (nextChapter && enrollment) goToChapter(enrollment.id, nextChapter.id);
     else if (nextWorkout) router.push({pathname: "/workout/[id]", params: {id: nextWorkout.id}});
     else router.push("/plans");

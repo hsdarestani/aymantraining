@@ -1,3 +1,4 @@
+import { FieldState } from "../components/FieldKit";
 import { Fold } from "../components/Flow";
 
 import { Copy } from "../components/Locale";
@@ -17,7 +18,12 @@ export default function Context(){
   const s = getStyles(appearance);
  const [v,setV]=useState<any>({nextMatchAt:"",travelDays:0,targetScore:"",targetDate:"",bedtimeTarget:"22:30",stepTarget:"10000",waterTargetMl:"2500",proteinTargetG:"130",preferredMorningHour:"8"});
  const [status,setStatus]=useState("");
- useEffect(()=>{api<any>("/api/athlete-context").then(x=>{const a=x.item||{};const remaining=a.travelModeUntil?Math.max(0,Math.ceil((new Date(a.travelModeUntil).getTime()-Date.now())/86400000)):0;setV((old:any)=>({...old,nextMatchAt:dateText(a.nextMatchAt),travelDays:remaining,targetScore:a.targetScore==null?"":String(a.targetScore),targetDate:dateText(a.targetDate),bedtimeTarget:a.bedtimeTarget||"22:30",stepTarget:String(a.stepTarget??10000),waterTargetMl:String(a.waterTargetMl??2500),proteinTargetG:String(a.proteinTargetG??130),preferredMorningHour:String(a.preferredMorningHour??8)}))}).catch(()=>{})},[]);
+ const [loadState,setLoadState]=useState<"loading"|"ready"|"error">("loading");
+ function load(){
+  setLoadState("loading");
+  void api<any>("/api/athlete-context").then(x=>{const a=x.item||{};const remaining=a.travelModeUntil?Math.max(0,Math.ceil((new Date(a.travelModeUntil).getTime()-Date.now())/86400000)):0;setV((old:any)=>({...old,nextMatchAt:dateText(a.nextMatchAt),travelDays:remaining,targetScore:a.targetScore==null?"":String(a.targetScore),targetDate:dateText(a.targetDate),bedtimeTarget:a.bedtimeTarget||"22:30",stepTarget:String(a.stepTarget??10000),waterTargetMl:String(a.waterTargetMl??2500),proteinTargetG:String(a.proteinTargetG??130),preferredMorningHour:String(a.preferredMorningHour??8)}))}).then(()=>setLoadState("ready")).catch(()=>setLoadState("error"));
+ }
+ useEffect(load,[]);
  async function save(){
   const nextMatchAt=v.nextMatchAt?parseDate(v.nextMatchAt,18):null,targetDate=v.targetDate?parseDate(v.targetDate):null;
   if((v.nextMatchAt&&!nextMatchAt)||(v.targetDate&&!targetDate)){setStatus("Bitte Datum als TT.MM.JJJJ eingeben.");return}
@@ -26,6 +32,7 @@ export default function Context(){
   try{await api("/api/athlete-context",{method:"POST",body:JSON.stringify({nextMatchAt,travelModeUntil,targetScore:v.targetScore===""?null:Number(v.targetScore),targetDate,bedtimeTarget:v.bedtimeTarget,stepTarget:Number(v.stepTarget),waterTargetMl:Number(v.waterTargetMl),proteinTargetG:Number(v.proteinTargetG),preferredMorningHour:Number(v.preferredMorningHour)})});setStatus("GESPEICHERT")}catch(e:any){setStatus(e.message||"Fehler")}
  }
  const field=(key:string,label:string,keyboardType:"default"|"number-pad"|"decimal-pad"="default")=><View style={s.field}><Text style={s.label}><Copy text={label}/></Text><TextInput style={s.input} value={String(v[key]??"")} onChangeText={x=>setV({...v,[key]:x})} keyboardType={keyboardType} placeholderTextColor="#666"/></View>;
+ if(loadState!=="ready")return <View style={s.safe}><FieldState loading={loadState==="loading"} error="Daten konnten nicht geladen werden." retry={load}/></View>;
  return <View style={s.safe}><ScrollView automaticallyAdjustKeyboardInsets keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}>
 
   <Card><Eyebrow><Copy text={"ZIEL"}/></Eyebrow><SectionTitle><Copy text={"Dein nächster Entwicklungspunkt"}/></SectionTitle>{field("targetScore","Zielwert in Prozent","number-pad")}{field("targetDate","Zieldatum · TT.MM.JJJJ")}</Card>

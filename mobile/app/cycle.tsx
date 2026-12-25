@@ -1,4 +1,4 @@
-import { journalFields,type JournalDay as Entry } from "../lib/review-state";
+import { shiftDay,journalFields,type JournalDay as Entry } from "../lib/review-state";
 import { Fold } from "../components/Flow";
 import { FieldState,useFieldLocale,dateLabel } from "../components/FieldKit";
 import { CalendarWeek } from "../components/CalendarWeek";
@@ -50,13 +50,36 @@ export default function Cycle(){
   finally{setBusy(false);scroll.current?.scrollTo({y:0,animated:false})}
  }
  const pref=(body:unknown,label:string)=>send("/api/cycle/preferences","POST",body,label);
- function editDay(day:string){if(busy||day===entry.date)return;setStatus("");scroll.current?.scrollTo({y:0,animated:false});setEntry({...empty(),...(d?.entries.find(x=>x.date===day)||{}),date:day})}
+ function editDay(day:string){
+  if(busy||day===entry.date)return;
+  const select=()=>{
+   setStatus("");
+   scroll.current?.scrollTo({y:0,animated:false});
+   setEntry({...empty(),...(d?.entries.find(x=>x.date===day)||{}),date:day});
+  };
+  const saved=d?.entries.find(x=>x.date===entry.date)??{...empty(),date:entry.date};
+  if(JSON.stringify(journalFields(saved))===JSON.stringify(journalFields(entry)))return select();
+  Alert.alert(translate("Änderungen verwerfen?"),translate("Der aktuelle Tag ist noch nicht gespeichert."),[
+   {text:translate("ABBRECHEN"),style:"cancel"},
+   {text:translate("Verwerfen"),style:"destructive",onPress:select}
+  ]);
+ }
+ function saveDay(){
+  const save=()=>void send("/api/cycle/entries","PUT",journalFields(entry),"TAG PRIVAT GESPEICHERT");
+  // The read window is shorter than the range the service permits for edits.
+  if(entry.date<shiftDay(today(),-118)&&!d?.entries.some(day=>day.date===entry.date)){
+   Alert.alert(translate("Älterer Eintrag"),translate("Frühere Angaben sind nicht sichtbar. Beim Speichern ersetzt du einen möglichen Eintrag für diesen Tag."),[
+    {text:translate("ABBRECHEN"),style:"cancel"},
+    {text:translate("Tag speichern"),onPress:save}
+   ]);
+  }else save();
+ }
  function revoke(){Alert.alert(translate("Alle Daten entfernen?"),translate("Alle privaten Zykluseinträge, die Einwilligung und die Freigabe werden unwiderruflich gelöscht."),[
   {text:translate("ABBRECHEN"),style:"cancel"},{text:translate("LÖSCHEN"),style:"destructive",onPress:()=>{void pref({action:"DISABLE",confirmDeletion:true},"ALLE ZYKLUSDATEN GELÖSCHT")}}])}
  const choice=(on:boolean,onPress:()=>void,label:string)=> <Pressable accessibilityRole="button" accessibilityState={{selected:on,disabled:busy}} disabled={busy} style={[s.option,on&&s.optionOn]} onPress={onPress} key={label}><Text style={s.optionText}><Copy text={label}/></Text></Pressable>;
  const setting=(label:string,v:number|null,key:"energy"|"mood"|"discomfort")=><View style={s.field}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={s.kicker}><Copy text={label}/></Text><View style={s.options}>
   {choice(v===null,()=>setEntry({...entry,[key]:null}),"—")}
-  {(key==="discomfort"?[0,1,3,5,7,10]:[1,3,5,7,10]).map(n=>choice(v===n,()=>setEntry({...entry,[key]:n}),String(n)))}
+  {(key==="discomfort"?[0,1,2,3,4,5,6,7,8,9,10]:[1,2,3,4,5,6,7,8,9,10]).map(n=>choice(v===n,()=>setEntry({...entry,[key]:n}),String(n)))}
  </View></View>;
  if(!loading&&!d)return <FieldState error={status} retry={()=>void load()}/>;
  if(loading)return <View style={s.loading}><ActivityIndicator color={C.volt}/></View>;
@@ -90,7 +113,7 @@ export default function Cycle(){
       <Text style={s.copy}><Copy text="Dein Wunsch ändert weder Trainingsplan noch Level automatisch."/></Text>
       <Pressable style={[s.primary,busy&&s.disabled]} disabled={busy} onPress={()=>{
        if(!dateValid(entry.date)){setStatus("Datum im Format JJJJ-MM-TT eingeben.");return}
-       void send("/api/cycle/entries","PUT",journalFields(entry),"TAG PRIVAT GESPEICHERT");
+       saveDay();
       }}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={s.primaryText}><Copy text="TAG SPEICHERN"/></Text></Pressable>
       {d.entries.some(x=>x.date===entry.date)&&<Pressable style={s.danger} disabled={busy} onPress={()=>Alert.alert(translate("Tag entfernen?"),entry.date,[
        {text:translate("ABBRECHEN"),style:"cancel"},{text:translate("LÖSCHEN"),style:"destructive",onPress:()=>{void send("/api/cycle/entries","DELETE",{date:entry.date},"TAG GELÖSCHT")}}])}><Text style={s.dangerText}><Copy text="DIESEN TAG LÖSCHEN"/></Text></Pressable>}
