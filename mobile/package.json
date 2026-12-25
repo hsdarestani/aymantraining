@@ -11,6 +11,7 @@
     "doctor": "npx expo-doctor",
     "typecheck": "tsc --noEmit",
     "check:layout": "node scripts/check-native-layout.mjs",
+    "check:journeys": "node scripts/check-journeys.mjs",
     "check:audio": "node scripts/check-native-audio.mjs"
   },
   "dependencies": {

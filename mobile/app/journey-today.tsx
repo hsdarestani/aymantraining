@@ -1,11 +1,10 @@
-import {Copy,LocalizedTextInput,LocalizedValue} from "../components/Locale";
-import {useCallback,useState} from "react";
-import {ActivityIndicator,Pressable,ScrollView,StyleSheet,Text,View} from "react-native";
-import {useFocusEffect,router} from "expo-router";
-import {SafeAreaView} from "react-native-safe-area-context";
+import { Copy,LocalizedTextInput,LocalizedValue } from "../components/Locale";
+import { useCallback,useState } from "react";
+import { ActivityIndicator,Pressable,ScrollView,StyleSheet,Text,View } from "react-native";
+import { useFocusEffect,router } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
-import {api} from "../lib/api";
-import {themedStyles, useAppearance} from "../theme";
+import { api } from "../lib/api";
+import { themedStyles,useAppearance } from "../theme";
 
 type Workout={id:string;title:string;scheduledAt:string};
 type Daily={date:string;dayState:string;actual:{scheduledToday:number;completedToday:number;workout:Workout|null;nextWorkout:Workout|null;energy:number|null;soreness:number|null;sleepMinutes:number|null};recovery:{note:string};coach:{assigned:boolean;openVideos:number;brief:{title:string;body:string|null}|null;adjustments:{title:string;action:string;date:string}[];feedback:{id:string;coachNote:string;nextSession:{focus?:string;advice?:string}|null}[]}};
@@ -39,9 +38,8 @@ export default function Today(){
    setNotice("Dein Video wurde deinem Trainer übermittelt.");setQuestion("");await load();
   }catch(e){setError(e instanceof Error?e.message:"Upload fehlgeschlagen.");}finally{setBusy(false);}
  }
- return <SafeAreaView style={s.safe} edges={["top"]}><ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets>
-  <Pressable onPress={()=>router.back()}><Text style={s.link}><Copy text="← ZURÜCK"/></Text></Pressable>
-  <Text style={s.tag}><Copy text="BE DIFFERENT · HEUTE"/></Text><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={s.title}><Copy text="DEIN HEUTIGER WEG."/></Text>
+ return <View style={s.safe}><ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets>
+
   {!enabled?<View style={s.card}><Text style={s.p}><Copy text="Diese Ansicht wird vorbereitet. Dein bestehendes Training bleibt erhalten."/></Text></View>:
    loading?<ActivityIndicator color={C.volt}/>:
    <>
@@ -52,13 +50,13 @@ export default function Today(){
        <Text style={s.p}>{data.actual.completedToday}/{data.actual.scheduledToday} <Copy text="geplante Einheiten erledigt"/></Text>
        {data.actual.workout&&<Text style={s.p}><Copy text="Heute:"/> {data.actual.workout.title}</Text>}
        {data.actual.nextWorkout&&<Text style={s.p}><Copy text="Nächste Einheit:"/> {data.actual.nextWorkout.title} · <LocalizedValue value={new Date(data.actual.nextWorkout.scheduledAt)}/></Text>}
-       <Pressable onPress={()=>router.push("/training")}><Text style={s.link}><Copy text="TRAINING ANSEHEN →"/></Text></Pressable>
+       <Pressable onPress={()=>router.navigate("/(tabs)/training")}><Text style={s.link}><Copy text="TRAINING ANSEHEN"/></Text></Pressable>
       </View>
       <View style={s.card}><Text style={s.tag}><Copy text="ERHOLUNG & CHECKIN"/></Text>
        <Text style={s.p}><Copy text="Energie:"/> <Copy text={data.actual.energy??"Keine Angabe"}/> <Copy text="· Muskelgefühl:"/> <Copy text={data.actual.soreness??"Keine Angabe"}/></Text>
        <Text style={s.p}><Copy text="Schlaf:"/> {data.actual.sleepMinutes==null?<Copy text="Keine Messwerte"/>:<><LocalizedValue value={Math.round(data.actual.sleepMinutes/6)/10}/> h</>}</Text>
        <Text style={s.p}><Copy text={data.recovery.note}/></Text>
-       <Pressable onPress={()=>router.push("/lifestyle")}><Text style={s.link}><Copy text="TAGESCHECK →"/></Text></Pressable>
+       <Pressable onPress={()=>router.push({pathname:"/focus",params:{check:"1"}})}><Text style={s.link}><Copy text="TAGESCHECK"/></Text></Pressable>
       </View>
       <View style={s.card}><Text style={s.tag}><Copy text="PERSÖNLICHER TRAINER"/></Text>
        {data.coach.brief&&<Text style={s.p}>{data.coach.brief.title} · {data.coach.brief.body}</Text>}
@@ -75,10 +73,10 @@ export default function Today(){
       </View>
     </>}
    </>}
- </ScrollView></SafeAreaView>;
+ </ScrollView></View>;
 }
 const getStyles = themedStyles(({C, women}) => StyleSheet.create({
- safe:{flex:1,backgroundColor:C.bg},content:{padding:17,paddingBottom:120,gap:16},
+ safe:{flex:1,backgroundColor:C.bg},content:{padding:17,paddingBottom:28,gap:16},
  title:{fontSize:30,color:C.ink,fontFamily:"Archivo"},tag:{color:C.volt,fontSize: 13,fontWeight:"900"},
  heading:{fontSize:21,color:C.ink,fontFamily:"Archivo",marginVertical:9},
  card:{backgroundColor:women ? C.panel : "#16231b",padding:16,borderRadius:12,borderColor:women ? C.line : "#526b51",borderWidth:1,gap:10},

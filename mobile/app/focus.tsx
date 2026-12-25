@@ -1,15 +1,15 @@
+import { Row,useMotionOff } from "../components/Flow";
 import CoachAudioControls from "../components/CoachAudioControls";
-import {Copy,LocalizedTextInput} from "../components/Locale";
-import {useLocale} from "../lib/i18n/locale";
-import {useEffect,useRef,useState} from "react";
-import {Animated,Pressable,SafeAreaView,ScrollView,StyleSheet,Text,View} from "react-native";
-import Svg,{Circle} from "react-native-svg";
-import {useCoachVoice} from "../lib/coach-voice";
-import {router} from "expo-router";
-import Brand from "../components/Brand";
-import {Card,Eyebrow,SectionTitle} from "../components/Card";
-import {api} from "../lib/api";
-import {radius, themedStyles, useAppearance} from "../theme";
+import { Copy,LocalizedTextInput } from "../components/Locale";
+import { useLocale } from "../lib/i18n/locale";
+import { useEffect,useRef,useState } from "react";
+import { Animated,Pressable,ScrollView,StyleSheet,Text,View } from "react-native";
+import Svg,{ Circle } from "react-native-svg";
+import { useCoachVoice } from "../lib/coach-voice";
+import { useLocalSearchParams,router } from "expo-router";
+import { Card,Eyebrow,SectionTitle } from "../components/Card";
+import { api } from "../lib/api";
+import { radius,themedStyles,useAppearance } from "../theme";
 
 const DURATION=120;
 const CLOCK_CIRCUMFERENCE=2*Math.PI*101;
@@ -19,6 +19,8 @@ export default function Focus(){
   const appearance = useAppearance();
   const {C} = appearance;
   const s = getStyles(appearance);
+ const {check}=useLocalSearchParams<{check?:string}>();
+ const reduce=useMotionOff();
  const locale=useLocale();
  const voice=useCoachVoice("MOTIVATION");
  const [d,setD]=useState<any>(null),[stress,setStress]=useState(5),[mood,setMood]=useState(7),[energy,setEnergy]=useState(7),[soreness,setSoreness]=useState(4),[sleepHours,setSleepHours]=useState("");
@@ -29,14 +31,14 @@ export default function Focus(){
  useEffect(()=>{api<any>("/api/focus").then(x=>{setD(x);setStress(x.check?.stress??5);setMood(x.check?.mood??7);setEnergy(x.check?.energy??7);setSoreness(x.check?.soreness??4);setSleepHours(x.check?.sleepHours==null?"":String(x.check.sleepHours))}).catch(()=>{})},[]);
  useEffect(()=>()=>{if(timer.current)clearInterval(timer.current);voice.stop()},[]);
  useEffect(()=>{
-  if(!running){breath.stopAnimation();breath.setValue(.88);return}
+  if(!running||reduce){breath.stopAnimation();breath.setValue(.88);return}
   const animation=Animated.loop(Animated.sequence([
    Animated.timing(breath,{toValue:1.08,duration:4000,useNativeDriver:true}),
    Animated.timing(breath,{toValue:.88,duration:4000,useNativeDriver:true})
   ]));
   animation.start();
   return()=>animation.stop();
- },[breath,running]);
+ },[breath,running,reduce]);
 
  useEffect(()=>{voice.stop()},[locale]);
  function clearTimer(){if(timer.current){clearInterval(timer.current);timer.current=null}}
@@ -61,14 +63,13 @@ export default function Focus(){
  }
  function reset(){clearTimer();setRunning(false);setSeconds(DURATION);voice.stop()}
  function toggleVoice(){void voice.change(!voice.enabled)}
- async function save(){try{await api("/api/daily-check",{method:"POST",body:JSON.stringify({stress,mood,energy,soreness,sleepHours:Number(sleepHours)||undefined})});setStatus("GESPEICHERT")}catch(e:any){setStatus(e.message||"Fehler")}}
+ async function save(){try{await api("/api/daily-check",{method:"POST",body:JSON.stringify({stress,mood,energy,soreness,sleepHours:Number(sleepHours.replace(",","."))||undefined})});setStatus("GESPEICHERT")}catch(e:any){setStatus(e.message||"Fehler")}}
  const elapsed=DURATION-seconds,phase=Math.floor(elapsed/4)%2===0?"EINATMEN":"AUSATMEN";
  const progress=elapsed/DURATION;
- return <SafeAreaView style={s.safe}><ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets>
-  <View style={s.top}><Brand compact/><Pressable accessibilityRole="button" onPress={()=>router.back()}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={s.back}><Copy text="ZURÜCK"/></Text></Pressable></View>
-  <View style={s.hero}><Text style={s.heroKicker}>BE FOCUSED / 001</Text><Text style={s.title}><Copy text="DEIN MOMENT."/>{"\n"}<Text style={s.accent}><Copy text="DEIN FOKUS."/></Text></Text><Text style={s.intro}><Copy text="120 Sekunden für dich. Ohne Leistungsdruck. Du bestimmst das Tempo."/></Text></View>
-  <View style={s.breathCard}>
-   <View style={s.breathHeader}><Text style={s.exerciseTag}><Copy text="ATEMTRAINING"/></Text><Text style={s.exerciseNumber}>01 / 02 MIN</Text></View>
+ return <View style={s.safe}><ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets>
+
+  {check!=="1" ? <><View style={s.breathCard}>
+   <Text style={s.exerciseTag}><Copy text="ATEMTRAINING"/></Text>
    <View style={s.breathStage}>
     <Animated.View pointerEvents="none" style={[s.breathGlow,{transform:[{scale:breath}]}]}/>
     <Svg width={248} height={248} viewBox="0 0 248 248" style={s.progressSvg}>
@@ -87,19 +88,18 @@ export default function Focus(){
    <Text style={s.safety}><Copy text="Bei Unwohlsein stoppen. Normal weiteratmen. Kein Luftanhalten notwendig."/></Text>
   </View>
   <Card style={s.lineCard}><Eyebrow><Copy text="DEINE DIFFERENT LINE"/></Eyebrow><Text style={s.line}><Copy text={d?.line||"Heute zählt die nächste saubere Entscheidung."}/></Text></Card>
-  <Card><Eyebrow><Copy text="TAGESCHECK"/></Eyebrow><SectionTitle><Copy text="Wie fühlst du dich?"/></SectionTitle><Scale label="ENERGIE" value={energy} set={setEnergy}/><Scale label="MUSKELKATER" value={soreness} set={setSoreness}/><Scale label="STIMMUNG" value={mood} set={setMood}/><Scale label="STRESS" value={stress} set={setStress}/><LocalizedTextInput style={s.sleepInput} value={sleepHours} onChangeText={setSleepHours} keyboardType="decimal-pad" placeholder="Schlafstunden optional" placeholderTextColor="#666"/><Pressable style={s.secondary} onPress={save}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={s.secondaryText}><Copy text="CHECK SPEICHERN"/></Text></Pressable></Card>
+  <Row title="Tagescheck" onPress={()=>router.push({pathname:"/focus",params:{check:"1"}})}/></> : <View><SectionTitle><Copy text="Wie fühlst du dich?"/></SectionTitle><Scale label="ENERGIE" value={energy} set={setEnergy}/><Scale label="MUSKELKATER" value={soreness} set={setSoreness}/><Scale label="STIMMUNG" value={mood} set={setMood}/><Scale label="STRESS" value={stress} set={setStress}/><LocalizedTextInput style={s.sleepInput} value={sleepHours} onChangeText={setSleepHours} keyboardType="decimal-pad" placeholder="Schlafstunden optional" placeholderTextColor="#666"/><Pressable style={s.primary} onPress={save}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={s.primaryText}><Copy text="Tagescheck speichern"/></Text></Pressable></View>}
   {status?<Text style={s.status}><Copy text={status}/></Text>:null}
- </ScrollView></SafeAreaView>;
+ </ScrollView></View>;
 }
 function Scale({label,value,set}:{label:string;value:number;set:(n:number)=>void}){
   const appearance = useAppearance();
   const s = getStyles(appearance);
-  return <View style={s.scale}><Text style={s.scaleLabel}><Copy text={label}/> · {value}</Text><View style={s.choices}>{[1,2,3,4,5,6,7,8,9,10].map(n=><Pressable key={n} onPress={()=>set(n)} style={[s.choice,n===value&&s.choiceOn]}><Text style={[s.choiceText,n===value&&s.choiceTextOn]}>{n}</Text></Pressable>)}</View></View>}
+  return <View style={s.scale}><Text style={s.scaleLabel}><Copy text={label}/> · {value}</Text><View style={s.choices}>{[1,2,3,4,5,6,7,8,9,10].map(n=><Pressable accessibilityRole="button" accessibilityState={{selected:n===value}} key={n} onPress={()=>set(n)} style={[s.choice,n===value&&s.choiceOn]}><Text style={[s.choiceText,n===value&&s.choiceTextOn]}>{n}</Text></Pressable>)}</View></View>}
 const getStyles = themedStyles(({C, women}) => StyleSheet.create({
- safe:{flex:1,backgroundColor:C.bg},content:{padding:18,paddingBottom:100,gap:15},
- top:{height:54,flexDirection:"row",justifyContent:"space-between",alignItems:"center"},back:{color:C.dim,fontFamily:"ManropeSemiBold",fontSize: 13},
- hero:{paddingTop:14,paddingBottom:10},heroKicker:{color:C.volt,fontFamily:"ManropeSemiBold",fontSize: 12,letterSpacing:2.7},title:{color:C.ink,fontFamily:"Archivo",fontSize:43,lineHeight:46,letterSpacing:-1.3,marginTop:13},accent:{color:C.volt},intro:{color:C.dim,fontFamily:"Manrope",fontSize:13,lineHeight:21,marginTop:15,maxWidth:320},
- breathCard:{borderWidth:1,borderColor:women ? C.line : "#394B30",borderRadius:24,backgroundColor:women ? C.panel : "#11181A",padding:18,overflow:"hidden"},breathHeader:{flexDirection:"row",justifyContent:"space-between",alignItems:"center"},exerciseTag:{color:C.volt,fontFamily:"ManropeSemiBold",fontSize: 12,letterSpacing:1.6},exerciseNumber:{color:C.dim,fontFamily:"ManropeSemiBold",fontSize: 12,letterSpacing:1.4},
+ safe:{flex:1,backgroundColor:C.bg},content:{padding:18,paddingBottom:28,gap:15},
+
+ breathCard:{borderWidth:1,borderColor:women ? C.line : "#394B30",borderRadius:24,backgroundColor:women ? C.panel : "#11181A",padding:18,overflow:"hidden"},exerciseTag:{color:C.volt,fontFamily:"ManropeSemiBold",fontSize: 12,letterSpacing:1.6},
  breathStage:{height:286,alignItems:"center",justifyContent:"center",position:"relative"},breathGlow:{position:"absolute",width:204,height:204,borderRadius:102,backgroundColor:women ? C.panel : "#42582A",opacity:.35},progressSvg:{position:"absolute"},breathCenter:{alignItems:"center",justifyContent:"center"},
  timer:{color:C.ink,fontFamily:"Archivo",fontSize:65,fontVariant:["tabular-nums"],letterSpacing:-2},phase:{color:C.volt,fontFamily:"ManropeSemiBold",fontSize:12,letterSpacing:2.1,marginTop:0},
  prompt:{color:C.dim,fontFamily:"Manrope",fontSize:13,textAlign:"center",minHeight:37,marginTop:1},controls:{flexDirection:"row",gap:9,marginTop:10},controlPrimary:{flex:1},controlSecondary:{flex:1},

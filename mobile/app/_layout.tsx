@@ -1,20 +1,21 @@
-import {useFonts} from "expo-font";
-import {LanguagePicker} from "../components/Locale";
-import {restoreLocale,currentLocale,localePendingSync,markLocaleSynced,applyServerLocale} from "../lib/i18n/locale";
-import {api} from "../lib/api";
-import {getSession,onSessionExpired} from "../lib/session";
-import {stopRecordedAudio} from "../lib/recorded-audio";
-import {useEffect,useState} from "react";
-import {Keyboard,Platform,StyleSheet,View} from "react-native";
-import {useSafeAreaInsets} from "react-native-safe-area-context";
-import {Stack,router,useSegments} from "expo-router";
-import {StatusBar} from "expo-status-bar";
-import {clearPushRegistration,installPushHandlers,setPushNavigationReady} from "../lib/push";
-import {applyDashboardAppearance, themedStyles, useAppearance} from "../theme";
+import { useFonts } from "expo-font";
+import { useMotionOff } from "../components/Flow";
+import { restoreLocale,currentLocale,localePendingSync,markLocaleSynced,applyServerLocale } from "../lib/i18n/locale";
+import { api } from "../lib/api";
+import { getSession,onSessionExpired } from "../lib/session";
+import { stopRecordedAudio } from "../lib/recorded-audio";
+import { useEffect,useState } from "react";
+import { Keyboard,Platform,StyleSheet,View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Stack,router,useSegments } from "expo-router";
+import { StatusBar } from "expo-status-bar";
+import { clearPushRegistration,installPushHandlers,setPushNavigationReady } from "../lib/push";
+import { applyDashboardAppearance,themedStyles,useAppearance } from "../theme";
 import LaunchIntro from "../components/LaunchIntro";
-import NativeChrome from "../components/NativeChrome";
+import NativeChrome,{ titles } from "../components/NativeChrome";
 
 export default function Layout(){
+  const reduce = useMotionOff();
   const appearance = useAppearance();
   const {C} = appearance;
   const s = getStyles(appearance);
@@ -25,10 +26,10 @@ export default function Layout(){
   const first=String((segments as readonly string[])[0]||"");
   const isTabs=first==="(tabs)";
   const isAuth=!first||["login","register","forgot-password","reset-password"].includes(first);
-  const showInnerHeader=ready&&!isTabs&&!isAuth;
+  const inner=!isTabs&&!isAuth;
   // Android 15/16 draw edge-to-edge: reserve the real status bar inset for
-  // the internal stack. Keep the language action out of page content.
-  const topInset=showInnerHeader?Math.max(insets.top,Platform.OS==="android"?24:0):0;
+  // the internal stack. Tabs and auth already own their safe areas.
+  const topInset=inner?Math.max(insets.top,Platform.OS==="android"?24:0):0;
   const [fontsLoaded,fontError]=useFonts({Manrope:require("../assets/fonts/Manrope_500Medium.ttf"),ManropeSemiBold:require("../assets/fonts/Manrope_600SemiBold.ttf"),Archivo:require("../assets/fonts/Archivo_800ExtraBold.ttf")});
   useEffect(()=>installPushHandlers(),[]);
   useEffect(()=>{
@@ -76,10 +77,17 @@ export default function Layout(){
   // viewState tags on Android (RetryableMountingLayerException).
   return <>
     <StatusBar style={appearance.light && ready ? "dark" : "light"}/>
-    <View style={[s.root,topInset>0&&{paddingTop:topInset}]}>
-      {showInnerHeader&&!keyboardVisible?<View style={s.innerHeader}><LanguagePicker inline/></View>:null}
-      <Stack screenOptions={{headerShown:false,contentStyle:{backgroundColor:C.bg},animation:"fade_from_bottom",animationDuration:260}}/>
-      {ready?<NativeChrome keyboardVisible={keyboardVisible}/>:null}
+    <View style={[s.root,inner && {paddingTop:topInset,paddingBottom:keyboardVisible ? 0 : insets.bottom}]}>
+      <Stack screenOptions={({route}) => {
+        const name = route.name.split("/")[0];
+        const title = name === "focus" && (route.params as {check?:string})?.check === "1" ? "Tagescheck" : titles[name];
+        return {
+          headerShown: Boolean(title),
+          header: () => <NativeChrome title={title}/>,
+          contentStyle: {backgroundColor:C.bg},
+          animation: reduce ? "none" : "default",
+        };
+      }}/>
     </View>
     {!ready?<View pointerEvents="auto" style={[StyleSheet.absoluteFillObject,{zIndex:100}]}>
       <LaunchIntro onDone={()=>setReady(true)}/>
@@ -89,5 +97,4 @@ export default function Layout(){
 
 const getStyles = themedStyles(({C}) => StyleSheet.create({
   root:{flex:1,backgroundColor:C.bg},
-  innerHeader:{minHeight:52,paddingHorizontal:18,flexDirection:"row",alignItems:"center",justifyContent:"flex-end",borderBottomWidth:1,borderBottomColor:C.line,backgroundColor:C.bg}
 }));

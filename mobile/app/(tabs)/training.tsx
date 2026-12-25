@@ -1,14 +1,15 @@
-import {themedStyles, getFieldStyles, useAppearance} from "../../theme";
-import {useCallback, useState} from "react";
-import {Pressable, StyleSheet, Text, View, useWindowDimensions} from "react-native";
-import {router, useFocusEffect} from "expo-router";
-import {Check, Circle, LockKeyhole} from "lucide-react-native";
-import {FieldAction, FieldLink, FieldMast, FieldPage, FieldState, dateLabel, useFieldLocale} from "../../components/FieldKit";
-import {Copy} from "../../components/Locale";
-import {api} from "../../lib/api";
-import type {ChapterPreview, DayWorkout, JourneyOverview, LevelPreview} from "../../lib/field-data";
-import {levelLabel} from "../../lib/field-data";
-import {preloadCurrentPlanMedia} from "../../lib/media-cache";
+import { Row,Fold } from "../../components/Flow";
+import { themedStyles,getFieldStyles,useAppearance } from "../../theme";
+import { useCallback,useState } from "react";
+import { Pressable,StyleSheet,Text,View,useWindowDimensions } from "react-native";
+import { router,useFocusEffect } from "expo-router";
+import { Check,Circle,LockKeyhole } from "lucide-react-native";
+import { FieldAction,FieldLink,FieldMast,FieldPage,FieldState,dateLabel,useFieldLocale } from "../../components/FieldKit";
+import { Copy } from "../../components/Locale";
+import { api } from "../../lib/api";
+import type { ChapterPreview,DayWorkout,JourneyOverview,LevelPreview } from "../../lib/field-data";
+import { levelLabel } from "../../lib/field-data";
+import { preloadCurrentPlanMedia } from "../../lib/media-cache";
 
 type Workout = DayWorkout & {completedAt: string | null; exercises: unknown[]; rpe: number | null};
 const levelCodes = ["READY", "AWAKE", "DIFFERENT", "BE_DIFFERENT", "TRULY_DIFFERENT"];
@@ -84,7 +85,7 @@ export default function Training() {
     ?? nextLevel?.chapters.find(chapter => chapter.unlocked && !chapter.finished);
   const currentLevel = enrollment?.confirmedLevel ?? nextLevel?.code;
   const available = (workouts ?? []).filter(workout => !workout.completedAt).reverse();
-  const completed = (workouts ?? []).filter(workout => workout.completedAt).slice(0, 10);
+  const completed = (workouts ?? []).filter(workout => workout.completedAt);
   const nextWorkout = available[0];
   const testsEnabled = overview?.testsEnabled && process.env.EXPO_PUBLIC_JOURNEY_TESTS_ENABLED !== "false";
   const needsPlacement = enrollment?.state === "PENDING" && testsEnabled;
@@ -106,17 +107,8 @@ export default function Training() {
   }
   return <FieldPage>
     <FieldMast section="TRAINING"/>
-    <View style={s.intro}>
-      <Text style={s.label}><Copy text="5 LEVEL · DEIN WEG"/></Text>
-      <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={s.title}><Copy text="Dein Trainingsweg"/></Text>
-      {enrollment && <Text style={field.sub}><Copy text={enrollment.pathway}/> · {enrollment.completedChapters}/{enrollment.totalChapters} <Copy text="Kapitel"/></Text>}
-    </View>
-        <View style={s.tools}>
-          <FieldLink label="Trainingspläne" onPress={() => router.push("/plans")}/>
-          <FieldLink label="Übungsbibliothek" onPress={() => router.push("/library")}/>
-        </View>
     <FieldState loading={loading} error={!overview && !workouts ? overviewError || workoutError : ""} retry={() => void load()}/>
-    {!loading && <>
+    {!loading && (overview || workouts) && <>
       {(overviewError || workoutError) && (overview || workouts) && <View style={s.partialNotice}>
         <Text style={s.partialText}><Copy text={overviewError || workoutError}/></Text>
         <FieldLink label="Erneut laden" onPress={() => void load()}/>
@@ -127,7 +119,7 @@ export default function Training() {
           <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={[s.nextTitle, compact && s.nextTitleCompact]}><Copy text={weekTitle[1]}/></Text>
           <Text numberOfLines={1} style={s.nextWeek}>{weekTitle[2]}</Text>
         </View> : <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={[s.nextTitle, compact && s.nextTitleCompact]}><Copy text={title}/></Text>}
-        <FieldAction label={nextLabel} onPress={openNext} tone="ink"/>
+        <FieldAction label={nextLabel} onPress={openNext} />
       </View>
       {enrollments.length > 1 && <View style={s.enrollment}>
         {enrollments.map(item => <Pressable key={item.id} accessibilityRole="button" accessibilityState={{selected: item.id === enrollment?.id}}
@@ -135,6 +127,7 @@ export default function Training() {
           <Text style={[field.body, item.id === enrollment?.id && s.accent]}>{item.pathway}</Text>
         </Pressable>)}
       </View>}
+      {enrollment && <View style={s.links}><Fold title="Trainingsweg" detail={enrollment.pathway + " · " + enrollment.completedChapters + " / " + enrollment.totalChapters}>
       <View style={s.track}>
         <View pointerEvents="none" style={s.lane}/>
         {levelCodes.map((code, index) => {
@@ -143,7 +136,7 @@ export default function Training() {
           const unlocked = Boolean(entry?.chapters.some(chapter => chapter.unlocked));
           const state = entry?.earned ? "Erreicht" : code === currentLevel ? "Aktuell" : unlocked ? "Freigeschaltet" : "Ausstehend";
           return <View key={code}>
-            <Pressable accessibilityRole="button" accessibilityState={{expanded: selected}} onPress={() => setSelection(code)}
+            <Pressable accessibilityRole="button" accessibilityState={{expanded: selected}} onPress={() => setSelection(selected ? "" : code)}
               testID={"level-" + code} style={({pressed}) => [s.level, pressed && s.pressed]}>
               <View style={[s.numberWrap, selected && s.selectedNumber]}>
                 <Text style={[s.number, selected && s.selectedText]}>{String(index + 1).padStart(2, "0")}</Text>
@@ -160,14 +153,13 @@ export default function Training() {
           </View>;
         })}
       </View>
+      </Fold></View>}
       {enabled && !enrollment && overview && <View style={s.links}>
         <Text style={field.sub}><Copy text={overview.intake ? "Dein Trainingsweg wird vorbereitet." : "Wähle dein Ziel, um deinen Trainingsweg zu beginnen."}/></Text>
         <FieldLink label={overview.legacy.transitionAvailable ? "Trainingsweg einrichten" : "Trainingsweg ansehen"} onPress={() => router.push("/journey")}/>
       </View>}
       <View style={s.links}>
-        <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={field.heading}><Copy text="Deine Einheiten"/></Text>
-        {available.length === 0 && workouts && <Text style={field.sub}><Copy text="Keine offene Einheit."/></Text>}
-        {available.map(workout => <Pressable key={workout.id} accessibilityRole="button"
+        {available.filter(w => needsPlacement || nextChapter || w !== nextWorkout).map(workout => <Pressable key={workout.id} accessibilityRole="button"
           onPress={() => router.push({pathname: "/workout/[id]", params: {id: workout.id}})} style={s.workout}>
           <Text style={s.chapterTitle}><Copy text={workout.title}/></Text>
           <Text style={field.sub}>
@@ -175,15 +167,17 @@ export default function Training() {
             {" · "}{workout.exercises.length} <Copy text="Übungen"/>
           </Text>
         </Pressable>)}
-        <Pressable accessibilityRole="button" accessibilityState={{expanded: historyOpen}} onPress={() => setHistoryOpen(!historyOpen)} style={s.workout}>
-          <Text style={s.chapterTitle}><Copy text="Letzte Abschlüsse"/> {historyOpen ? "−" : "+"}</Text>
-        </Pressable>
+        {!enrollment && process.env.EXPO_PUBLIC_JOURNEY_TESTS_ENABLED !== "false" && enabled &&
+          <Row title="Einstufung und Tests" onPress={()=>router.push("/journey-tests")}/>}
+        <Row title="Trainingsverlauf" expanded={historyOpen} onPress={()=>setHistoryOpen(!historyOpen)}/>
         {historyOpen && completed.map(workout => <Pressable key={workout.id} accessibilityRole="button"
           onPress={() => router.push({pathname: "/workout/[id]", params: {id: workout.id}})} style={s.workout}>
           <Text style={s.chapterTitle}><Copy text={workout.title}/></Text>
           <Text style={field.sub}>{dateLabel(workout.completedAt!, locale, {day: "numeric", month: "long"})}</Text>
         </Pressable>)}
         {historyOpen && completed.length === 0 && <Text style={field.sub}><Copy text="Noch keine abgeschlossene Einheit."/></Text>}
+        {(needsPlacement || nextChapter || nextWorkout) && <Row title="Trainingspläne" onPress={()=>router.push("/plans")}/>}
+        <Row title="Übungsbibliothek" onPress={()=>router.push("/library")}/>
       </View>
     </>}
   </FieldPage>;
@@ -199,15 +193,15 @@ const getStyles = themedStyles((appearance) => {
   partialText: {...field.sub, color: F.muted},
   label: {...field.type, color: F.signal},
   title: {fontFamily: "Archivo", fontSize: 36, lineHeight: 40, letterSpacing: -1.5, color: F.chalk},
-  next: {backgroundColor: F.signal, marginHorizontal: 20, padding: 15, gap: 8, borderLeftWidth: 4, borderColor: women ? C.volt : "#9EBE00"},
-  nextLabel: {...field.type, color: F.ink},
-  nextTitle: {fontFamily: "Archivo", fontSize: 26, lineHeight: 31, color: F.ink, flexShrink: 1},
+  next: {margin:20,marginBottom:0,backgroundColor:C.panel,borderRadius:20,padding:20,gap:14},
+  nextLabel: {...field.type, color: F.signal},
+  nextTitle: {fontFamily: "Archivo", fontSize: 26, lineHeight: 31, color: C.ink, flexShrink: 1},
   nextTitleCompact: {fontSize: 23, lineHeight: 27},
   nextHeading: {alignItems: "flex-start", gap: 3},
-  nextWeek: {color: F.ink, fontFamily: "ManropeSemiBold", fontSize: 14, lineHeight: 20, backgroundColor: "#D6EB56", paddingVertical: 3, paddingHorizontal: 8},
+  nextWeek: {color: F.ink, fontFamily: "ManropeSemiBold", fontSize: 14, lineHeight: 20, backgroundColor: C.volt, paddingVertical: 3, paddingHorizontal: 8},
   enrollment: {paddingHorizontal: 20, marginTop: 16, flexDirection: "row", flexWrap: "wrap", gap: 10},
   enrollmentChoice: {minHeight: 44, borderBottomWidth: 1, borderColor: F.line, justifyContent: "center"},
-  track: {marginHorizontal: 20, marginTop: 22, position: "relative"},
+  track: {marginTop: 4, position: "relative"},
   lane: {position: "absolute", left: 23, top: 15, bottom: 22, width: 1, backgroundColor: women ? C.panel : "#555B49"},
   level: {minHeight: 52, flexDirection: "row", alignItems: "center", gap: 11, paddingVertical: 4},
   numberWrap: {width: 47, minHeight: 39, backgroundColor: F.bg, borderWidth: 1, borderColor: women ? C.line : "#424641",

@@ -1,11 +1,14 @@
-import {themedStyles, useAppearance, getFieldStyles} from "../theme";
-import type {ReactNode, Ref} from "react";
-import {ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, View} from "react-native";
-import type {RefreshControlProps} from "react-native";
-import {SafeAreaView} from "react-native-safe-area-context";
-import Svg, {Path} from "react-native-svg";
-import {Copy, LanguagePicker} from "./Locale";
-import {useLocale} from "../lib/i18n/locale";
+import { themedStyles,useAppearance,getFieldStyles } from "../theme";
+import type { ReactNode,Ref } from "react";
+import { ActivityIndicator,Platform,Pressable,ScrollView,StyleSheet,Text,View } from "react-native";
+import type { RefreshControlProps } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import Svg,{ Path } from "react-native-svg";
+import { Copy,LanguagePicker } from "./Locale";
+import { reveal } from "./Flow";
+import Animated from "react-native-reanimated";
+import { useSegments } from "expo-router";
+import { useLocale } from "../lib/i18n/locale";
 
 export function FieldPage({children, scroll = true, scrollRef, refreshControl}: {
   children: ReactNode;
@@ -15,8 +18,10 @@ export function FieldPage({children, scroll = true, scrollRef, refreshControl}: 
 }) {
   const appearance = useAppearance();
   const styles = getStyles(appearance);
+  const segments = useSegments();
+  const inner = segments.length > 0 && segments[0] !== "(tabs)";
   return (
-    <SafeAreaView edges={["top", "left", "right"]} style={styles.safe}>
+    <SafeAreaView edges={inner ? ["left","right"] : ["top","left","right"]} style={styles.safe}>
       {scroll ? (
         <ScrollView ref={scrollRef} contentContainerStyle={styles.scroll} refreshControl={refreshControl}
           keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets>
@@ -65,7 +70,7 @@ export function FieldState({loading, error, retry}: {loading?: boolean; error?: 
   const {F} = appearance;
   const styles = getStyles(appearance);
   const field = getFieldStyles(appearance);
-  if (loading) return <View style={styles.state}><ActivityIndicator color={F.signal}/></View>;
+  if (loading) return <Animated.View entering={reveal} style={styles.state}><ActivityIndicator color={F.signal}/></Animated.View>;
   if (!error) return null;
   return (
     <View style={styles.error}>
@@ -99,13 +104,13 @@ const getStyles = themedStyles(({F}) => StyleSheet.create({
   width: {width: "100%", maxWidth: 640, alignSelf: "center"},
   fill: {flex: 1},
   scroll: {paddingBottom: 26},
-  mast: {minHeight: 62, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: F.line,
+  mast: {minHeight: 54, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: F.line,
     paddingHorizontal: 20, paddingVertical: 8, flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 10},
   brand: {flexDirection: "row", alignItems: "center", gap: 8, flexShrink: 1, minWidth: 0},
-  mastSection: {flexShrink: 1, textAlign: "right"},
+  mastSection: {flexShrink: 1, color:F.signal, textAlign: "right"},
   wordmark: {color: F.chalk, fontFamily: "Archivo", fontSize: 17, letterSpacing: -.65, flexShrink: 1},
-  action: {minHeight: 50, paddingHorizontal: 16, paddingVertical: 11, backgroundColor: F.signal,
-    justifyContent: "center", alignItems: "center", borderRadius: 3},
+  action: {minHeight: 54, paddingHorizontal: 16, paddingVertical: 11, backgroundColor: F.signal,
+    justifyContent: "center", alignItems: "center", borderRadius: 14},
   quiet: {backgroundColor: "transparent", borderWidth: 1, borderColor: F.line},
   ink: {backgroundColor: F.ink},
   actionText: {color: F.ink, fontFamily: "ManropeSemiBold", fontSize: 16, textAlign: "center", flexShrink: 1},
@@ -114,5 +119,5 @@ const getStyles = themedStyles(({F}) => StyleSheet.create({
   state: {paddingVertical: 48, alignItems: "center"},
   error: {margin: 20, gap: 12, alignItems: "flex-start", borderLeftWidth: 2, borderColor: F.red, paddingLeft: 12},
   link: {alignSelf: "flex-start", minHeight: Platform.OS === "ios" ? 44 : 48, justifyContent: "center", paddingVertical: 8},
-  linkText: {color: F.chalk, fontFamily: "ManropeSemiBold", fontSize: 15, textDecorationLine: "underline"},
+  linkText: {color: F.signal, fontFamily: "ManropeSemiBold", fontSize: 15, letterSpacing: -.2},
 }));

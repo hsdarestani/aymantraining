@@ -65,8 +65,14 @@ for(const [key,expected] of [['DEIN MOMENT.','YOUR MOMENT.'],['DEIN FOKUS.','YOU
 // including nested tabs, before they reach Android/iOS releases.
 const nativeRoots=['mobile/app','mobile/components/Brand.tsx','mobile/components/LaunchIntro.tsx','mobile/components/NativeChrome.tsx','mobile/components/MilestoneCelebration.tsx','mobile/components/RhythmHorizon.tsx'];
 let inspected=0;
+let coveredRoutes=0;
 function checkCopyLiterals(file){
  const source=fs.readFileSync(file,'utf8');
+ if(file.startsWith('mobile/app/')&&!file.endsWith('_layout.tsx'))coveredRoutes++;
+ for(const match of source.matchAll(/<(?:Row|Fold|FieldAction|FieldLink)\b[^>]*?\b(?:title|label)="([^"]+)"/g)){
+  assert(Object.hasOwn(en,match[1]),'Missing English control in '+file+': '+match[1]);
+  inspected++;
+ }
  for(const match of source.matchAll(/<Copy\s+text=(?:"([^"]+)"|'([^']+)'|\{["']([^"']+)["']\})/g)){
   const literal=match[1]||match[2]||match[3];
   assert(Object.prototype.hasOwnProperty.call(en,literal),`Missing English translation in ${file}: ${literal}`);
@@ -87,6 +93,7 @@ for(const file of ['app/focus/page.tsx','app/components/RhythmHorizon.tsx']){
 for(const file of ['app/journey/JourneyOverview.tsx','app/journey/today/TodayClient.tsx']){
  assert(fs.readFileSync(file,'utf8').trimStart().startsWith('"use client";'),'Localized interactive pages must retain client boundaries');
 }
+assert(coveredRoutes>=40,'Missing native screens');
 assert(inspected>400,'Language coverage scan did not find expected native copy literals');
 console.log(`LANGUAGE_COVERAGE_OK ${inspected} native copy literals validated`);
 

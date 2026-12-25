@@ -1,15 +1,13 @@
+import { FieldState } from "../components/FieldKit";
 
-import {Copy,LocalizedValue} from "../components/Locale";
+import { Copy,LocalizedValue } from "../components/Locale";
 
-
-import {useEffect,useMemo,useState} from "react";
-import {Pressable,SafeAreaView,ScrollView,StyleSheet,Text,View} from "react-native";
-import Svg,{Circle,Line,Path,Text as SvgText} from "react-native-svg";
-import {router} from "expo-router";
-import Brand from "../components/Brand";
-import {Card,Eyebrow,SectionTitle} from "../components/Card";
-import {api} from "../lib/api";
-import {radius, themedStyles, useAppearance} from "../theme";
+import { useEffect,useMemo,useState } from "react";
+import { ScrollView,StyleSheet,Text,View } from "react-native";
+import Svg,{ Circle,Line,Path,Text as SvgText } from "react-native-svg";
+import { Card,Eyebrow,SectionTitle } from "../components/Card";
+import { api } from "../lib/api";
+import { radius,themedStyles,useAppearance } from "../theme";
 
 function Chart({items}:{items:any[]}){
  const w=320,h=170,p=30;
@@ -22,12 +20,15 @@ function Chart({items}:{items:any[]}){
  </Svg>;
 }
 export default function Timeline(){
+  const [loading,setLoading]=useState(true),[attempt,retry]=useState(0),[failed,setFailed]=useState(false);
+  function fail(){setLoading(false);setFailed(true)}
   const appearance = useAppearance();
   const s = getStyles(appearance);
  const [d,setD]=useState<any>(null),[locked,setLocked]=useState(false);
- useEffect(()=>{api<any>("/api/performance-timeline").then(setD).catch(e=>{if(String(e.message).includes("PRO"))setLocked(true)})},[]);
- if(locked)return <SafeAreaView style={s.safe}><ScrollView contentContainerStyle={s.content}><Brand compact/><Card><Eyebrow>PRO</Eyebrow><SectionTitle><Copy text={"Leistungsverlauf"}/></SectionTitle><Text style={s.copy}><Copy text={"PRO verbindet Leistungswert, Tests und Körperwerte zu einem Verlauf."}/></Text><Text style={s.copy}><Copy text="Diese Funktion ist mit deinem aktuellen Zugang nicht verfügbar."/></Text><Pressable accessibilityRole="button" style={s.primary} onPress={()=>router.back()}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={s.primaryText}><Copy text="ZURÜCK"/></Text></Pressable></Card></ScrollView></SafeAreaView>;
- if(!d)return <SafeAreaView style={s.safe}/>;
- return <SafeAreaView style={s.safe}><ScrollView contentContainerStyle={s.content}><View style={s.top}><Brand compact/><Pressable onPress={()=>router.back()}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={s.back}><Copy text={"ZURÜCK"}/></Text></Pressable></View><Eyebrow><Copy text={"LEISTUNGSVERLAUF"}/></Eyebrow><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={s.title}><Copy text={"ENTWICKLUNG"}/>{String.fromCharCode(10)}<Copy text={"AUF EINEN BLICK."}/></Text><Card><Eyebrow><Copy text={"LEISTUNGSWERT"}/></Eyebrow><Chart items={d.scores||[]}/></Card><Card><Eyebrow>TESTS</Eyebrow><SectionTitle><Copy text={"Messpunkte"}/></SectionTitle>{(d.tests||[]).slice().reverse().map((t:any)=><View style={s.row} key={t.id}><View style={{flex:1}}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={s.name}>{t.name}</Text><Text style={s.date}><LocalizedValue value={new Date(t.completedAt)} format="toLocaleDateString"/></Text></View><Text style={s.value}>{t.results?.[0]?.value??<Copy text="Keine Angabe"/>} {t.results?.[0]?.unit??""}</Text></View>)}</Card><Card><Eyebrow><Copy text={"KÖRPERWERTE"}/></Eyebrow>{(d.body||[]).slice().reverse().slice(0,20).map((x:any)=><View style={s.row} key={x.id}><Text style={s.date}><LocalizedValue value={new Date(x.date)} format="toLocaleDateString"/></Text><Text style={s.value}>{x.weightKg??<Copy text="Keine Angabe"/>} kg</Text></View>)}</Card></ScrollView></SafeAreaView>;
+ useEffect(()=>{api<any>("/api/performance-timeline").then(setD).then(()=>setLoading(false)).catch(e=>{if(e.status===403||String(e.message).includes("PRO")){setLocked(true);setLoading(false)}else fail()})},[attempt]);
+ if(loading||failed)return <FieldState loading={loading} error={failed?"Daten konnten nicht geladen werden.":null} retry={()=>{setFailed(false);setLoading(true);retry(x=>x+1)}}/>;
+ if(locked)return <View style={s.safe}><ScrollView automaticallyAdjustKeyboardInsets keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}><Card><Eyebrow>PRO</Eyebrow><SectionTitle><Copy text={"Leistungsverlauf"}/></SectionTitle><Text style={s.copy}><Copy text={"PRO verbindet Leistungswert, Tests und Körperwerte zu einem Verlauf."}/></Text><Text style={s.copy}><Copy text="Diese Funktion ist mit deinem aktuellen Zugang nicht verfügbar."/></Text></Card></ScrollView></View>;
+ if(!d)return <View style={s.safe}/>;
+ return <View style={s.safe}><ScrollView automaticallyAdjustKeyboardInsets keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}><Card><Eyebrow><Copy text={"LEISTUNGSWERT"}/></Eyebrow><Chart items={d.scores||[]}/></Card><Card><Eyebrow>TESTS</Eyebrow><SectionTitle><Copy text={"Messpunkte"}/></SectionTitle>{(d.tests||[]).slice().reverse().map((t:any)=><View style={s.row} key={t.id}><View style={{flex:1}}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={s.name}>{t.name}</Text><Text style={s.date}><LocalizedValue value={new Date(t.completedAt)} format="toLocaleDateString"/></Text></View><Text style={s.value}>{t.results?.[0]?.value??<Copy text="Keine Angabe"/>} {t.results?.[0]?.unit??""}</Text></View>)}</Card><Card><Eyebrow><Copy text={"KÖRPERWERTE"}/></Eyebrow>{(d.body||[]).slice().reverse().slice(0,20).map((x:any)=><View style={s.row} key={x.id}><Text style={s.date}><LocalizedValue value={new Date(x.date)} format="toLocaleDateString"/></Text><Text style={s.value}>{x.weightKg??<Copy text="Keine Angabe"/>} kg</Text></View>)}</Card></ScrollView></View>;
 }
-const getStyles = themedStyles(({C}) => StyleSheet.create({safe:{flex:1,backgroundColor:C.bg},content:{padding:18,paddingBottom:70,gap:12},top:{height:54,flexDirection:"row",justifyContent:"space-between",alignItems:"center"},back:{color:C.dim,fontFamily:"ManropeSemiBold",fontSize: 13,},title:{color:C.ink,fontFamily:"Archivo",fontSize:36,lineHeight:40,letterSpacing:-.8,marginVertical:12},copy:{color:C.dim,fontFamily:"Manrope",fontSize: 13,lineHeight:18,marginTop:10},primary:{height:50,borderRadius:radius.md,backgroundColor:C.volt,alignItems:"center",justifyContent:"center",marginTop:14},primaryText:{color:C.bg,fontFamily:"ManropeSemiBold",fontSize: 13,},row:{minHeight:58,flexDirection:"row",alignItems:"center",gap:10,borderBottomWidth:1,borderBottomColor:C.line},name:{color:C.ink,fontFamily:"ManropeSemiBold",fontSize: 13,},date:{color:C.dim,fontFamily:"Manrope",fontSize: 13},value:{color:C.volt,fontFamily:"ManropeSemiBold",fontSize: 13,}}));
+const getStyles = themedStyles(({C}) => StyleSheet.create({safe:{flex:1,backgroundColor:C.bg},content:{padding:18,paddingBottom:28,gap:12},copy:{color:C.dim,fontFamily:"Manrope",fontSize: 13,lineHeight:18,marginTop:10},row:{minHeight:58,flexDirection:"row",alignItems:"center",gap:10,borderBottomWidth:1,borderBottomColor:C.line},name:{color:C.ink,fontFamily:"ManropeSemiBold",fontSize: 13,},date:{color:C.dim,fontFamily:"Manrope",fontSize: 13},value:{color:C.volt,fontFamily:"ManropeSemiBold",fontSize: 13,}}));

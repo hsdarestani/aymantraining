@@ -1,12 +1,44 @@
+import { useEffect,useState } from "react";
+import { router } from "expo-router";
+import { Text } from "react-native";
+import { Copy } from "../components/Locale";
+import { FieldAction,FieldState } from "../components/FieldKit";
+import { Fold } from "../components/Flow";
+import Screen from "../components/Screen";
+import { api } from "../lib/api";
+import { getFieldStyles,useAppearance } from "../theme";
 
-import {Copy} from "../components/Locale";
-import {useEffect,useState} from "react";
-import {ActivityIndicator,Pressable,SafeAreaView,ScrollView,StyleSheet,Text,View} from "react-native";
-import {router} from "expo-router";
-import Brand from "../components/Brand";import {Card,Eyebrow,SectionTitle} from "../components/Card";import {api} from "../lib/api";import {radius, themedStyles, useAppearance} from "../theme";
+type Plan={id:string;name:string;description:string;items:unknown[];proOnly:boolean};
+
 export default function Plans(){
-  const appearance = useAppearance();
-  const {C} = appearance;
-  const s = getStyles(appearance);
-  const [items,setItems]=useState<any[]|null>(null),[status,setStatus]=useState("");useEffect(()=>{api<any>("/api/plans/templates").then(x=>setItems(x.items)).catch(()=>setItems([]))},[]);async function start(id:string){setStatus("PLAN WIRD GELADEN…");try{await api(`/api/plans/templates/${id}/start`,{method:"POST"});router.replace("/(tabs)/training")}catch(e:any){setStatus(e.message||"Fehler")}}return <SafeAreaView style={s.safe}><ScrollView contentContainerStyle={s.content}><View style={s.top}><Brand compact/><Pressable onPress={()=>router.back()}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={s.back}><Copy text={"ZURÜCK"}/></Text></Pressable></View><Eyebrow><Copy text={"TRAININGSVORLAGEN"}/></Eyebrow><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={s.title}><Copy text={"EIN PLAN."}/>{"\n"}<Copy text={"EIN FOKUS."}/></Text>{items===null?<ActivityIndicator color={C.volt}/>:items.map(p=><Card key={p.id}><View style={s.head}><SectionTitle>{p.name}</SectionTitle><Text style={s.tag}><Copy text={p.proOnly?"PRO":"KOSTENLOS"}/></Text></View><Text style={s.copy}>{p.description}</Text><Text style={s.meta}>{p.items.length}<Copy text={"TRAININGSBLÖCKE"}/></Text><Pressable style={s.primary} onPress={()=>start(p.id)}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={s.primaryText}><Copy text={"PLAN STARTEN →"}/></Text></Pressable></Card>)}{status?<Text style={s.status}><Copy text={status}/></Text>:null}</ScrollView></SafeAreaView>}
-const getStyles = themedStyles(({C}) => StyleSheet.create({safe:{flex:1,backgroundColor:C.bg},content:{padding:18,paddingBottom:60,gap:12},top:{height:54,flexDirection:"row",justifyContent:"space-between",alignItems:"center"},back:{color:C.dim,fontFamily:"ManropeSemiBold",fontSize: 13,},title:{color:C.ink,fontFamily:"Archivo",fontSize:36,lineHeight:40,letterSpacing:-.8,marginVertical:12},head:{flexDirection:"row",justifyContent:"space-between",alignItems:"center"},tag:{color:C.volt,fontFamily:"ManropeSemiBold",fontSize: 13,letterSpacing:1},copy:{color:C.dim,fontFamily:"Manrope",fontSize:12,lineHeight:19,marginVertical:10},meta:{color:C.dim,fontFamily:"ManropeSemiBold",fontSize: 13,letterSpacing:1},primary:{height:48,borderRadius:radius.md,backgroundColor:C.volt,alignItems:"center",justifyContent:"center",marginTop:14},primaryText:{color:C.bg,fontFamily:"ManropeSemiBold",fontSize: 13,letterSpacing:1},status:{color:C.green,fontFamily:"Manrope",fontSize: 13}}));
+  const field=getFieldStyles(useAppearance());
+  const [items,setItems]=useState<Plan[]>();
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState("");
+  const [selected,select]=useState("");
+  async function load(){
+    setError("");
+    try{setItems((await api<{items:Plan[]}>("/api/plans/templates")).items)}
+    catch{setError("Trainingspläne konnten nicht geladen werden.")}
+  }
+  useEffect(()=>{void load()},[]);
+  async function start(id:string){
+    if(busy)return;
+    select(id);setBusy(true);setError("");
+    try{
+      await api("/api/plans/templates/"+id+"/start",{method:"POST"});
+      router.navigate("/(tabs)/training");
+    }catch(e){setError(e instanceof Error?e.message:"Plan konnte nicht gestartet werden.")}
+    finally{setBusy(false)}
+  }
+  return <Screen>
+    {!items && <FieldState loading={!error} error={error} retry={load}/>}
+    {items?.length===0 && <Text style={field.body}><Copy text="Keine Trainingspläne verfügbar."/></Text>}
+    {items?.map(plan=><Fold key={plan.id} initial={items.length===1} title={plan.name}
+      detail={(plan.proOnly?"PRO":"Kostenlos")+" · "+plan.items.length+" Blöcke"}>
+      <Text style={field.body}>{plan.description}</Text>
+      <FieldAction label="Plan starten" disabled={busy} onPress={()=>void start(plan.id)}/>
+      {selected===plan.id && <FieldState loading={busy} error={error}/>}
+    </Fold>)}
+  </Screen>;
+}

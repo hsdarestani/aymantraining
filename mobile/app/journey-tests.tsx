@@ -1,11 +1,12 @@
-import {themedStyles, getFieldStyles, useAppearance} from "../theme";
-import {useCallback, useRef, useState} from "react";
-import {StyleSheet, Text, View} from "react-native";
-import {router, useFocusEffect, useLocalSearchParams} from "expo-router";
-import {FieldAction, FieldLink, FieldMast, FieldPage, FieldState, useFieldLocale} from "../components/FieldKit";
-import {Copy, LocalizedTextInput} from "../components/Locale";
-import {api} from "../lib/api";
-import {levelLabel, parseDecimal} from "../lib/field-data";
+import { Fold } from "../components/Flow";
+import { themedStyles,getFieldStyles,useAppearance } from "../theme";
+import { useCallback,useRef,useState } from "react";
+import { StyleSheet,Text,View } from "react-native";
+import { router,useFocusEffect,useLocalSearchParams } from "expo-router";
+import { FieldAction,FieldLink,FieldPage,FieldState,useFieldLocale } from "../components/FieldKit";
+import { Copy,LocalizedTextInput } from "../components/Locale";
+import { api } from "../lib/api";
+import { levelLabel,parseDecimal } from "../lib/field-data";
 
 type Metric = {key: string; unit: string; min?: number; max?: number};
 type Attempt = {id: string; verdict: "PENDING" | "PASSED" | "FAILED";
@@ -132,10 +133,9 @@ export default function JourneyTests() {
   }
   const enrollments = data.filter(item => !enrollmentId || item.id === enrollmentId);
   return <FieldPage>
-    <FieldMast section="TRAINING"/>
+
     <View style={s.content}>
-      <FieldLink label="Zurück" onPress={() => router.back()}/>
-      <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={field.heading}><Copy text={chapterId ? "Dein Kapiteltest" : "Tests & Trainerfeedback"}/></Text>
+
       <FieldState loading={loading} error={error} retry={() => void refresh()}/>
       {!enabled && <Text style={field.sub}><Copy text="Die Kapiteltests werden vorbereitet."/></Text>}
       {enabled && !loading && !error && enrollments.length === 0 && <Text style={field.sub}><Copy text="Dein Trainingsweg wird noch zugeordnet."/></Text>}
@@ -146,9 +146,9 @@ export default function JourneyTests() {
           {enrollment.state === "PENDING" && !chapterId && (enrollment.placement ?
             <ExamResult key={enrollment.placement.id} exam={enrollment.placement} enrollmentId={enrollment.id} ready placement reload={refresh}/>
             : <Text style={field.body}><Copy text="Dein Coach bestätigt deine Einstufung."/></Text>)}
-          {chapters.map(chapter => <View key={chapter.id} style={s.group}>
+          {chapters.map(chapter => <Fold title={chapter.titleDe} key={chapter.id} initial={!!chapterId || chapter===chapters.find(c=>!c.finished)}>
             <Text style={s.accent}>{levelLabel(chapter.level)}</Text>
-            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={s.title}><Copy text={chapter.titleDe}/></Text>
+
             {chapter.unlocked ? <>
               <Text style={field.sub}>{chapter.mandatoryDone}/{chapter.mandatoryTotal} <Copy text="Pflichtinhalte abgeschlossen"/></Text>
               {chapter.items.filter(item => !item.done && !chapter.finished).map(item => <View key={item.id} style={s.item}>
@@ -162,7 +162,7 @@ export default function JourneyTests() {
                 : <Text style={field.sub}><Copy text="Für dieses Kapitel ist noch kein Test freigegeben."/></Text>}
               <FieldLink label="Kapitel öffnen" onPress={() => router.push({pathname: "/journey", params: {chapterId: chapter.id, enrollmentId: enrollment.id}})}/>
             </> : <Text style={field.sub}><Copy text="Schließe zuerst die vorherigen Kapitel ab."/></Text>}
-          </View>)}
+          </Fold>)}
         </View>;
       })}
     </View>

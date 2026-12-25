@@ -1,14 +1,14 @@
-import {Copy} from "../components/Locale";
-import {useCallback,useEffect,useState} from "react";
-import {ActivityIndicator,Image,Pressable,ScrollView,StyleSheet,Text,View} from "react-native";
-import {useFocusEffect,useLocalSearchParams,router} from "expo-router";
-import {SafeAreaView} from "react-native-safe-area-context";
-import {useVideoPlayer,VideoView} from "expo-video";
-import {api,API} from "../lib/api";
-import {getSession} from "../lib/session";
-import {themedStyles, useAppearance} from "../theme";
-import {FieldLink} from "../components/FieldKit";
-import type {ChapterPreview, JourneyOverview} from "../lib/field-data";
+import { Fold } from "../components/Flow";
+import { Copy } from "../components/Locale";
+import { useCallback,useState } from "react";
+import { ActivityIndicator,Image,Pressable,ScrollView,StyleSheet,Text,View } from "react-native";
+import { useFocusEffect,useLocalSearchParams,router } from "expo-router";
+import { useVideoPlayer,VideoView } from "expo-video";
+import { api,API } from "../lib/api";
+import { getSession } from "../lib/session";
+import { themedStyles,useAppearance } from "../theme";
+import { FieldLink } from "../components/FieldKit";
+import type { ChapterPreview,JourneyOverview } from "../lib/field-data";
 type Media={role:string;presenter:string;proOnly:boolean;available:boolean;url:string|null};
 type Detail={id:string;enrollmentId:string;titleDe:string;level:string;description:string;finished:boolean;
  mandatoryDone:number;mandatoryTotal:number;items:{id:string;titleDe:string;kind:string;description:string;mandatory:boolean;done:boolean;
@@ -76,9 +76,7 @@ export default function JourneyOverview(){
   })});await load();}
   catch(e){setError(e instanceof Error?e.message:"Wechsel nicht möglich");}finally{setBusy(false);}
  }
- return <SafeAreaView style={s.safe} edges={["top"]}><ScrollView contentContainerStyle={s.content}>
-  <Pressable onPress={()=>router.back()}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={s.back}><Copy text="Zurück"/></Text></Pressable>
-  <Text style={s.eyebrow}><Copy text="BE DIFFERENT · TRAINING"/></Text><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={s.title}><Copy text={direct?"Dein Kapitel":"Dein Trainingsweg"}/></Text>
+ return <View style={s.safe}><ScrollView automaticallyAdjustKeyboardInsets keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}>
 
   {!enabled?<View style={s.card}><Text style={s.muted}><Copy text="Der neue Trainingsweg wird vorbereitet. Deine bisherigen Daten bleiben erhalten."/></Text></View>:
    loading?<ActivityIndicator color={C.volt}/>:
@@ -104,39 +102,38 @@ export default function JourneyOverview(){
     {!direct&&!detail&&data?.enrollments.map(e=><View key={e.id} style={s.card}>
      <Text style={s.tag}>{e.pathway} · {e.completedChapters}/{e.totalChapters} <Copy text={"KAPITEL"}/></Text>
      <Text style={s.subtitle}>{e.confirmedLevel?.replaceAll("_"," ")||<Copy text="EINSTUFUNG AUSSTEHEND"/>}</Text>
-     {e.levels.map(l=><View key={l.code} style={s.levelCard}>
-      <Text style={s.subtitle}>{l.code.replaceAll("_"," ")}</Text>
+     {e.levels.map(l=><Fold key={l.code} title={l.code.replaceAll("_"," ")} initial={l.code===e.confirmedLevel}>
       <Text style={s.muted}>{l.description}</Text><Text style={s.tag}><Copy text={l.earned?"ERREICHT":"NOCH NICHT ERREICHT"}/></Text>
       {l.chapters.map(ch=><Pressable key={ch.id} disabled={!ch.unlocked||busy} onPress={()=>open(e.id,ch)} style={[s.option,!ch.unlocked&&s.disabled]}>
        <Text style={s.optionText}>{ch.position}. {ch.titleDe}</Text>
        <Text style={s.small}>{ch.finished?<Copy text="ABGESCHLOSSEN"/>:ch.unlocked?<>{ch.mandatoryDone}/{ch.mandatoryTotal} <Copy text="PFLICHTINHALTE"/></>:<Copy text="GESPERRT"/>}</Text>
       </Pressable>)}
-     </View>)}
+     </Fold>)}
      {data.testsEnabled&&<Pressable style={s.btn} onPress={()=>router.push("/journey-tests")}><Text style={s.btnText}><Copy text="Kapiteltests öffnen"/></Text></Pressable>}
     </View>)}
     {detail&&<View style={s.card}>{!direct&&<Pressable onPress={()=>setDetail(null)}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={s.back}><Copy text="Übersicht öffnen"/></Text></Pressable>}
      <Text style={s.tag}>{detail.level.replaceAll("_"," ")} · FREIGESCHALTET</Text><Text style={s.subtitle}>{detail.titleDe}</Text>
      <Text style={s.muted}>{detail.description}</Text><Text style={s.muted}>{detail.mandatoryDone}/{detail.mandatoryTotal} <Copy text={"Pflichtinhalte erledigt"}/></Text>
-     {detail.items.map(item=><View key={item.id} style={s.levelCard}>
+     {detail.items.map(item=><Fold key={item.id} title={item.titleDe} initial={!item.done && item===detail.items.find(x=>!x.done)}>
       <Text style={s.tag}><Copy text={item.kind==="EXERCISE"?"ÜBUNG":item.kind==="TRAINING_PLAN"?"TRAININGSPLAN":"ANLEITUNG"}/></Text>
-      <Text style={s.subtitle}>{item.titleDe}</Text><Text style={s.muted}>{item.description}</Text>
+      <Text style={s.muted}>{item.description}</Text>
       {item.exercise&&<><Text style={s.muted}>{item.exercise.nameDe}</Text>{item.exercise.coachTips.map((tip,i)=><Text style={s.muted} key={i}>{tip}</Text>)}</>}
       {item.trainingPlan&&<Text style={s.muted}>{item.trainingPlan.name}</Text>}
       {item.media.map((m,i)=><Clip key={i} media={m} token={token}/>)}
       {data?.testsEnabled&&<Pressable disabled={busy||item.done||detail.finished} style={[s.btn,item.done&&s.disabled]} onPress={()=>mark(item.id)}><Text style={s.btnText}><Copy text={item.done?"ERLEDIGT":"ALS ERLEDIGT MARKIEREN"}/></Text></Pressable>}
-     </View>)}
+     </Fold>)}
      {detail.test&&data?.testsEnabled&&<Pressable style={s.btn} onPress={()=>router.push({pathname:"/journey-tests",params:{chapterId:detail.id,enrollmentId:detail.enrollmentId}})}><Text style={s.btnText}>{detail.test.titleDe}</Text></Pressable>}
     </View>}
    </>}
- </ScrollView></SafeAreaView>;
+ </ScrollView></View>;
 }
 const getStyles = themedStyles(({C, F, women}) => StyleSheet.create({
  safe:{flex:1,backgroundColor:C.bg},content:{padding:20,paddingBottom:24,gap:14},
- back:{color:C.volt,fontSize:12,fontWeight:"800"},eyebrow:{color:C.volt,letterSpacing:1.4,fontSize: 13},
- title:{fontFamily:"Archivo",fontSize:32,color:C.ink},subtitle:{fontFamily:"Archivo",fontSize:20,color:C.ink,marginVertical:7},
- muted:{color:women ? C.dim : "#b4c5b6",fontSize:12,lineHeight:19,marginVertical:6},small:{color:women ? C.dim : "#c2d2c0",fontSize: 12},
+ back:{color:C.volt,fontSize:12,fontWeight:"800"},
+ subtitle:{fontFamily:"Archivo",fontSize:20,color:C.ink,marginVertical:7},
+ muted:{color:women ? C.dim : "#b4c5b6",fontSize:14,lineHeight:21,marginVertical:6},small:{color:women ? C.dim : "#c2d2c0",fontSize: 12},
  card:{paddingVertical:13,borderTopWidth:1,borderColor:F.line,gap:11},
- levelCard:{paddingVertical:12,borderTopWidth:1,borderColor:F.line,marginTop:8},
+
  tag:{color:C.volt,fontSize: 12,fontWeight:"800"},option:{padding:14,backgroundColor:women ? C.panel2 : "#1b2b20",borderRadius:8,borderWidth:1,borderColor:women ? C.line : "#536a53",gap:7},
  optionText:{color:C.ink,fontSize:13,fontWeight:"700"},disabled:{opacity:.5},btn:{backgroundColor:C.volt,padding:14,borderRadius:8,marginTop:9,alignItems:"center"},
  btnText:{color:women ? C.dim : "#111911",fontSize:12,fontWeight:"900"},error:{color:women ? C.red : "#ffc5c5",backgroundColor:women ? C.panel : "#432025",padding:12,borderRadius:8},

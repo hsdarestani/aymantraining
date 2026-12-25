@@ -1,12 +1,13 @@
-import {themedStyles, getFieldStyles, useAppearance} from "../../theme";
-import {useCallback, useState} from "react";
-import {Pressable, StyleSheet, Text, View, useWindowDimensions} from "react-native";
-import {router, useFocusEffect} from "expo-router";
-import Svg, {Circle, Line, Path, Text as SvgText} from "react-native-svg";
-import {FieldAction, FieldLink, FieldMast, FieldPage, FieldState, dateLabel, useFieldLocale} from "../../components/FieldKit";
-import {Copy} from "../../components/Locale";
-import {api, ApiError} from "../../lib/api";
-import type {Dashboard} from "../../lib/field-data";
+import { Row,Fold } from "../../components/Flow";
+import { themedStyles,getFieldStyles,useAppearance } from "../../theme";
+import { useCallback,useState } from "react";
+import { Pressable,StyleSheet,Text,View,useWindowDimensions } from "react-native";
+import { router,useFocusEffect } from "expo-router";
+import Svg,{ Circle,Line,Path,Text as SvgText } from "react-native-svg";
+import { FieldAction,FieldLink,FieldMast,FieldPage,FieldState,dateLabel,useFieldLocale } from "../../components/FieldKit";
+import { Copy } from "../../components/Locale";
+import { api,ApiError } from "../../lib/api";
+import type { Dashboard } from "../../lib/field-data";
 
 type Snapshot = {date: string; total: number; completeness?: number};
 type Body = {id: string; date: string; weightKg: number | null};
@@ -22,6 +23,7 @@ const sections = [
 ] as const;
 
 function Trace({points}: {points: Snapshot[]}) {
+  const {C} = useAppearance();
   const width = 320, height = 120, inset = 9, axisLeft = 32;
   const first = Date.parse(points[0].date);
   const span = Math.max(1, Date.parse(points[points.length - 1].date) - first);
@@ -34,17 +36,17 @@ function Trace({points}: {points: Snapshot[]}) {
   return <Svg viewBox="0 0 320 120" width="100%" height={120} preserveAspectRatio="none" accessible={false}>
     {[0, 25, 50, 75, 100].map(value => {
       const y = height - inset - (value / 100) * (height - inset * 2);
-      return <Line key={value} x1={axisLeft} x2={width} y1={y} y2={y} stroke="#C6C7BA" strokeWidth={1}/>;
+      return <Line key={value} x1={axisLeft} x2={width} y1={y} y2={y} stroke={C.line} strokeWidth={1}/>;
     })}
     {[0, 25, 50, 75, 100].map(value => {
       const y = height - inset - (value / 100) * (height - inset * 2);
-      return <SvgText key={"score-" + value} x={axisLeft - 5} y={y + 4} textAnchor="end" fill="#50544C" fontSize={11}>{value}</SvgText>;
+      return <SvgText key={"score-" + value} x={axisLeft - 5} y={y + 4} textAnchor="end" fill={C.dim} fontSize={11}>{value}</SvgText>;
     })}
     {plot.length > 1 && <>
-      <Path d={path + "L" + last.x + " " + (height - inset) + "H" + axisLeft + "Z"} fill="#DDEAA3"/>
-      <Path d={path} fill="none" stroke="#394521" strokeWidth={2.5} strokeLinejoin="round"/>
+      <Path d={path + "L" + last.x + " " + (height - inset) + "H" + axisLeft + "Z"} fill={C.volt} fillOpacity={.12}/>
+      <Path d={path} fill="none" stroke={C.volt} strokeWidth={2.5} strokeLinejoin="round"/>
     </>}
-    <Circle cx={last.x} cy={last.y} r={4.5} fill="#394521"/>
+    <Circle cx={last.x} cy={last.y} r={4.5} fill={C.volt}/>
   </Svg>;
 }
 
@@ -94,6 +96,7 @@ export default function Progress() {
     return () => { active = false; };
   }, [load]));
 
+  const [all,setAll] = useState(false);
   const profile = dash?.dailyProfile?.profile;
   const score = profile?.value;
   const points = (snapshots ?? []).filter(item => Number.isFinite(item.total) && item.completeness !== 0 &&
@@ -126,7 +129,6 @@ export default function Progress() {
             {score != null && (profile?.completeness ?? 0) < 100 && <Text style={s.scoreNotice}><Copy text="Vorläufiger BD Score"/></Text>}
           </View>
         </View>
-        {score != null && <Text style={s.scoreExplainer}><Copy text="Der BD Score fasst deine erfassten Leistungs-, Regenerations- und Routinedaten zusammen. Fehlende Messwerte können das Ergebnis verändern."/></Text>}
         {snapshots && <View accessibilityRole="tablist" style={s.periods}>
           {days.map(value => <Pressable key={value} onPress={() => setPeriod(value)} accessibilityRole="tab"
             accessibilityState={{selected: value === period}} style={[s.period, value === period && s.periodOn]}>
@@ -157,9 +159,7 @@ export default function Progress() {
       <View style={s.records}>
         <View style={s.recordsHead}>
           <View style={s.scoreGroup}>
-            <Text style={s.logLabel}><Copy text="DEIN LEISTUNGSARCHIV"/></Text>
-            <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={field.heading}><Copy text="Deine Spuren"/></Text>
-            <Text style={field.sub}><Copy text="Dein Archiv für Tests, Messungen und Meilensteine."/></Text>
+            <Text accessibilityRole="header" style={field.heading}><Copy text="Verlauf"/></Text>
           </View>
           {milestones?.enabled && <View style={s.streak}>
             <Text style={s.streakValue}>{milestones.streak ?? 0}</Text>
@@ -167,7 +167,7 @@ export default function Progress() {
           </View>}
         </View>
         {log.length === 0 && !unavailable && <Text style={field.sub}><Copy text="Deine ersten Messungen und Meilensteine erscheinen hier."/></Text>}
-        {log.map(item => <View key={item.type + item.id} style={s.record}>
+        {log.slice(0,all ? log.length : 3).map(item => <View key={item.type + item.id} style={s.record}>
           <View style={s.rail}>
             <View style={[s.tick, item.type === "MEILENSTEIN" && s.award]}/>
             <Text style={s.recordDate}>{dateLabel(item.date, locale, {day: "2-digit", month: "short"})}</Text>
@@ -178,13 +178,15 @@ export default function Progress() {
           </View>
           {item.value ? <Text style={s.recordValue}>{item.value}</Text> : null}
         </View>)}
+        {log.length>3 && <FieldLink label={all?"Weniger":"Mehr anzeigen"} onPress={()=>setAll(!all)}/>}
         <View style={s.recordLinks}>
           {milestones?.enabled && <FieldLink label="Alle Meilensteine" onPress={() => router.push("/milestones")}/>}
           <FieldLink label="Leistungstests" onPress={() => router.push("/tests")}/>
         </View>
       </View>
       <View style={s.disciplines}>
-        <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={field.heading}><Copy text="Leistungsprofil"/></Text>
+        <Fold title="Leistungsprofil">
+          <Text style={field.sub}><Copy text="Der BD Score fasst deine erfassten Leistungs-, Regenerations- und Routinedaten zusammen. Fehlende Messwerte können das Ergebnis verändern."/></Text>
         {dash?.scoreDetailsLocked ? <Text style={field.sub}><Copy text="Einzelwerte sind mit PRO verfügbar."/></Text>
           : sections.map(([label, key]) => {
             const value = dash?.pillarPreview?.[key];
@@ -199,6 +201,8 @@ export default function Progress() {
             <Text style={field.sub}><Copy text="Noch nicht alle Leistungswerte erfasst. Starte einen Test, um dein Profil zu vervollständigen."/></Text>
             <FieldAction label="Test starten" onPress={() => router.push(tests.some(test => !test.completedAt) ? "/tests" : process.env.EXPO_PUBLIC_JOURNEY_TESTS_ENABLED === "false" ? "/(tabs)/training" : "/journey-tests")}/>
           </View>}
+        </Fold>
+        <Row title={"Digital Twin"} onPress={()=>router.push("/digital-twin")}/>
         {!timelineLocked && <FieldLink label="Leistungsverlauf öffnen" onPress={() => router.push("/performance-timeline")}/>}
         <FieldLink label="Fortschrittsfotos" onPress={() => router.push("/progress-photos")}/>
         <FieldLink label="Wochenbericht" onPress={() => router.push("/report")}/>
@@ -212,30 +216,30 @@ const getStyles = themedStyles((appearance) => {
   const field = getFieldStyles(appearance);
   const {F} = appearance;
   return StyleSheet.create({
-  wall: {backgroundColor: F.chalk, paddingHorizontal: 20, paddingTop: 22, paddingBottom: 14, borderTopWidth: 3, borderColor: F.signal},
+  wall: {margin:20,marginBottom:0,padding:18,borderRadius:20,backgroundColor:C.panel},
   wallHeader: {flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: 10},
   scoreGroup: {flex: 1, minWidth: 0},
-  darkLabel: {...field.type, color: F.darkMuted},
+  darkLabel: {...field.type, color: C.dim},
   figure: {flexDirection: "row", alignItems: "baseline", flexWrap: "wrap", gap: 5},
-  score: {color: F.ink, fontFamily: "Archivo", fontSize: 82, lineHeight: 86, letterSpacing: -4, fontVariant: ["tabular-nums"]},
+  score: {color: C.ink, fontFamily: "Archivo", fontSize: 82, lineHeight: 86, letterSpacing: -4, fontVariant: ["tabular-nums"]},
   scoreCompact: {fontSize: 66, lineHeight: 71, letterSpacing: -3},
-  scale: {color: F.darkMuted, fontFamily: "ManropeSemiBold", fontSize: 17},
+  scale: {color: C.dim, fontFamily: "ManropeSemiBold", fontSize: 17},
   stamp: {borderLeftWidth: 1, borderColor: women ? C.volt : "#A7AA9F", paddingLeft: 10, gap: 3, marginTop: 3, maxWidth: "48%", flexShrink: 1},
   stampCompact: {paddingLeft: 7},
-  stampDate: {color: F.ink, fontFamily: "Archivo", fontSize: 18},
-  darkSmall: {color: F.darkMuted, fontFamily: "ManropeSemiBold", fontSize: 12},
-  scoreNotice: {color: women ? C.dim : "#394521", fontFamily: "ManropeSemiBold", fontSize: 13, marginTop: 4},
-  scoreExplainer: {color: F.darkMuted, fontFamily: "Manrope", fontSize: 13, lineHeight: 19, marginTop: 10, marginBottom: 6},
+  stampDate: {color: C.ink, fontFamily: "Archivo", fontSize: 18},
+  darkSmall: {color: C.dim, fontFamily: "ManropeSemiBold", fontSize: 12},
+  scoreNotice: {color: C.dim, fontFamily: "ManropeSemiBold", fontSize: 13, marginTop: 4},
+  scoreExplainer: {color: C.dim, fontFamily: "Manrope", fontSize: 13, lineHeight: 19, marginTop: 10, marginBottom: 6},
   periods: {flexDirection: "row", marginTop: 5, marginBottom: 8, borderBottomWidth: 1, borderColor: women ? C.volt : "#B9BBB0"},
   period: {minHeight: 44, flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 3, borderBottomWidth: 2, borderColor: "transparent"},
-  periodOn: {borderColor: women ? C.line : "#394521"},
-  periodTextOn: {color: F.ink},
+  periodOn: {borderColor: C.volt},
+  periodTextOn: {color: C.ink},
   axis: {flexDirection: "row", justifyContent: "space-between", paddingTop: 4},
   noPlot: {minHeight: 54, justifyContent: "center", borderTopWidth: 1, borderColor: women ? C.volt : "#C6C7BA"},
   singlePoint: {minHeight: 72, flexDirection: "row", alignItems: "center", gap: 13, borderTopWidth: 1, borderColor: women ? C.volt : "#C6C7BA", paddingVertical: 12},
-  singleMarker: {height: 13, width: 13, borderRadius: 7, backgroundColor: women ? C.panel : "#394521"},
+  singleMarker: {height: 13, width: 13, borderRadius: 7, backgroundColor: C.volt},
   singleCopy: {flex: 1, minWidth: 0, gap: 2},
-  singleValue: {color: F.ink, fontFamily: "Archivo", fontSize: 20},
+  singleValue: {color: C.ink, fontFamily: "Archivo", fontSize: 20},
   partialNotice: {marginHorizontal: 20, marginTop: 16, paddingLeft: 11, borderLeftWidth: 2, borderColor: F.signal, gap: 2},
   records: {marginHorizontal: 20, marginTop: 25, gap: 5},
   recordsHead: {flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", gap: 13, marginBottom: 10},

@@ -1,19 +1,20 @@
-import {themedStyles, getFieldStyles, useAppearance} from "../../theme";
-import {useCallback, useMemo, useRef, useState} from "react";
-import {KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View} from "react-native";
-import {router, useFocusEffect} from "expo-router";
-import {Mic, Radio, Video} from "lucide-react-native";
-import {AudioModule, RecordingPresets, setAudioModeAsync, useAudioRecorder} from "expo-audio";
+import { Row } from "../../components/Flow";
+import { themedStyles,getFieldStyles,useAppearance } from "../../theme";
+import { useCallback,useMemo,useRef,useState } from "react";
+import { KeyboardAvoidingView,Platform,Pressable,ScrollView,StyleSheet,Text,View } from "react-native";
+import { router,useFocusEffect } from "expo-router";
+import { Mic,Radio,Video } from "lucide-react-native";
+import { AudioModule,RecordingPresets,setAudioModeAsync,useAudioRecorder } from "expo-audio";
 import * as ImagePicker from "expo-image-picker";
-import {useVideoPlayer, VideoView} from "expo-video";
-import {FieldAction, FieldLink, FieldMast, FieldPage, FieldState, useFieldLocale} from "../../components/FieldKit";
+import { useVideoPlayer,VideoView } from "expo-video";
+import { FieldAction,FieldLink,FieldMast,FieldPage,FieldState,useFieldLocale } from "../../components/FieldKit";
 import VoiceMessage from "../../components/VoiceMessage";
-import {Copy, LocalizedTextInput} from "../../components/Locale";
-import {API, ApiError, api} from "../../lib/api";
-import type {CoachBrief, DailyCoach} from "../../lib/field-data";
-import {translate} from "../../lib/i18n/locale";
-import {stopRecordedAudio} from "../../lib/recorded-audio";
-import {getSession} from "../../lib/session";
+import { Copy,LocalizedTextInput } from "../../components/Locale";
+import { API,ApiError,api } from "../../lib/api";
+import type { CoachBrief,DailyCoach } from "../../lib/field-data";
+import { translate } from "../../lib/i18n/locale";
+import { stopRecordedAudio } from "../../lib/recorded-audio";
+import { getSession } from "../../lib/session";
 
 type Message = {
   id: string; senderId: string; athleteId: string; kind: "TEXT" | "VOICE" | "VIDEO";
@@ -230,23 +231,23 @@ export default function Coach() {
             <Radio color={F.signal} size={25} strokeWidth={1.8}/>
             <Text style={s.signalLabel}><Copy text={daily?.coach.name || "DEIN COACH"}/></Text>
           </View>
-          <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={s.heroTitle}><Copy text="An deiner Seite."/></Text>
           {next && <Text style={field.sub}><Copy text="Nächste Einheit"/> · <Copy text={next.title}/></Text>}
         </View>
         <FieldState error={feedbackError} retry={() => void loadFeedback()}/>
         <View style={s.dispatch}>
           <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={s.dispatchLabel}><Copy text={hasPersonalFeedback ? "PERSÖNLICHES FEEDBACK" : note ? "COACH BRIEFING" : "DEIN FOKUS"}/></Text>
-          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={s.dispatchTitle}><Copy text={title}/></Text>
+          <Text style={[s.dispatchTitle,{flexShrink:1}]}><Copy text={title}/></Text>
           <Text style={s.dispatchCopy}><Copy text={guidance || "Halte im Tagescheck fest, wie du dich fühlst und was du im Training brauchst."}/></Text>
           {hasPersonalFeedback && latest?.coachNote && latest.coachNote !== guidance &&
             <Text style={s.dispatchCopy}>{latest.coachNote}</Text>}
         </View>
         <View style={s.links}>
           <Text style={field.sub}><Copy text={daily == null ? "Coach-Zuordnung wird geladen" : daily.coach.assigned ? "Persönlicher Coach zugewiesen · Feedback und Nachrichten" : "Digitaler Tagesimpuls · Kein persönlicher Coach zugewiesen"}/></Text>
-          <FieldAction label="Tagescheck starten" onPress={() => router.push("/lifestyle")}/>
+          {daily?.recovery?.needsCheckIn !== false && <FieldAction label="Tagescheck starten" onPress={() => router.push({pathname:"/focus",params:{check:"1"}})}/>}
           {note && <FieldLink label="Coachbriefing öffnen" onPress={() => router.push("/coach-brief")}/>}
           {daily && <FieldLink label="Tagesplan & Technikfeedback" onPress={() => router.push("/journey-today")}/>}
-          <FieldAction label="Nachrichten öffnen" onPress={() => setPane("messages")}/>
+          <Row title="Wochencheck" onPress={()=>router.push("/checkin")}/>
+          <Row title={"Different AI"} onPress={()=>router.push("/different-ai")}/>
         </View>
       </ScrollView> : <>
         <ScrollView ref={messageScroll} contentContainerStyle={s.transcript} keyboardShouldPersistTaps="handled"
@@ -301,6 +302,7 @@ export default function Coach() {
               onPress={() => void pickVideo()} style={s.mediaButton}>
               <Video color={F.muted} size={17}/><Text style={s.mediaLabel}><Copy text="Technikvideo"/></Text>
             </Pressable>
+            {!recording && !busy && !attachment && <FieldLink label="Video aufnehmen" onPress={()=>router.push("/technique-video")}/>}
           </View>
           {error || notice || busy ? <Text accessibilityLiveRegion="polite" style={[s.mediaLabel, !!error && s.recording]}>
             <Copy text={error || notice || "Einen Moment …"}/>
@@ -327,15 +329,15 @@ const getStyles = themedStyles((appearance) => {
   signalRow: {flexDirection: "row", alignItems: "center", gap: 9},
   signalLabel: {...field.type, color: F.signal},
   heroTitle: {fontFamily: "Archivo", color: F.chalk, fontSize: 43, letterSpacing: -1.9, lineHeight: 48},
-  dispatch: {backgroundColor: women ? C.panel : "#232820", padding: 18, borderLeftWidth: 3, borderColor: F.signal, gap: 9},
+  dispatch: {backgroundColor: women ? C.panel : "#232820", padding: 18, borderRadius: 18, borderColor: F.signal, gap: 9},
   dispatchLabel: {...field.type, color: women ? C.dim : "#BECB9C"},
   dispatchTitle: {...field.heading, fontSize: 25},
   dispatchCopy: {...field.body, color: women ? C.ink : "#E2E5D6"},
   links: {marginTop: 14, gap: 2},
   transcript: {paddingHorizontal: 20, paddingTop: 18, paddingBottom: 16, gap: 9},
   locked: {gap: 12, paddingVertical: 20},
-  entry: {borderLeftWidth: 2, borderColor: F.line, padding: 12, gap: 5, backgroundColor: F.surface},
-  fromCoach: {borderColor: F.signal, backgroundColor: women ? C.panel : "#20251E"},
+  entry: {borderRadius: 14, marginLeft:28, borderColor: F.line, padding: 12, gap: 5, backgroundColor: F.surface},
+  fromCoach: {marginLeft:0,marginRight:28,borderColor: F.signal, backgroundColor: women ? C.panel : "#20251E"},
   entryHead: {flexDirection: "row", justifyContent: "space-between", gap: 10},
   time: {...field.sub, fontSize: 13},
   video: {width: "100%", height: 210, backgroundColor: F.bg},

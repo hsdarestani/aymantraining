@@ -1,17 +1,16 @@
+import { Meter,Fold } from "../components/Flow";
+import { FieldState } from "../components/FieldKit";
 
-import {Copy,LocalizedValue} from "../components/Locale";
+import { Copy,LocalizedValue } from "../components/Locale";
 
-
-import {useEffect,useMemo,useRef,useState} from "react";
-import {Pressable,SafeAreaView,ScrollView,StyleSheet,Text,View} from "react-native";
-import {BrandInput as TextInput} from "../components/BrandInput";
-import {router} from "expo-router";
+import { useEffect,useMemo,useRef,useState } from "react";
+import { Pressable,ScrollView,StyleSheet,Text,View } from "react-native";
+import { BrandInput as TextInput } from "../components/BrandInput";
 import * as ImagePicker from "expo-image-picker";
-import {useVideoPlayer,VideoView} from "expo-video";
-import Brand from "../components/Brand";
-import {Card,Eyebrow,SectionTitle} from "../components/Card";
-import {api} from "../lib/api";
-import {radius, themedStyles, useAppearance} from "../theme";
+import { useVideoPlayer,VideoView } from "expo-video";
+import { Card,Eyebrow,SectionTitle } from "../components/Card";
+import { api } from "../lib/api";
+import { radius,themedStyles,useAppearance } from "../theme";
 
 type Block={metric:string;label:string;unit:string;instructions?:string;instructionVideoUrl?:string};
 
@@ -23,6 +22,8 @@ function InstructionVideo({uri}:{uri:string}){
 }
 
 export default function Tests(){
+  const [loading,setLoading]=useState(true),[attempt,retry]=useState(0),[failed,setFailed]=useState(false);
+  function fail(){setLoading(false);setFailed(true)}
   const appearance = useAppearance();
   const s = getStyles(appearance);
  const [items,setItems]=useState<any[]>([]);
@@ -35,7 +36,7 @@ export default function Tests(){
  const timerRef=useRef<ReturnType<typeof setInterval>|null>(null);
 
  async function load(){const x:any=await api("/api/performance-tests");setItems(x.items||[])}
- useEffect(()=>{load().catch(()=>{})},[]);
+ useEffect(()=>{load().then(()=>setLoading(false)).catch(fail)},[attempt]);
  useEffect(()=>()=>{if(timerRef.current)clearInterval(timerRef.current)},[]);
 
  const due=items.find(x=>!x.completedAt);
@@ -72,12 +73,13 @@ export default function Tests(){
   }catch(e:any){setStatus(e.message||"Fehler")}
  }
 
- if(!due)return <SafeAreaView style={s.safe}><ScrollView contentContainerStyle={s.content}><View style={s.top}><Brand compact/><Pressable onPress={()=>router.back()}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={s.back}><Copy text={"ZURÜCK"}/></Text></Pressable></View><Eyebrow>BE DIFFERENT TEST</Eyebrow><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={s.title}><Copy text={"DEIN NÄCHSTER"}/>{"\n"}<Copy text={"TEST KOMMT."}/></Text><Card><SectionTitle><Copy text={"Kein Test fällig."}/></SectionTitle><Text style={s.note}><Copy text={"Der nächste Test wird von deinem Trainer geplant."}/></Text></Card><History items={items}/></ScrollView></SafeAreaView>;
+ if(loading||failed)return <FieldState loading={loading} error={failed?"Daten konnten nicht geladen werden.":null} retry={()=>{setFailed(false);setLoading(true);retry(x=>x+1)}}/>;
+ if(!due)return <View style={s.safe}><ScrollView automaticallyAdjustKeyboardInsets keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}><Card><SectionTitle><Copy text={"Kein Test fällig."}/></SectionTitle><Text style={s.note}><Copy text={"Der nächste Test wird von deinem Trainer geplant."}/></Text></Card><History items={items}/></ScrollView></View>;
 
- return <SafeAreaView style={s.safe}><ScrollView contentContainerStyle={s.content}>
-  <View style={s.top}><Brand compact/><Pressable onPress={()=>router.back()}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={s.back}><Copy text={"ZURÜCK"}/></Text></Pressable></View>
-  <Eyebrow>BE DIFFERENT TEST</Eyebrow><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={s.title}><Copy text={"TESTEN."}/>{"\n"}<Copy text={"VERGLEICHEN."}/>{"\n"}<Copy text={"ENTWICKELN."}/></Text>
-  <Text style={s.progress}><Copy text={"BAUSTEIN"}/>{index+1}<Copy text={"VON"}/>{blocks.length}</Text>
+ return <View style={s.safe}><ScrollView automaticallyAdjustKeyboardInsets keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}>
+
+  <Meter label="Test" value={index+1} total={blocks.length}/>
+  <Text style={s.progress}>{index+1} / {blocks.length}</Text>
   <Card>
    <Eyebrow><Copy text={"GEFÜHRTER TEST"}/></Eyebrow><SectionTitle><Copy text={block.label}/></SectionTitle>
    {block.instructions?<Text style={s.note}>{block.instructions}</Text>:<Text style={s.note}><Copy text={"Sauber ausführen und Ergebnis eintragen."}/></Text>}
@@ -85,11 +87,11 @@ export default function Tests(){
    <View style={s.timer}><Text style={s.timerValue}>{Math.floor(timer/60)}:{String(timer%60).padStart(2,"0")}</Text><View style={s.timerActions}><Pressable style={s.secondary} onPress={toggleTimer}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={s.secondaryText}><Copy text={running?"STOPP":"TIMER STARTEN"}/></Text></Pressable><Pressable style={s.secondary} onPress={resetTimer}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={s.secondaryText}><Copy text={"NULLSTELLEN"}/></Text></Pressable></View></View>
    <View style={s.value}><TextInput style={s.input} keyboardType="decimal-pad" value={values[block.metric]||""} onChangeText={v=>setValues({...values,[block.metric]:v})} placeholder="0" placeholderTextColor="#626864"/><Text style={s.unit}>{block.unit}</Text></View>
    <Pressable style={s.proof} onPress={proof}><Text style={s.proofText}><Copy text={proofs[block.metric]?"BELEGVIDEO GESPEICHERT":"OPTIONALES BELEGVIDEO"}/></Text></Pressable>
-   <View style={s.nav}>{index>0?<Pressable style={s.secondary} onPress={()=>{setIndex(index-1);resetTimer()}}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={s.secondaryText}><Copy text={"ZURÜCK"}/></Text></Pressable>:<View/>}{index<blocks.length-1?<Pressable style={s.primarySmall} onPress={()=>{if(!Number.isFinite(Number(values[block.metric]))||values[block.metric]===""){setStatus("Bitte zuerst den Wert eintragen.");return}setIndex(index+1);resetTimer();setStatus("")}}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={s.primaryText}><Copy text={"WEITER →"}/></Text></Pressable>:<Pressable style={s.primarySmall} onPress={finish}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={s.primaryText}><Copy text={"TEST ABSCHLIESSEN →"}/></Text></Pressable>}</View>
+   <View style={s.nav}>{index>0?<Pressable style={s.secondary} onPress={()=>{setIndex(index-1);resetTimer()}}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={s.secondaryText}><Copy text={"ZURÜCK"}/></Text></Pressable>:<View/>}{index<blocks.length-1?<Pressable style={s.primarySmall} onPress={()=>{if(!Number.isFinite(Number(values[block.metric]))||values[block.metric]===""){setStatus("Bitte zuerst den Wert eintragen.");return}setIndex(index+1);resetTimer();setStatus("")}}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={s.primaryText}><Copy text={"WEITER"}/></Text></Pressable>:<Pressable style={s.primarySmall} onPress={finish}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={s.primaryText}><Copy text={"TEST ABSCHLIESSEN"}/></Text></Pressable>}</View>
   </Card>
-  <History items={items}/>
+  <Fold title="Verlauf"><History items={items}/></Fold>
   {status?<Text style={s.status}><Copy text={status}/></Text>:null}
- </ScrollView></SafeAreaView>;
+ </ScrollView></View>;
 }
 
 function History({items}:{items:any[]}){
@@ -104,6 +106,6 @@ function History({items}:{items:any[]}){
 }
 
 const getStyles = themedStyles(({C}) => StyleSheet.create({
- safe:{flex:1,backgroundColor:C.bg},content:{padding:18,paddingBottom:60,gap:12},top:{height:54,flexDirection:"row",justifyContent:"space-between",alignItems:"center"},back:{color:C.dim,fontFamily:"ManropeSemiBold",fontSize: 13,},title:{color:C.ink,fontFamily:"Archivo",fontSize:36,lineHeight:40,letterSpacing:-.8,marginVertical:12},progress:{color:C.volt,fontFamily:"ManropeSemiBold",fontSize: 13,letterSpacing:1.5},
+ safe:{flex:1,backgroundColor:C.bg},content:{padding:18,paddingBottom:28,gap:12},top:{height:54,flexDirection:"row",justifyContent:"space-between",alignItems:"center"},back:{color:C.dim,fontFamily:"ManropeSemiBold",fontSize: 13,},title:{color:C.ink,fontFamily:"Archivo",fontSize:36,lineHeight:40,letterSpacing:-.8,marginVertical:12},progress:{color:C.volt,fontFamily:"ManropeSemiBold",fontSize: 13,letterSpacing:1.5},
  note:{color:C.dim,fontFamily:"Manrope",fontSize: 13,lineHeight:16,marginTop:6},videoWrap:{marginTop:12,borderRadius:radius.md,overflow:"hidden",backgroundColor:C.panel2},video:{width:"100%",aspectRatio:16/9},timer:{marginTop:14,padding:14,borderRadius:radius.md,backgroundColor:C.panel2},timerValue:{color:C.ink,fontFamily:"Archivo",fontSize:42,fontVariant:["tabular-nums"]},timerActions:{flexDirection:"row",gap:8,marginTop:8},value:{flexDirection:"row",alignItems:"center",gap:8,marginTop:14},input:{flex:1,height:54,borderRadius:12,borderWidth:1,borderColor:C.line,backgroundColor:C.panel2,color:C.ink,textAlign:"center",fontFamily:"Manrope",fontSize:20},unit:{color:C.dim,fontFamily:"ManropeSemiBold",fontSize: 13,},proof:{height:46,borderRadius:radius.md,borderWidth:1,borderColor:C.line,alignItems:"center",justifyContent:"center",marginTop:10},proofText:{color:C.ink,fontFamily:"ManropeSemiBold",fontSize: 13,},nav:{flexDirection:"row",justifyContent:"space-between",alignItems:"center",gap:8,marginTop:14},secondary:{minHeight:42,borderRadius:radius.md,borderWidth:1,borderColor:C.line,alignItems:"center",justifyContent:"center",paddingHorizontal:14},secondaryText:{color:C.ink,fontFamily:"ManropeSemiBold",fontSize: 13,},primarySmall:{minHeight:44,borderRadius:radius.md,backgroundColor:C.volt,alignItems:"center",justifyContent:"center",paddingHorizontal:14},primaryText:{color:C.bg,fontFamily:"ManropeSemiBold",fontSize: 13,},history:{flexDirection:"row",justifyContent:"space-between",alignItems:"center",paddingVertical:11,borderBottomWidth:1,borderBottomColor:C.line},label:{color:C.ink,fontFamily:"ManropeSemiBold",fontSize: 13,},histVal:{color:C.volt,fontWeight:"900"},up:{color:C.green,fontFamily:"ManropeSemiBold",fontSize: 13,},down:{color:C.red,fontFamily:"ManropeSemiBold",fontSize: 13,},status:{color:C.green,fontFamily:"Manrope",fontSize: 13,textAlign:"center"}
 }));
