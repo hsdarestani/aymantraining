@@ -29,4 +29,10 @@ for(const name of routes){
   assert(!source.includes("<Brand compact"),"Duplicated header in "+name);
 }
 assert(!/journalEnergy|cycle\.day/.test(read("app/(tabs)/index.tsx")));
+const settings=read("app/settings.tsx");
+assert(settings.includes('router.push("/cycle")') && !settings.includes("cycleJournalEnabled"),
+  "Consent must remain reachable before a journal exists");
+assert(settings.includes("{appearance.women && calendar}") && settings.includes("{!appearance.women && calendar}"));
+assert(read("app/(tabs)/training.tsx").includes("!needsPlacement && nextChapter"));
+assert(!read("app/technique-video.tsx").includes("upload(result.uri)"));
 console.log("Journal, calendar, set counters and "+routes.length+" native route checks passed");

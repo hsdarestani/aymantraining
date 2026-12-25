@@ -1,3 +1,4 @@
+import os
 """Drive one version at a time on a blank simulator or emulator. Keep raw PNGs."""
 import http.server
 import json
@@ -28,9 +29,17 @@ add('messages','/(tabs)/coach')
 add('consent','/cycle',True)
 add('technique','/workout/1')
 add('award','/milestones')
+add('cooldown','/workout/1')
+add('free','/membership')
+add('finish','/workout/1')
+add('loading','/library')
+add('login','/')
+add('error','/library')
 add('register','/')
 for step in range(1,7):
     add('onboarding'+('' if step==1 else str(step)),'/onboarding?step='+str(step),step==2,step)
+for step in range(1,6):
+    add('legacy'+str(step),'/onboarding?legacy='+str(step),False,step)
 for f in sorted(Path('capture-'+phase+'/app').glob('*.tsx')):
     if f.stem not in ['_layout','index','cycle','onboarding']:
         add(f.stem,'/'+f.stem)
@@ -38,7 +47,7 @@ for f in sorted(Path('capture-'+phase+'/app').glob('*.tsx')):
 def shot(name):
     file=out/(name+'.png')
     if platform=='ios':
-        subprocess.run(['xcrun','simctl','io','booted','screenshot',file],check=True,timeout=35)
+        subprocess.run(['xcrun','simctl','io',os.environ['REVIEW_SIMULATOR'],'screenshot',file],check=True,timeout=35)
     else:
         with file.open('wb') as stream:
             subprocess.run(['adb','exec-out','screencap','-p'],stdout=stream,timeout=45,check=True)

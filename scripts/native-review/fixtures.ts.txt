@@ -19,7 +19,7 @@ export function fixture(url:string){
  const today={energy:7,sleepHours:7.5,hasCheckIn:true}
  const dashboard={user,dashboardPreference,cycleJournalEnabled:true,dailyProfile:{date,timeZone:'Europe/Berlin',profile:{value:75,completeness:82,recordedDate:date},today,plan:{scheduled:3,completed:1},journey:{confirmedLevel:'READY'}},dayStrip:[-1,0,1].map(offset=>({offset,date:shift(offset),workouts:offset===0?[workout]:offset===-1?[history]:[]})),pillarPreview:pillars,goals:['muscle_building'],nextWorkout:workout,activity:{proteinG:98}}
  const data:any={
-  'auth/me':{user,dashboardPreference,journeyOnboardingEnabled:true},'mobile/dashboard':dashboard,'dashboard-preference':{preference:dashboardPreference},
+  'auth/me':{user,dashboardPreference,journeyOnboardingEnabled:!globalThis.qaCase?.startsWith("legacy")},'mobile/dashboard':dashboard,'dashboard-preference':{preference:dashboardPreference},
   'journey/overview':{goals:[{slug:'muscle_building',label:'Muskelaufbau'}],levels:[level],testsEnabled:true,intake:{goals:['muscle_building']},enrollments:[enrollment],legacy:{}},
   'journey/tests':{enrollments:[enrollment]},'journey/chapters/intro':{chapter},'journey/daily':{date,dayState:'TRAINING_PLANNED',actual:{...today,scheduledToday:1,completedToday:0,workout,soreness:2,sleepMinutes:450},recovery:{note:'Plane eine Pause nach jedem Satz ein.',needsCheckIn:false},coach:{assigned:true,name:'Ayman',brief,adjustments:[],feedback:[],openVideos:0}},
   'daily-check':{item:today},'focus':{check:today},'lifestyle':{advanced:true,sleep:{hoursLatest:7.5,score:80,average7:7,average30:7.2},recovery:{}},
@@ -28,7 +28,7 @@ export function fixture(url:string){
   'workouts':{workouts:[workout,history]},'workouts/1':{workout},'workouts/2':{workout:history},'exercises':{items:exercises},'exercises/push':{item:exercise},'performance-tests':{items:[performance]},'performance-timeline':{scores,body:[item],tests:[performance]},
   'body-metrics':{items:[item]},'milestones':{enabled:true,streak:3,best:9,awards:[{title:'Erstes Training',id:'1',achievedAt:shift(-3),message:'Dein erstes Training ist geschafft.'}],next:[]},
   'cycle':{available:true,enabled:true,entries:[],remindersEnabled:false,shareWithCoach:false,cycleLengthDays:28,forecast:null},
-  'entitlements':{tier:'PRO'},'subscription/sync':{tier:'PRO'},'gamification':{streak:3,level:'READY',badges:[]},'challenges':{items:[{id:'1',title:'Aktive Woche',description:'Trainiere an drei Tagen.'}]},
+  'entitlements':{tier:globalThis.qaCase==='free'?'FREE':'PRO'},'subscription/sync':{tier:'PRO'},'gamification':{streak:3,level:'READY',badges:[]},'challenges':{items:[{id:'1',title:'Aktive Woche',description:'Trainiere an drei Tagen.'}]},
   'referral':{code:'BEISPIEL',successful:2},'nutrition':{items:[{waterMl:750,fuelGrade:'B',fuelScore:76}]},'digital-twin':{current:{total:75,pillars},target:{score:80,pillars,date:shift(28)},history:scores,body:item},
   'weekly-report':{score:75,delta:3,full:true,positives:['Drei Trainingstage'],focus:['Schlaf'],actions:['Früher ins Bett gehen']},
   'wearables/connections':{items:[],providers:[]},'voice-preference':{enabled:false}

@@ -16,7 +16,8 @@ export default function Milestones(){
  const [data,setData]=useState<any>(null),[status,setStatus]=useState("");
  useFocusEffect(useCallback(()=>{api("/api/milestones").then(setData).catch(e=>setStatus(e.message||"Nicht verfügbar"))},[]));
  if(!data)return <Screen><View style={s.loading}><ActivityIndicator color={C.volt}/><Text style={s.copy}><Copy text={status||"Fortschritt wird geladen ..."}/></Text></View></Screen>;
- return <Screen><MilestoneCelebration/>  {!data.enabled?<Text style={s.copy}><Copy text="Deine Meilensteine werden vorbereitet. Deine Daten bleiben erhalten."/></Text>:<>
+ return <Screen><MilestoneCelebration/>
+  {!data.enabled?<Text style={s.copy}><Copy text="Deine Meilensteine werden vorbereitet. Deine Daten bleiben erhalten."/></Text>:<>
    <View style={s.grid}><View style={s.stat}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={s.kicker}><Copy text="AKTUELLE SERIE"/></Text><Text style={s.number}>{data.streak}</Text><Text style={s.copy}><Copy text="TAGE"/></Text></View>
     <View style={s.stat}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={s.kicker}><Copy text="BESTE SERIE"/></Text><Text style={s.number}>{data.best}</Text><Text style={s.copy}><Copy text="TAGE"/></Text></View></View>
    <Text style={s.copy}><Copy text={data.todayStatus==="PLANNED_RECOVERY"?"Heute zählt deine vorab geplante Erholung.":data.todayStatus==="ACHIEVED"?"Heute hast du Fortschritt dokumentiert.":"Heute liegt noch keine passende Aktivität vor."}/></Text>

@@ -242,10 +242,10 @@ export default function Coach() {
             <Text style={s.dispatchCopy}>{latest.coachNote}</Text>}
         </View>
         <View style={s.links}>
-          <Text style={field.sub}><Copy text={daily == null ? "Coach-Zuordnung wird geladen" : daily.coach.assigned ? "Persönlicher Coach zugewiesen · Feedback und Nachrichten" : "Digitaler Tagesimpuls · Kein persönlicher Coach zugewiesen"}/></Text>
+          {daily && !daily.coach.assigned && <Text style={field.sub}><Copy text="Noch kein Coach zugewiesen"/></Text>}
           {daily?.recovery?.needsCheckIn !== false && <FieldAction label="Tagescheck starten" onPress={() => router.push({pathname:"/focus",params:{check:"1"}})}/>}
-          {note && <FieldLink label="Coachbriefing öffnen" onPress={() => router.push("/coach-brief")}/>}
-          {daily && <FieldLink label="Tagesplan & Technikfeedback" onPress={() => router.push("/journey-today")}/>}
+          {note && (hasPersonalFeedback || note.mediaId) && <FieldLink label="Coachbriefing öffnen" onPress={() => router.push("/coach-brief")}/>}
+          {daily && <Row title="Tagesplan & Technikfeedback" onPress={() => router.push("/journey-today")}/>}
           <Row title="Wochencheck" onPress={()=>router.push("/checkin")}/>
           <Row title={"Different AI"} onPress={()=>router.push("/different-ai")}/>
         </View>

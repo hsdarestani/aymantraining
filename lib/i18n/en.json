@@ -3205,5 +3205,6 @@
   "Verwerfen": "Discard",
   "Älterer Eintrag": "Older entry",
   "Frühere Angaben sind nicht sichtbar. Beim Speichern ersetzt du einen möglichen Eintrag für diesen Tag.": "Older data is unavailable. Saving will replace any existing entry for this day.",
-  "Tag speichern": "Save day"
+  "Tag speichern": "Save day",
+  "Noch kein Coach zugewiesen": "No coach assigned yet"
 }

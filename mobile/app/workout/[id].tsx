@@ -97,7 +97,8 @@ export default function Workout(){
  const history=Boolean(w.completedAt);
  const {counts,total,completed}=countSets(w.exercises,sets);
  const firstOpen=w.exercises.findIndex((ex:any,i:number)=>counts[i]<ex.targetSets);
- const active=open??(history||firstOpen<0?0:firstOpen);
+ const logged=counts.findIndex(count=>count>0);
+ const active=open??(history?logged:firstOpen<0?0:firstOpen);
  return <View style={s.safe}><TechniqueModal item={technique} media={media} token={mediaToken} onClose={()=>setTechnique(null)}/>
   <View style={{paddingHorizontal:18,paddingVertical:10,gap:8}}>
     <Text style={{color:C.ink,fontFamily:"Archivo",fontSize:21}}>{w.title}</Text>
@@ -109,6 +110,7 @@ export default function Workout(){
   <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets>
    {w.exercises.map((we:any,index:number)=>{
     const expanded=index===active;
+    if(history&&!counts[index])return <View key={we.id} style={{paddingVertical:12}}><Text style={s.cue}><ExerciseName exercise={we.exercise}/> · <Copy text="Keine Angabe"/></Text></View>;
     const Icon=expanded?ChevronDown:ChevronRight;
     return <View key={we.id} style={{borderTopWidth:1,borderColor:C.line}}>
      <Pressable accessibilityRole="button" accessibilityState={{expanded}} onPress={()=>setOpen(expanded?-1:index)}
@@ -127,7 +129,7 @@ export default function Workout(){
       <Text style={{width:48,color:C.dim,textAlign:"center"}}>RPE</Text>
       {!history&&<View style={{width:46}}/>}
     </View>
-    {Array.from({length:we.targetSets},(_,i)=>{const n=i+1,key=`${we.exerciseId}:${n}`,x=sets[key]||{};const Icon=x.queued?CloudUpload:x.done?Check:Save;
+    {Array.from({length:we.targetSets},(_,i)=>{const n=i+1,key=`${we.exerciseId}:${n}`,x=sets[key]||{};if(history&&!x.done)return null;const Icon=x.queued?CloudUpload:x.done?Check:Save;
       const readOnly=history||saving===key||finishing;
       return <View style={s.set} key={key}><Text style={s.setNr}>{n}</Text><TextInput accessibilityLabel="kg" style={s.input} editable={!readOnly} value={x.weightKg||""} onChangeText={v=>setSets(old=>({...old,[key]:{...old[key],done:false,queued:false,weightKg:v}}))} keyboardType="decimal-pad"  placeholderTextColor={C.dim}/><TextInput accessibilityLabel={translate("Wiederholungen")} style={s.input} editable={!readOnly} value={x.reps||""} onChangeText={v=>setSets(old=>({...old,[key]:{...old[key],done:false,queued:false,reps:v}}))} keyboardType="number-pad"  placeholderTextColor={C.dim}/><TextInput accessibilityLabel="RPE" style={s.rpe} editable={!readOnly} value={x.rpe||""} onChangeText={v=>setSets(old=>({...old,[key]:{...old[key],done:false,queued:false,rpe:v}}))} keyboardType="number-pad"  placeholderTextColor={C.dim}/>
       {!history && <Pressable accessibilityRole="button"
