@@ -1,0 +1,133 @@
+name: Native phone review
+on:
+  pull_request:
+    branches: [main]
+    paths: ['mobile/**', '.github/workflows/native-review.yml']
+permissions:
+  contents: read
+jobs:
+  android:
+    if: github.head_ref == 'ux/native-review-1310'
+    name: Android installable APK and first run
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Verify release version, Firebase configuration and typecheck
+        run: |
+          npm ci
+          npm run typecheck
+          npm run check:journeys
+          node scripts/prepare-native-config.mjs --require-android
+          CI=1 npx expo prebuild --platform android --clean
+      - name: Build Android installable candidate
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew --no-daemon :app:assembleRelease -PreactNativeArchitectures=x86_64,arm64-v8a
+          test -s app/build/outputs/apk/release/app-release.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Android-review
+          path: mobile/android/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+      - run: sudo chmod a+rw /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_6
+          working-directory: mobile
+          script: |
+            adb install android/app/build/outputs/apk/release/*.apk
+            adb shell am start -W com.smarbiz.bedifferent/.MainActivity
+            python3 ../scripts/native-review/registration.py
+            adb shell pidof com.smarbiz.bedifferent
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Android-login
+          path: |
+            mobile/login.png
+            mobile/register.png
+            mobile/interrupted.png
+  ios-appetize:
+    if: github.head_ref == 'ux/native-review-1310'
+    runs-on: macos-15
+    timeout-minutes: 115
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - name: Dependencies and typecheck
+        run: |
+          npm ci --include=dev
+          npm run typecheck
+          npm run check:journeys
+          echo "App version: $(node -p 'require("./app.json").expo.version')"
+          echo "iOS build: $(node -p 'require("./app.json").expo.ios.buildNumber')"
+          echo "Source SHA: $(git rev-parse HEAD)"
+      - name: Generate native simulator project
+        run: |
+          node scripts/prepare-native-config.mjs
+          # The remote iPhone simulator cannot test watchOS companions.
+          # Exclude only watchOS-specific targets for this Appetize preview build.
+          rm -rf targets/watch targets/watch-widget
+          CI=1 npx expo prebuild --platform ios --clean
+      - name: Build self-contained iOS Simulator Release app
+        run: |
+          set -euo pipefail
+          cd ios
+          workspace="$(find . -maxdepth 1 -name '*.xcworkspace' -print -quit)"
+          test -n "$workspace"
+          scheme="$(xcodebuild -list -json -workspace "$workspace" | python3 -c 'import json,sys; print(json.load(sys.stdin)["workspace"]["schemes"][0])')"
+          echo "Building scheme $scheme"
+          xcodebuild -workspace "$workspace" -scheme "$scheme" -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/be-different-appetize CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY="-" CODE_SIGN_STYLE=Automatic build > /tmp/be-different-appetize-build.log 2>&1 || { grep -nE 'error:|fatal error:|SwiftCompile.*failed|BUILD FAILED' /tmp/be-different-appetize-build.log | tail -n 70 || true; tail -n 100 /tmp/be-different-appetize-build.log; exit 1; }
+          app="$(find /tmp/be-different-appetize/Build/Products/Release-iphonesimulator -maxdepth 1 -name '*.app' -type d -print -quit)"
+          test -d "$app"
+          test -s "$app/main.jsbundle"
+          # Preserve Xcode's simulator signature and simulated entitlements.
+          # The simulator uses a local identity, no distribution credentials.
+          codesign --verify --deep --strict "$app"
+          mkdir -p build/appetize
+          ditto -c -k --sequesterRsrc --keepParent "$app" build/appetize/BE-DIFFERENT-iOS-Appetize-Simulator.zip
+          unzip -t build/appetize/BE-DIFFERENT-iOS-Appetize-Simulator.zip | tail -n 3
+          echo "APPETIZE_ZIP=$(pwd)/build/appetize/BE-DIFFERENT-iOS-Appetize-Simulator.zip" >> "$GITHUB_ENV"
+      - name: Upload simulator ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: BE-DIFFERENT-Appetize-iOS-Simulator
+          path: mobile/ios/build/appetize/BE-DIFFERENT-iOS-Appetize-Simulator.zip
+          if-no-files-found: error
+          retention-days: 7
+      - name: Capture first run
+        run: |
+          source ../scripts/native-review/boot-ios.sh
+          app="$(find /tmp/be-different-appetize/Build/Products/Release-iphonesimulator -maxdepth 1 -name '*.app' -print -quit)"
+          xcrun simctl install "$id" "$app"
+          bundle=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")
+          launch_review_app "$bundle"
+          sleep 25
+          xcrun simctl io "$id" screenshot login.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: iOS-login
+          path: mobile/login.png

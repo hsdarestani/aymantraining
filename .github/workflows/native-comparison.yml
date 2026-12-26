@@ -1,0 +1,61 @@
+name: Native screen pairs
+on:
+  pull_request:
+    branches: [main]
+    paths: ['mobile/**', 'scripts/native-review/**', '.github/workflows/native-comparison.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compare:
+    if: github.head_ref == 'ux/native-review-1310' && github.event.pull_request.head.repo.full_name == github.repository
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: android
+            os: ubuntu-latest
+            run: 51573030602
+            artifact: 17763334882
+          - platform: ios
+            os: macos-15
+            run: 51776851179
+            artifact: 17847048266
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: git fetch --depth 1 origin d9819a9ac4089018ff33ee7536c625d884a74f97
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci --prefix mobile
+      - uses: actions/download-artifact@v5
+        with:
+          run-id: ${{ matrix.run }}
+          artifact-ids: ${{ matrix.artifact }}
+          github-token: ${{ github.token }}
+          merge-multiple: true
+          path: shell
+      - if: matrix.platform == 'ios'
+        run: bash scripts/native-review/run.sh ios
+      - if: matrix.platform == 'android'
+        run: sudo chmod a+rw /dev/kvm
+      - if: matrix.platform == 'android'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_6
+          script: bash scripts/native-review/run.sh android
+      - name: Assemble offline comparison and check coverage
+        if: always()
+        run: python3 scripts/native-review/report.py ${{ matrix.platform }}
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.platform }}-comparison
+          path: screens
+          if-no-files-found: error

@@ -1,10 +1,10 @@
-import {themedStyles, useAppearance, getFieldStyles} from "../theme";
-import {useCallback, useState} from "react";
-import {StyleSheet, Text, View} from "react-native";
-import {router, useFocusEffect} from "expo-router";
-import {FieldAction, FieldLink, FieldMast, FieldPage, FieldState} from "../components/FieldKit";
-import {Copy} from "../components/Locale";
-import {api} from "../lib/api";
+import { themedStyles,useAppearance,getFieldStyles } from "../theme";
+import { useCallback,useState } from "react";
+import { StyleSheet,Text,View } from "react-native";
+import { useFocusEffect } from "expo-router";
+import { FieldAction,FieldPage,FieldState } from "../components/FieldKit";
+import { Copy } from "../components/Locale";
+import { api } from "../lib/api";
 
 export default function Membership() {
   const appearance = useAppearance();
@@ -33,17 +33,16 @@ export default function Membership() {
     finally { setBusy(false); }
   }
   return <FieldPage>
-    <FieldMast section="KONTO"/>
+
     <View style={s.content}>
-      <FieldLink label="Zurück" onPress={() => router.canGoBack() ? router.back() : router.replace("/(tabs)/athlete")}/>
-      <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={field.heading}><Copy text="Mitgliedschaft"/></Text>
+
       <FieldState loading={loading} error={error} retry={!tier ? () => void load() : undefined}/>
       {tier && <View style={s.status}>
         <Text style={field.type}><Copy text="AKTUELLER ZUGANG"/></Text>
         <Text style={s.tier}>{tier === "FREE" ? "STANDARD" : tier}</Text>
         <Text style={field.body}><Copy text={tier === "FREE" ? "Der Kauf von PRO ist in der App derzeit nicht verfügbar."
           : "Dein erweiterter Zugang ist aktiv."}/></Text>
-        <FieldAction label={busy ? "Wird aktualisiert …" : "Kontostatus aktualisieren"} onPress={() => void refresh()} disabled={busy} tone="quiet"/>
+        <FieldAction label={busy ? "Wird aktualisiert …" : "Kontostatus aktualisieren"} onPress={() => void refresh()} disabled={busy}/>
         {notice ? <Text accessibilityLiveRegion="polite" style={field.sub}><Copy text={notice}/></Text> : null}
       </View>}
     </View>

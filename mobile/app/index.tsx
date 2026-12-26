@@ -1,11 +1,11 @@
-import {themedStyles, getFieldStyles, useAppearance} from "../theme";
-import {useCallback, useRef, useState} from "react";
-import {KeyboardAvoidingView, Linking, Platform, StyleSheet, Text, View} from "react-native";
-import {router, useFocusEffect} from "expo-router";
-import {FieldAction, FieldLink, FieldMast, FieldPage, FieldState} from "../components/FieldKit";
-import {Copy, LocalizedTextInput} from "../components/Locale";
-import {API, ApiError, api} from "../lib/api";
-import {getSession, setSession} from "../lib/session";
+import { themedStyles,getFieldStyles,useAppearance } from "../theme";
+import { useCallback,useRef,useState } from "react";
+import { KeyboardAvoidingView,Linking,StyleSheet,Text,View } from "react-native";
+import { router,useFocusEffect } from "expo-router";
+import { FieldAction,FieldLink,FieldMast,FieldPage,FieldState } from "../components/FieldKit";
+import { Copy,LocalizedTextInput } from "../components/Locale";
+import { API,ApiError,api } from "../lib/api";
+import { getSession,setSession } from "../lib/session";
 
 type User = {id: string; onboardingCompleted: boolean};
 const destination = (user: User) => user.onboardingCompleted ? "/(tabs)" : "/onboarding";
@@ -62,18 +62,17 @@ export default function Login() {
     } catch (e) { setError(e instanceof ApiError ? e.message : "Anmelden fehlgeschlagen. Bitte versuche es erneut."); }
     finally { pending.current = false; setBusy(false); }
   }
-  return <KeyboardAvoidingView style={s.screen} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+  return <KeyboardAvoidingView style={s.screen} >
     <FieldPage>
-      <FieldMast section=""/>
+      <FieldMast section="" language/>
       <FieldState loading={checking}/>
       {!checking && <View style={s.body}>
-        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={s.title}><Copy text="BUILD YOUR ATHLETE."/></Text>
         {resume ? <FieldState error={error} retry={() => void check()}/> : <>
-          <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={field.heading}><Copy text={register ? "Konto erstellen" : "Anmelden"}/></Text>
+          <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={[field.heading,{fontSize:36,marginBottom:8}]}><Copy text={register ? "Konto erstellen" : "Anmelden"}/></Text>
           {register && <LocalizedTextInput style={s.input} value={name} onChangeText={setName}
             placeholder="Name" accessibilityLabel="Name" autoComplete="name" editable={!busy}/>}
           <LocalizedTextInput style={s.input} value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false}
-            keyboardType="email-address" placeholder="Deine E-Mail-Adresse" accessibilityLabel="E-Mail" autoComplete="email" editable={!busy}/>
+            keyboardType="email-address" placeholder="name@beispiel.de" accessibilityLabel="E-Mail" autoComplete="email" editable={!busy}/>
           <LocalizedTextInput style={s.input} value={password} onChangeText={setPassword} secureTextEntry placeholder="Passwort"
             accessibilityLabel="Passwort" onSubmitEditing={() => void submit()} returnKeyType="go"
             autoComplete={register ? "new-password" : "current-password"} editable={!busy}/>
@@ -96,8 +95,8 @@ const getStyles = themedStyles((appearance) => {
   const {F} = appearance;
   return StyleSheet.create({
   screen: {flex: 1, backgroundColor: F.bg},
-  body: {marginHorizontal: 20, marginTop: 28, gap: 12},
-  title: {fontFamily: "Archivo", fontSize: 48, lineHeight: 50, letterSpacing: -2.2, color: F.chalk, marginBottom: 10},
+  body: {marginHorizontal: 20, marginTop: 36, gap: 16},
+
   input: {minHeight: 54, color: F.chalk, fontSize: 16, borderRadius: 3},
   error: {...field.body, color: F.red},
 });
