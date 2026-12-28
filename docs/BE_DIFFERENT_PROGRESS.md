@@ -76,16 +76,42 @@ Last updated: 2026-12-29
 
 ## Exact next steps
 
-1. Finish type/build checks after the latest Coach/events and before/after changes.
+1. Poll the queued Actions runs and record final conclusions, diagnosing any failure without rerunning unrelated work.
 2. Add/update route and requirement tests for media visibility, linked feedback and no-projection responses.
 3. Complete the remaining Profile and legacy-link audit, then run authenticated acceptance if credentials are available.
 4. Capture responsive screenshots at web and native target widths when a valid authenticated surface is available.
-5. Push this checkpoint, create/update the PR in the verified `aymantraining` repository and record commit/PR/CI URLs below.
-6. Prepare the protected deployment only after CI and migration review. Do not claim production release without live health verification.
+5. Prepare the protected deployment only after CI and migration review. Do not claim production release without live health verification.
 
 ## Release record
 
-- Latest pushed commit: `dbd8c7498561a915a86cd8a179f875836dab7265`
+- Local milestone commit: `647e423ee3b54b3f5b4fbf787088c749858656b8`
+- Latest pushed remote commit: `d7fc0cb0eac2a70d6e4bd2b86a28f57096b09a29`
+- Branch: `feature/be-different-optimization`
 - Pull request: [#55](https://github.com/hsdarestani/aymantraining/pull/55)
-- CI: no GitHub status checks were reported for this branch at checkpoint time. Local checks listed above passed.
-- Next checkpoint must append the next commit SHA and any workflow run URLs here.
+- PR state: open, mergeable, not merged.
+- GitHub status API: no commit-status rows reported yet. The applicable Actions runs below were queued from the PR event.
+
+### GitHub Actions for `d7fc0cb0eac2a70d6e4bd2b86a28f57096b09a29`
+
+| Workflow | Run | State at checkpoint |
+|---|---:|---|
+| Step 03 Journey Integrity | [52410355321](https://github.com/hsdarestani/aymantraining/actions/runs/52410355321) | queued |
+| Step 04 Onboarding Acceptance | [52410355304](https://github.com/hsdarestani/aymantraining/actions/runs/52410355304) | queued |
+| Step 05 Coach Curriculum QA | [52410355308](https://github.com/hsdarestani/aymantraining/actions/runs/52410355308) | queued |
+| Step 07 Chapter Journey QA | [52410355216](https://github.com/hsdarestani/aymantraining/actions/runs/52410355216) | queued |
+| Step 08 Security and Activation Gate | [52410355395](https://github.com/hsdarestani/aymantraining/actions/runs/52410355395) | queued |
+| Step 09 Daily Coach QA | [52410355316](https://github.com/hsdarestani/aymantraining/actions/runs/52410355316) | queued |
+| Step 10 Score and Daily Profile QA | [52410355252](https://github.com/hsdarestani/aymantraining/actions/runs/52410355252) | queued |
+| Step 11 Women Dashboard QA | [52410355238](https://github.com/hsdarestani/aymantraining/actions/runs/52410355238) | queued |
+| Step 12 Private Cycle Journal QA | [52410355254](https://github.com/hsdarestani/aymantraining/actions/runs/52410355254) | queued |
+| Step 12 Private Cycle QA | [52410355331](https://github.com/hsdarestani/aymantraining/actions/runs/52410355331) | queued |
+| Step 13 Verified Streak and Milestones QA | [52410355253](https://github.com/hsdarestani/aymantraining/actions/runs/52410355253) | queued |
+| Step 14 Accessible Celebrations QA | [52410355256](https://github.com/hsdarestani/aymantraining/actions/runs/52410355256) | queued |
+| Step 15 Release Acceptance | [52410355247](https://github.com/hsdarestani/aymantraining/actions/runs/52410355247) | queued |
+| Step 15 Native Store Candidates | [52410355312](https://github.com/hsdarestani/aymantraining/actions/runs/52410355312) | pending |
+| Athlete experience checks | [52410355326](https://github.com/hsdarestani/aymantraining/actions/runs/52410355326) | queued |
+| iOS review purchase path regression | [52410355255](https://github.com/hsdarestani/aymantraining/actions/runs/52410355255) | queued |
+| Native phone review | [52410355421](https://github.com/hsdarestani/aymantraining/actions/runs/52410355421) | skipped |
+| Native screen pairs | [52410355378](https://github.com/hsdarestani/aymantraining/actions/runs/52410355378) | skipped |
+
+The next checkpoint should replace these queued states with final conclusions, preserve any failed-run diagnosis, and never describe a skipped or local check as a successful production release.
