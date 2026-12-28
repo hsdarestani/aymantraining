@@ -138,7 +138,7 @@ export default async function Dashboard() {
         </Link>
       </div>
       <dl className="bd-cockpit-rail">
-        <Link prefetch={false} href="/performance" className="bd-today-score"><dt><Copy text="BD SCORE"/></dt><dd>{daily.profile.value ?? "—"}<small>/ 100</small></dd><span><Copy text={daily.profile.quality === "PRELIMINARY" ? "Vorläufig · Daten unvollständig" : daily.profile.value == null ? "Noch keine Messdaten" : "Leistungsprofil"}/></span></Link>
+        <div className="bd-today-score"><dt><Copy text="BD SCORE"/></dt><dd><Link prefetch={false} href="/performance">{daily.profile.value ?? "—"}</Link><small>/ 100</small></dd><span><Copy text={daily.profile.quality === "PRELIMINARY" ? "Vorläufig · Daten unvollständig" : daily.profile.value == null ? "Noch keine Messdaten" : "Leistungsprofil"}/></span></div>
         <div><dt><Copy text="ZIEL"/></dt><dd><Copy text={goalLabel ?? "Offen"}/></dd></div>
         <div><dt><Copy text="BESTÄTIGTE STUFE"/></dt><dd>{daily.journey.confirmedLevel ? displayJourneyLevel(daily.journey.confirmedLevel) : <Copy text="Einstufung offen"/>}</dd></div>
       </dl>
