@@ -11,7 +11,7 @@ export default async function Milestones(){
  const data=milestonesEnabled()?await getMilestoneSnapshot(user.id):null;
  return <main className="sub-shell bd-milestones">
   {process.env.CELEBRATIONS_ENABLED==="true"&&<CelebrationOverlay/>}
-  <header className="sub-top"><Link href="/dashboard" className="brand">BE <span>DIFFERENT</span></Link><nav><Link href="/dashboard"><Copy text={"STARTSEITE"}/></Link><Link href="/progress"><Copy text={"FORTSCHRITT"}/></Link></nav></header>
+  <header className="sub-top"><Link href="/dashboard" className="brand">BE <span>DIFFERENT</span></Link><nav><Link href="/dashboard"><Copy text={"STARTSEITE"}/></Link><Link href="/performance"><Copy text={"FORTSCHRITT"}/></Link></nav></header>
   <section className="milestone-hero"><span><Copy text="DEIN ECHTER FORTSCHRITT"/></span><h1><Copy text={"JEDER TAG."}/><br/><Copy text={"EIN SCHRITT."}/></h1>
    <p><Copy text="Erfolge entstehen durch dokumentiertes Training, echte Tageschecks und im Voraus geplante Erholung. Das reine Öffnen der Anwendung zählt nicht."/></p></section>
   {!data?<article className="milestone-card"><h2><Copy text="Dein Fortschrittsbereich wird vorbereitet."/></h2><p><Copy text="Deine bisherigen Trainingsdaten bleiben unverändert."/></p></article>:<>

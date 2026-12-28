@@ -55,7 +55,7 @@ export default async function ProgressPage() {
   return <main className="bd-field bd-progress-wall" data-bd-screen="progress">
     <section className="bd-performance-board">
       <header>
-        <span className="bd-kicker"><Copy text="FORTSCHRITT"/></span>
+        <span className="bd-kicker"><Copy text="ATHLETENPROFIL"/></span>
         <h1><Copy text="Deine Entwicklung"/></h1>
       </header>
       <div className="bd-scoreboard">
