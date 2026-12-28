@@ -7,30 +7,35 @@ import {Copy, LocalizedValue} from "../components/Locale";
 import ProgressClient from "./ProgressClient";
 import BeforeAfter from "./BeforeAfter";
 import ScoreTrace from "./ScoreTrace";
+import {scoreQuality} from "../../lib/score-view";
+import {getPersonalRecords} from "../../lib/personal-records";
 
 export const dynamic = "force-dynamic";
 
 export default async function ProgressPage() {
   const user = await requireUser();
   const milestones = process.env.MILESTONES_ENABLED === "true";
-  const [daily, metrics, photos, details, timeline, completed, awards] = await Promise.all([
+  const [daily, metrics, photos, details, timeline, completed, awards, personalRecords] = await Promise.all([
     getDailyProfile(user.id),
     prisma.bodyMetric.findMany({where:{userId:user.id},orderBy:[{date:"desc"},{createdAt:"desc"}],take:30}),
     prisma.mediaAsset.findMany({
-      where:{relatedUserId:user.id,kind:"PROGRESS_PHOTO"},orderBy:{createdAt:"desc"},take:user.subscriptionTier==="FREE"?3:60,select:{id:true},
+      where:{relatedUserId:user.id,kind:"PROGRESS_PHOTO"},orderBy:{createdAt:"desc"},take:user.subscriptionTier==="FREE"?3:60,select:{id:true,createdAt:true,captureOrientation:true,coachVisible:true},
     }),
     hasFeature(user.subscriptionTier,"score_details"),
     hasFeature(user.subscriptionTier,"performance_timeline"),
     prisma.workout.count({where:{userId:user.id,completedAt:{not:null}}}),
     milestones ? prisma.milestoneAward.findMany({where:{userId:user.id},orderBy:{achievedAt:"desc"},take:4}) : Promise.resolve([]),
+    getPersonalRecords(user.id),
   ]);
   const [scores, tests] = await Promise.all([
-    details ? prisma.scoreSnapshot.findMany({
-      where:{userId:user.id,completeness:{gt:0}},orderBy:{date:"desc"},take:120,select:{date:true,total:true},
-    }) : Promise.resolve([]),
+    prisma.scoreSnapshot.findMany({
+      where:{userId:user.id,completeness:{gt:0}},orderBy:{date:"asc"},take:details?120:1,select:{date:true,total:true,completeness:true,strength:true,endurance:true,athleticism:true,mobility:true,recovery:true,fuel:true,consistency:true},
+    }),
     timeline ? prisma.performanceTest.findMany({where:{userId:user.id},include:{results:true},orderBy:{completedAt:"desc"},take:30}) : Promise.resolve([]),
   ]);
   const profile = daily.profile;
+  const latestScore = scores.at(-1) ?? null;
+  const quality = scoreQuality(latestScore, scores);
   const measurements = [
     {label:"Gewicht",unit:"kg",entry:metrics.find(m=>m.weightKg!=null),key:"weightKg"},
     {label:"Taille",unit:"cm",entry:metrics.find(m=>m.waistCm!=null),key:"waistCm"},
@@ -47,7 +52,9 @@ export default async function ProgressPage() {
         <div className="bd-scoreboard-value">
           <span className="bd-kicker"><Copy text="BD SCORE"/></span>
           <div><strong>{profile.value ?? "—"}</strong>{profile.value != null && <span>/ 100</span>}</div>
-          <p><Copy text={profile.value == null ? "Noch kein Messwert" : "Langfristiges Leistungsprofil"}/></p>
+          <p><Copy text={profile.value == null ? "Noch kein Messwert" : quality.status === "PRELIMINARY" ? "Vorläufiges Leistungsprofil" : "Langfristiges Leistungsprofil"}/></p>
+          {profile.value != null && <span className={quality.status === "COMPLETE" ? "bd-score-quality complete" : "bd-score-quality"}><Copy text={quality.status === "COMPLETE" ? "VOLLSTÄNDIG ERFASST" : "VORLÄUFIG · DATEN UNVOLLSTÄNDIG"}/></span>}
+          {quality.missingPillars.length > 0 && <p className="bd-score-missing"><Copy text="Fehlende Bereiche"/> · {quality.missingPillars.map(p => ({strength:"Kraft",endurance:"Ausdauer",athleticism:"Athletik",mobility:"Beweglichkeit",recovery:"Recovery",fuel:"Ernährung",consistency:"Konstanz"}[p])).join(", ")}</p>}
           {profile.recordedDate && <span className="bd-kicker"><Copy text="Messstand"/> <LocalizedValue value={new Date(profile.recordedDate+"T00:00:00Z")} format="toLocaleDateString" options={{timeZone:"UTC"}}/></span>}
           {profile.freshness === "OLD" && <span className="bd-kicker"><Copy text="Älterer Messwert"/></span>}
         </div>
@@ -59,6 +66,14 @@ export default async function ProgressPage() {
             {!details && <Link prefetch={false} href="/pricing" className="bd-text-link"><Copy text="PRO ansehen"/></Link>}
           </div>}
       </div>
+    </section>
+    <section className="bd-performance-tabs" aria-label="Performance Bereiche"><Link className="active" href="/performance"><Copy text="Digital Twin"/></Link><a href="#entwicklung"><Copy text="Entwicklung"/></a><a href="#koerper"><Copy text="Körper"/></a></section>
+    <section id="entwicklung" className="bd-performance-summary">
+      <header><span className="eyebrow"><Copy text="DIGITAL TWIN · BD SCORE"/></span><h2><Copy text="Dein Leistungsprofil"/></h2><p><Copy text="Fehlende Messwerte bleiben sichtbar. Ein Bereich ohne Messgrundlage wird nicht als schlechte Leistung bewertet."/></p></header>
+      <div className="bd-pillar-list">
+        {([['strength','Kraft'],['endurance','Ausdauer'],['athleticism','Athletik'],['mobility','Beweglichkeit'],['recovery','Recovery'],['fuel','Ernährung'],['consistency','Konstanz']] as const).map(([key,label])=>{const n=latestScore?.[key]??null;return <div key={key}><span><Copy text={label}/></span><strong>{n == null ? "—" : n}</strong><small>{n == null ? <Copy text="Noch nicht erfasst"/> : <Copy text="Punkte · Berechnung aus deinen Daten"/>}</small></div>})}
+      </div>
+      <div className="bd-performance-explanation"><strong><Copy text="Prognose"/></strong>{quality.projectionAllowed ? <p><Copy text="Eine Trendprojektion ist mit den vorhandenen, vergleichbaren Messpunkten verfügbar."/></p> : <p><Copy text="Noch keine Prognose. Dafür braucht es mindestens zwei vergleichbare Messpunkte an unterschiedlichen Tagen und ausreichend erfasste Bereiche."/></p>}</div>
     </section>
     <section className="bd-evidence-wall">
       <header className="bd-evidence-head"><h2><Copy text="Deine Nachweise"/></h2><Link href="/training#verlauf" className="bd-text-link"><Copy text="Trainingsverlauf"/> · {completed}</Link></header>
@@ -83,7 +98,8 @@ export default async function ProgressPage() {
             <p>{test.results.map(result=><span key={result.id}><Copy text={result.metric}/> <b><LocalizedValue value={result.value}/> {result.unit}</b></span>)}</p></div>
         </li>)}</ol> : <p><Copy text={timeline ? "Noch kein Leistungstest gespeichert." : "Den vollständigen Testverlauf siehst du mit PRO."}/></p>}
       </section>
-      {user.subscriptionTier !== "FREE" && photos.length >= 2 && <BeforeAfter beforeId={photos[photos.length-1].id} afterId={photos[0].id}/>}
+      <section className="bd-record-ledger" id="persoenliche-rekorde"><div><h3><Copy text="Persönliche Rekorde"/></h3><span className="eyebrow"><Copy text="AUS ABGESCHLOSSENEN EINHEITEN"/></span></div>{personalRecords.length ? <ol>{personalRecords.map(record=><li key={record.exerciseId}><strong><Copy text={record.exerciseName}/></strong><span>{record.value.toLocaleString("de-DE",{maximumFractionDigits:1})} {record.unit}</span><time><LocalizedValue value={record.achievedAt} format="toLocaleDateString" options={{day:"numeric",month:"short",timeZone:daily.timeZone}}/></time></li>)}</ol> : <p><Copy text="Deine persönlichen Rekorde erscheinen nach abgeschlossenen und gespeicherten Sätzen."/></p>}</section>
+      {user.subscriptionTier !== "FREE" && photos.length >= 2 && <BeforeAfter photos={photos.map(photo=>({id:photo.id,createdAt:photo.createdAt.toISOString()}))}/>}
       <details className="bd-record-tools">
         <summary><Copy text="Maße oder Fortschrittsfoto hinzufügen"/></summary>
         <ProgressClient/>

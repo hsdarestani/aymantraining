@@ -81,6 +81,7 @@ export async function GET(){
    proteinG:nutrition?.proteinG??check?.proteinG??null,
    proteinTargetG:context?.proteinTargetG??130,
    sleepHours:dailyProfile.today.sleepHours
-  }
+  },
+  planning:{nextMatchAt:context?.nextMatchAt??null,travelModeUntil:context?.travelModeUntil??null}
  },{headers:{"cache-control":"private, no-store"}});
 }

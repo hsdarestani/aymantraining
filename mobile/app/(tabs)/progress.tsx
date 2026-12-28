@@ -15,6 +15,7 @@ type Test = {id: string; name: string; completedAt: string | null; results: {val
 type Award = {id: string; title: string; achievedAt: string};
 type Milestones = {enabled: boolean; streak?: number; awards?: Award[]};
 type Timeline = {scores: Snapshot[]};
+type PersonalRecord = {exerciseId:string;exerciseName:string;value:number;unit:string;achievedAt:string};
 const days = [30, 90, 365];
 const dayMs = 86_400_000;
 const sections = [
@@ -62,16 +63,17 @@ export default function Progress() {
   const [tests, setTests] = useState<Test[]>([]);
   const [milestones, setMilestones] = useState<Milestones | null>(null);
   const [snapshots, setSnapshots] = useState<Snapshot[] | null>(null);
+  const [records, setRecords] = useState<PersonalRecord[]>([]);
   const [timelineLocked, setTimelineLocked] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
   const [period, setPeriod] = useState(90);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const load = useCallback(async (isActive: () => boolean = () => true) => {
-    const [dashboard, measurements, results, awards, timeline] = await Promise.allSettled([
+    const [dashboard, measurements, results, awards, timeline, records] = await Promise.allSettled([
       api<Dashboard>("/api/mobile/dashboard"), api<{items: Body[]}>("/api/body-metrics"),
       api<{items: Test[]}>("/api/performance-tests"), api<Milestones>("/api/milestones"),
-      api<Timeline>("/api/performance-timeline"),
+      api<Timeline>("/api/performance-timeline"), api<{records:PersonalRecord[]}>("/api/personal-records"),
     ]);
     if (!isActive()) return;
     if (dashboard.status === "fulfilled") { setDash(dashboard.value); setError(""); }
@@ -86,6 +88,7 @@ export default function Progress() {
       setSnapshots(null);
       setTimelineLocked(true);
     }
+    if (records.status === "fulfilled") setRecords(records.value.records);
     setUnavailable([measurements, results, awards].some(result => result.status === "rejected") ||
       (timeline.status === "rejected" && !(timeline.reason instanceof ApiError && timeline.reason.status === 403)));
     setLoading(false);
@@ -184,6 +187,13 @@ export default function Progress() {
           <FieldLink label="Leistungstests" onPress={() => router.push("/tests")}/>
         </View>
       </View>
+      <View style={s.prs}>
+        <Text accessibilityRole="header" style={field.heading}><Copy text="Persönliche Rekorde"/></Text>
+        {records.length ? records.slice(0,5).map(record => <View key={record.exerciseId} style={s.prRow}>
+          <View style={s.prCopy}><Text style={field.body}><Copy text={record.exerciseName}/></Text><Text style={field.sub}>{dateLabel(record.achievedAt, locale, {day:"2-digit",month:"short"})}</Text></View>
+          <Text style={s.prValue}>{record.value.toLocaleString(locale)} {record.unit}</Text>
+        </View>) : <Text style={field.sub}><Copy text="Rekorde erscheinen nach abgeschlossenen Einheiten mit erfassten Sätzen."/></Text>}
+      </View>
       <View style={s.disciplines}>
         <Fold title="Leistungsprofil">
           <Text style={field.sub}><Copy text="Der BD Score fasst deine erfassten Leistungs-, Regenerations- und Routinedaten zusammen. Fehlende Messwerte können das Ergebnis verändern."/></Text>
@@ -243,6 +253,10 @@ const getStyles = themedStyles((appearance) => {
   partialNotice: {marginHorizontal: 20, marginTop: 16, paddingLeft: 11, borderLeftWidth: 2, borderColor: F.signal, gap: 2},
   records: {marginHorizontal: 20, marginTop: 25, gap: 5},
   recordsHead: {flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", gap: 13, marginBottom: 10},
+  prs: {marginHorizontal:20,marginTop:22,gap:8},
+  prRow: {minHeight:54,borderTopWidth:1,borderColor:F.line,flexDirection:"row",alignItems:"center",gap:10,paddingVertical:8},
+  prCopy: {flex:1,minWidth:0,gap:2},
+  prValue: {color:F.signal,fontFamily:"ManropeSemiBold",fontSize:13,textAlign:"right",flexShrink:1},
   logLabel: {...field.type, color: F.signal, marginBottom: 4},
   streak: {alignItems: "flex-end", paddingBottom: 1},
   streakValue: {color: F.signal, fontFamily: "Archivo", fontSize: 25},

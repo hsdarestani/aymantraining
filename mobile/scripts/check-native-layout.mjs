@@ -43,7 +43,7 @@ for (const file of routes) {
     if (source.includes(copy)) issues.push(relative + ": decorative dash in UI: " + copy);
   }
 }
-for (const page of ["(tabs)/index.tsx","(tabs)/training.tsx","(tabs)/progress.tsx","(tabs)/athlete.tsx","(tabs)/coach.tsx"]) {
+for (const page of ["(tabs)/index.tsx","(tabs)/training.tsx","(tabs)/progress.tsx","(tabs)/recovery.tsx","(tabs)/coach.tsx"]) {
   if (!routes.some(f => f.endsWith(path.join("app", page)))) issues.push("Missing primary tab: " + page);
 }
 if (issues.length) {

@@ -1,5 +1,5 @@
 "use client";
-import {Copy,LanguagePicker,LocalizedElement,useLocale} from "./Locale";
+import {Copy,LanguagePicker,LocalizedElement} from "./Locale";
 import Link from "next/link";
 import {usePathname} from "next/navigation";
 import {useEffect,useId,useRef,useState,type MouseEvent} from "react";
@@ -18,10 +18,10 @@ function Icon({name}:{name:IconName}){
 }
 
 const items=[
-  ["/dashboard","START","home"],
+  ["/dashboard","HEUTE","home"],
   ["/training","TRAINING","training"],
-  ["/progress","FORTSCHRITT","progress"],
-  ["/athlete","ATHLET","athlete"],
+  ["/performance","PERFORMANCE","progress"],
+  ["/recovery","RECOVERY","athlete"],
   ["/coach","COACH","coach"]
 ] as const;
 
@@ -47,16 +47,16 @@ const more=[
 function inSection(path:string,href:string){
   const sections:Record<string,string[]> = {
     "/training":["journey","library","exercise","plans"],
-    "/progress":["tests","milestones","report"],
-    "/athlete":["settings","wearables","lifestyle","cycle","pricing","fuel","awake","focus"],
-    "/coach":["checkin"]
+    "/performance":["progress","tests","milestones","report","athlete"],
+    "/recovery":["checkin","wearables","lifestyle","cycle","fuel","awake","focus"],
+    "/coach":["checkin"],
+    "/profile":["settings","pricing"]
   };
   return path===href || path.startsWith(href+"/") || sections[href]?.includes(path.split("/")[1]);
 }
 
 export default function AppNav(){
   const path=usePathname();
-  const locale=useLocale();
   const [open,setOpen]=useState(false);
   const drawer=useRef<HTMLElement>(null);
   const drawerContent=useRef<HTMLDivElement>(null);
@@ -97,9 +97,10 @@ export default function AppNav(){
         <LocalizedElement as="nav" aria-label="Hauptnavigation">
           {items.map(([href,label,icon])=>{
             const active=inSection(path,href);
-            return <Link prefetch={false} href={href} className={active?"active":""} aria-current={active?"page":undefined} key={href}><Icon name={icon}/><span><Copy text={label==="START"&&locale==="en"?"HOME":label}/></span></Link>;
+            return <Link prefetch={false} href={href} className={active?"active":""} aria-current={active?"page":undefined} key={href}><Icon name={icon}/><span><Copy text={label}/></span></Link>;
           })}
         </LocalizedElement>
+        <Link prefetch={false} href="/profile" className={inSection(path,"/profile")?"desktop-profile active":"desktop-profile"} aria-label="Profil"><Icon name="athlete"/><span><Copy text="PROFIL"/></span></Link>
         <LocalizedElement as="button" type="button" className="desktop-menu" aria-label="Menü öffnen" aria-expanded={open} aria-controls={drawerId} onClick={openMenu}><Icon name="menu"/><span><Copy text={"MENÜ"}/></span></LocalizedElement>
       </div>
     </header>
@@ -112,7 +113,7 @@ export default function AppNav(){
     <LocalizedElement as="nav" className="app-bottom-nav" aria-label="Hauptnavigation">
       {items.map(([href,label,icon])=>{
         const active=inSection(path,href);
-        return <Link prefetch={false} href={href} className={active?"active":""} aria-current={active?"page":undefined} key={href}><span className="nav-icon"><Icon name={icon}/></span><small><Copy text={label==="START"&&locale==="en"?"HOME":label}/></small></Link>;
+        return <Link prefetch={false} href={href} className={active?"active":""} aria-current={active?"page":undefined} key={href}><span className="nav-icon"><Icon name={icon}/></span><small><Copy text={label}/></small></Link>;
       })}
     </LocalizedElement>
 
@@ -127,9 +128,9 @@ export default function AppNav(){
         <div className="drawer-content" ref={drawerContent}>
           <div className="drawer-identity"><span><Copy text={"DEINE ENTWICKLUNG"}/></span><strong><Copy text={"DEIN ATHLET."}/></strong></div>
           <div className="drawer-primary">
-            {items.map(([href,label,icon])=><Link prefetch={false} href={href} onClick={()=>setOpen(false)} key={href}><Icon name={icon}/><span><Copy text={label==="START"&&locale==="en"?"HOME":label}/></span></Link>)}
+            {items.map(([href,label,icon])=><Link prefetch={false} href={href} onClick={()=>setOpen(false)} key={href}><Icon name={icon}/><span><Copy text={label}/></span></Link>)}
           </div>
-          <div className="drawer-links">{more.map(([href,label])=><Link prefetch={false} href={href} onClick={()=>setOpen(false)} key={href}><Copy text={label}/></Link>)}</div>
+          <div className="drawer-links"><Link prefetch={false} href="/profile" onClick={()=>setOpen(false)}><Copy text="PROFIL"/></Link>{more.map(([href,label])=><Link prefetch={false} href={href} onClick={()=>setOpen(false)} key={href}><Copy text={label}/></Link>)}</div>
         </div>
         <p><Copy text={"Normal ist langweilig."}/></p>
       </aside>

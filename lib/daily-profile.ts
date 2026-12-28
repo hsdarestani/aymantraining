@@ -39,6 +39,7 @@ export function buildDailyProfile(input:DailyProfileInput){
    value:enoughData?input.score!.total:null,completeness:input.score?.completeness??0,
    recordedDate:snapshotDay,daysOld:ageDays,
    freshness:!enoughData?"MISSING":ageDays!=null&&ageDays>14?"OLD":"RECORDED",
+   quality:!enoughData?"MISSING":(input.score?.completeness??0)<100?"PRELIMINARY":"COMPLETE",
    // A historical snapshot cannot be relabelled as today's readiness.
    isToday:enoughData&&snapshotDay===date
   },

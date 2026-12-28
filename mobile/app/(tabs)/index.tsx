@@ -86,15 +86,16 @@ export default function Home() {
   const checkNeeded = selected === 0 && !today?.today.hasCheckIn;
   const check = () => router.push({pathname: "/focus", params: {check:"1"}});
   const workout = (id: string) => router.push({pathname: "/workout/[id]", params: {id}});
+  const matchToday = Boolean(today?.date && dashboard?.planning?.nextMatchAt && new Date(dashboard.planning.nextMatchAt).toISOString().slice(0,10) === today.date);
   const action = next ? next.completed || selected !== 0 ? "Einheit ansehen" : "Einheit starten"
-    : checkNeeded ? "Tagescheck öffnen" : "Trainingsplan öffnen";
+    : checkNeeded ? "Tagescheck öffnen" : matchToday ? "Vorbereitung öffnen" : "Recovery öffnen";
   const plan = today?.plan;
   const info = [today?.today.energy != null && today.today.energy + " / 10",
     today?.today.sleepHours != null && today.today.sleepHours.toLocaleString(locale) + " h"].filter(Boolean).join(" · ");
   const women = dashboard?.dashboardPreference?.enabled && dashboard.dashboardPreference.mode === "WOMEN";
   return <FieldPage refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={F.signal}/>}>
     <MilestoneCelebration/>
-    <FieldMast section="START" language/>
+    <FieldMast section="HEUTE"/>
     <FieldState loading={loading} error={error} retry={() => void load()}/>
     {dashboard && <View style={s.page}>
       <Text style={s.hello}><Copy text="Hi,"/> {name || <Copy text="willkommen"/>}</Text>
@@ -103,14 +104,14 @@ export default function Home() {
         <Text style={s.signal}><Copy text={next?.completed ? "Abgeschlossen" : next ? "Training" : "Ruhetag"}/>
           {next?.scheduledAt ? "   " + dateLabel(next.scheduledAt,locale,{hour:"2-digit",minute:"2-digit"},today?.timeZone) : ""}
         </Text>
-        <Text accessibilityRole="header" style={s.sessionName}><Copy text={next?.title ?? (checkNeeded ? "Wie fühlst du dich?" : "Keine Einheit geplant")}/></Text>
+        <Text accessibilityRole="header" style={s.sessionName}><Copy text={next?.title ?? (checkNeeded ? "Wie fühlst du dich?" : matchToday ? "Wettkampfvorbereitung" : "Heute steht Regeneration an")}/></Text>
         {!next && selected === 0 && dashboard.nextWorkout?.scheduledAt &&
           <Text style={field.sub}><Copy text="Nächster Termin"/> · {dateLabel(dashboard.nextWorkout.scheduledAt,locale,{weekday:"short",day:"numeric",month:"short"},today?.timeZone)}</Text>}
         {selected === 0 && !!plan?.scheduled && <>
           <Text style={field.sub}><Copy text={`Training ${plan.completed} von ${plan.scheduled}`}/></Text>
           <Meter label="Training" value={plan.completed} total={plan.scheduled}/>
         </>}
-        <FieldAction label={action} onPress={() => next ? workout(next.id) : checkNeeded ? check() : router.navigate("/(tabs)/training")}/>
+        <FieldAction label={action} onPress={() => next ? workout(next.id) : checkNeeded ? check() : matchToday ? router.navigate("/(tabs)/training") : router.navigate("/(tabs)/recovery")}/>
       </Animated.View>
       {workouts.filter(w => w.id !== next?.id).map(w => <Row key={w.id} title={w.title} detail={w.completed ? "Abgeschlossen" : undefined} onPress={() => workout(w.id)}/>)}
       <View>

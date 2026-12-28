@@ -35,9 +35,11 @@ function nativeRoute(route?:string){
   if(/^\/training\/[a-zA-Z0-9_-]+$/.test(route))return route.replace("/training/","/workout/");
   if(route==="/training")return "/(tabs)/training";
   if(route==="/progress")return "/(tabs)/progress";
+  if(route==="/performance")return "/(tabs)/progress";
+  if(route==="/recovery")return "/(tabs)/recovery";
   if(["/report","/journey","/journey-tests","/journey-today","/milestones","/coach-brief"].includes(route))return route;
   if(route==="/coach")return "/(tabs)/coach";
-  if(route==="/athlete")return "/(tabs)/athlete";
+  if(route==="/athlete")return "/profile";
   if(route==="/fuel")return "/fuel";
   if(route==="/lifestyle")return "/lifestyle";
   if(route==="/community")return "/community";

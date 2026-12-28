@@ -26,6 +26,7 @@ export type Dashboard = {
   wearable?: {date: string; source?: string; steps: number | null; sleepMinutes: number | null; hrv?: number | null} | null;
   differentLine?: string;
   recommendations?: {title: string; action: string; severity: string}[];
+  planning?: {nextMatchAt: string | null; travelModeUntil: string | null};
 };
 
 export type ChapterPreview = {

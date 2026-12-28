@@ -7,8 +7,9 @@ import Svg,{ Path } from "react-native-svg";
 import { Copy,LanguagePicker } from "./Locale";
 import { reveal } from "./Flow";
 import Animated from "react-native-reanimated";
-import { useSegments } from "expo-router";
+import { router,useSegments } from "expo-router";
 import { useLocale } from "../lib/i18n/locale";
+import { UserRound } from "lucide-react-native";
 
 export function FieldPage({children, scroll = true, scrollRef, refreshControl}: {
   children: ReactNode;
@@ -45,7 +46,12 @@ export function FieldMast({section, language = false}: {section: string; languag
         </Svg>
         <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={styles.wordmark}>BE DIFFERENT</Text>
       </View>
-      {language ? <LanguagePicker inline/> : <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={[field.type, styles.mastSection]}><Copy text={section}/></Text>}
+      <View style={styles.mastEnd}>
+        {language ? <LanguagePicker inline/> : <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={[field.type, styles.mastSection]}><Copy text={section}/></Text>}
+        <Pressable accessibilityRole="button" accessibilityLabel="Profil öffnen" onPress={()=>router.push("/profile")} style={styles.profileIcon}>
+          <UserRound size={19} color={F.signal} strokeWidth={1.8}/>
+        </Pressable>
+      </View>
     </View>
   );
 }
@@ -108,6 +114,8 @@ const getStyles = themedStyles(({F}) => StyleSheet.create({
     paddingHorizontal: 20, paddingVertical: 8, flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 10},
   brand: {flexDirection: "row", alignItems: "center", gap: 8, flexShrink: 1, minWidth: 0},
   mastSection: {flexShrink: 1, color:F.signal, textAlign: "right"},
+  mastEnd: {flexDirection:"row",alignItems:"center",gap:8,flexShrink:1,minWidth:0},
+  profileIcon: {width:44,height:44,borderWidth:1,borderColor:F.line,borderRadius:12,alignItems:"center",justifyContent:"center"},
   wordmark: {color: F.chalk, fontFamily: "Archivo", fontSize: 17, letterSpacing: -.65, flexShrink: 1},
   action: {minHeight: 54, paddingHorizontal: 16, paddingVertical: 11, backgroundColor: F.signal,
     justifyContent: "center", alignItems: "center", borderRadius: 14},

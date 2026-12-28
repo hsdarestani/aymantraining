@@ -21,7 +21,7 @@ export async function GET(request:Request){
   const allowedKinds=new Set(["PROGRESS_PHOTO","TECHNIQUE_VIDEO","TEST_VIDEO","VOICE_MESSAGE"]);
   if(kind&&!allowedKinds.has(kind))return errorJson("Ungültiger Medientyp.",422);
   const items=await prisma.mediaAsset.findMany({where:{relatedUserId:user.id,...(kind?{kind:kind as any}:{})},orderBy:{createdAt:"desc"},take:100});
-  return NextResponse.json({ok:true,items:items.map(x=>({id:x.id,kind:x.kind,originalName:x.originalName,mimeType:x.mimeType,sizeBytes:x.sizeBytes,createdAt:x.createdAt}))});
+  return NextResponse.json({ok:true,items:items.map(x=>({id:x.id,kind:x.kind,originalName:x.originalName,mimeType:x.mimeType,sizeBytes:x.sizeBytes,createdAt:x.createdAt,coachVisible:x.coachVisible,captureOrientation:x.captureOrientation}))});
 }
 
 export async function POST(request:Request){
@@ -30,6 +30,8 @@ export async function POST(request:Request){
   const form=await request.formData();const file=form.get("file");
   const kind=String(form.get("kind")||"") as keyof typeof allowed;
   const relatedUserId=form.get("relatedUserId")?String(form.get("relatedUserId")):user.id;
+  const captureOrientation=form.get("captureOrientation")?String(form.get("captureOrientation")):null;
+  const coachVisible=kind==="PROGRESS_PHOTO"&&user.role==="ATHLETE"&&String(form.get("coachVisible"))==="true";
   const journeyUpload=form.get("scope")==="JOURNEY";
   if(!(file instanceof File)||!allowed[kind])return errorJson("Datei oder Typ ungültig.",422);
   if(journeyUpload&&(process.env.JOURNEY_EDITOR_ENABLED!=="true"||!["COACH","ADMIN"].includes(user.role)||!["EXERCISE_IMAGE","EXERCISE_VIDEO"].includes(kind)||relatedUserId!==user.id))
@@ -60,6 +62,6 @@ export async function POST(request:Request){
   // New Journey photos and PRO coach clips are encrypted at rest as well as access-controlled.
   const sensitive=journeyUpload||!["EXERCISE_IMAGE","EXERCISE_VIDEO"].includes(kind);
   await putPrivateObject(key,Buffer.from(await file.arrayBuffer()),file.type,sensitive);
-  const asset=await prisma.mediaAsset.create({data:{ownerId:user.id,relatedUserId,kind,storageKey:key,originalName:file.name.slice(0,240),mimeType:file.type,sizeBytes:file.size}});
+  const asset=await prisma.mediaAsset.create({data:{ownerId:user.id,relatedUserId,kind,storageKey:key,originalName:file.name.slice(0,240),mimeType:file.type,sizeBytes:file.size,coachVisible,captureOrientation}});
   return NextResponse.json({ok:true,asset:{id:asset.id,kind:asset.kind,sizeBytes:asset.sizeBytes}});
 }
