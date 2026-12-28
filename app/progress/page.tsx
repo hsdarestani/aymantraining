@@ -73,7 +73,7 @@ export default async function ProgressPage() {
             <span className="bd-kicker"><Copy text="MESSREIHE"/></span>
             <h2><Copy text={details ? "Dein erster Messpunkt" : "Verlauf mit PRO"}/></h2>
             <p><Copy text={details ? "Sobald ein Messwert vorliegt, beginnt hier dein Verlauf." : "Mit PRO kannst du deine Messwerte im Zeitverlauf vergleichen."}/></p>
-            {!details && <Link prefetch={false} href="/pricing" className="bd-text-link"><Copy text="PRO ansehen"/></Link>}
+            {!details && <Link prefetch={false} href="/pricing" className="bd-text-link"><Copy text="Leistungsdetails mit PRO"/></Link>}
           </div>}
       </div>
     </section>
