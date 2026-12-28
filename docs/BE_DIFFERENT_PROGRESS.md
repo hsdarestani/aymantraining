@@ -1,6 +1,6 @@
 # BE DIFFERENT product optimization checkpoint
 
-Last updated: 2026-12-28
+Last updated: 2026-12-29
 
 ## Source of truth and repository
 
@@ -77,6 +77,7 @@ Last updated: 2026-12-28
 
 ## Release record
 
-- Latest pushed commit: pending this checkpoint commit.
-- Pull request: pending creation through the existing protected GitHub workflow.
-- CI: local checks listed above; GitHub CI pending push.
+- Latest pushed commit: `dbd8c7498561a915a86cd8a179f875836dab7265`
+- Pull request: [#55](https://github.com/hsdarestani/aymantraining/pull/55)
+- CI: no GitHub status checks were reported for this branch at checkpoint time. Local checks listed above passed.
+- Next checkpoint must append the next commit SHA and any workflow run URLs here.
