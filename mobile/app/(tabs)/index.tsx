@@ -1,7 +1,7 @@
 import { useCallback,useRef,useState } from "react";
 import { RefreshControl,StyleSheet,Text,View } from "react-native";
 import { router,useFocusEffect } from "expo-router";
-import { Activity,CalendarDays,Target,Radio } from "lucide-react-native";
+import { Activity,CalendarDays,Target,Radio,CheckCircle2,Footprints,HeartPulse } from "lucide-react-native";
 import Animated from "react-native-reanimated";
 import { Row,Fold,Meter,reveal } from "../../components/Flow";
 import { FieldAction,FieldLink,FieldMast,FieldPage,FieldState,dateLabel,useFieldLocale } from "../../components/FieldKit";
@@ -113,9 +113,15 @@ export default function Home() {
         </>}
         <FieldAction label={action} onPress={() => next ? workout(next.id) : checkNeeded ? check() : matchToday ? router.navigate("/(tabs)/training") : router.navigate("/(tabs)/recovery")}/>
       </Animated.View>
+      {selected === 0 && <View style={s.dailyGoals}>
+        <Text style={field.type}><Copy text="TAGESZIELE"/></Text>
+        <Text style={s.goalHeading}><Copy text="Was heute noch zählt"/></Text>
+        <Row icon={today?.today.hasCheckIn ? CheckCircle2 : Activity} title="Tagescheck" detail={today?.today.hasCheckIn ? ["Erfasst",info].filter(Boolean).join(" · ") : "Noch offen"} onPress={check}/>
+        <Row icon={(dashboard.activity?.steps ?? 0) >= (dashboard.activity?.stepTarget ?? 10000) ? CheckCircle2 : Footprints} title="Bewegungsziel" detail={dashboard.activity?.steps == null ? "Keine Messung verfügbar" : dashboard.activity.steps.toLocaleString(locale) + " / " + (dashboard.activity.stepTarget ?? 10000).toLocaleString(locale) + " Schritte"} onPress={() => router.navigate("/(tabs)/recovery")}/>
+        <Row icon={HeartPulse} title="Aktive Regeneration" detail="Noch kein Eintrag" onPress={() => router.navigate("/(tabs)/recovery")}/>
+      </View>}
       {workouts.filter(w => w.id !== next?.id).map(w => <Row key={w.id} title={w.title} detail={w.completed ? "Abgeschlossen" : undefined} onPress={() => workout(w.id)}/>)}
       <View>
-        {(next || !checkNeeded) && selected === 0 && <Row icon={Activity} title="Tagescheck" detail={info} onPress={check}/>}
         {women && dashboard.cycleJournalEnabled && <Row icon={CalendarDays} title="Privater Zykluskalender" onPress={() => router.push("/cycle")}/>}
         {selected === 0 && (brief || priority || (women && dashboard.womenTraining?.guidance)) &&
           <Fold title={brief?.title || priority?.title || "Trainerhinweise"} icon={Radio} initial={priority?.severity === "critical"}>
@@ -138,4 +144,6 @@ const getStyles = themedStyles(({C}) => StyleSheet.create({
   session: {backgroundColor:C.panel,borderRadius:20,padding:20,gap:14},
   signal: {fontFamily:"ManropeSemiBold",fontSize:15,color:C.volt},
   sessionName: {fontFamily:"Archivo",fontSize:32,letterSpacing:-1,color:C.ink},
+  dailyGoals:{backgroundColor:C.panel,borderRadius:18,padding:16,gap:3},
+  goalHeading:{fontFamily:"Archivo",fontSize:22,color:C.ink,marginBottom:2},
 }));

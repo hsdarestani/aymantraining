@@ -22,7 +22,7 @@ export type Dashboard = {
   cycleJournalEnabled?: boolean;
   cycle?: {day: number; approximate: true} | null;
   womenTraining?: {guidance: string | null; journalEnergy: number | null} | null;
-  activity?: {steps: number | null; proteinG: number | null; sleepHours: number | null};
+  activity?: {steps: number | null; stepTarget: number; proteinG: number | null; sleepHours: number | null};
   wearable?: {date: string; source?: string; steps: number | null; sleepMinutes: number | null; hrv?: number | null} | null;
   differentLine?: string;
   recommendations?: {title: string; action: string; severity: string}[];

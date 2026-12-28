@@ -16,15 +16,15 @@ Last updated: 2026-12-29
 |---|---|---|---|
 | 01 | Preserve BE DIFFERENT identity and improve the app as a system | In progress | Black/neon-yellow logo and typography remain. Unified product CSS layer is extended without rebuilding the app. |
 | 02 | Main navigation Heute, Training, Performance, Recovery, Coach. Profile upper right | Implemented | `app/components/AppNav.tsx`, `app/profile/page.tsx`, mobile tabs and global mobile profile button. |
-| 03 | Dynamic Today overview with current state, next task, BD Score, daily goals | Partially implemented | Existing Today data is retained. BD Score quality is visible. Training days open training, rest days open Recovery, and match-day context opens preparation. Daily-goal completion cards still need a final cross-platform pass. |
+| 03 | Dynamic Today overview with current state, next task, BD Score, daily goals | Implemented in source | Existing Today data is retained. BD Score quality is visible. Training days open training, rest days open Recovery, and match-day context opens preparation. Web and native Today now expose a single daily-goals block with check-in, measured movement target and Recovery actions. |
 | 04 | Program/week-oriented training instead of a flat list | Implemented on web, mobile review pending | Active program and week hero plus grouped week plan in `app/training/page.tsx`. Existing journey/program functionality is preserved. |
 | 05 | Active session: checkmark completion, autosave, offline save/sync, rest timer, RPE explanation, technique media, previous values, unfinished-set confirmation, duration, Eigengewicht | Implemented on web; native regression checks pass | `app/training/[id]/WorkoutSession.tsx` and existing native session flow. Server completion still refuses incomplete required sets. |
 | 06 | Unify Performance and Digital Twin, tests, measurements, history, body, photos | Implemented on web and canonicalized | `/performance` is the canonical hub. `/athlete` redirects to it. Tests, measurements, timeline, records and body evidence are shown together. |
-| 07 | BD Score 0–100, missing data separate from poor performance, preliminary label, transparent dimensions, no unsupported projection/demo data | Implemented | `lib/score-view.ts`, `app/api/digital-twin/route.ts`, web Performance page and mobile Digital Twin. Projection is withheld until comparable history and 60% completeness. This threshold is an implementation policy and is documented for review. |
+| 07 | BD Score 0–100, missing data separate from poor performance, preliminary label, transparent dimensions, no unsupported projection/demo data | Implemented in source | `lib/score-view.ts`, `app/api/digital-twin/route.ts`, web Performance page and mobile Digital Twin. Projection is withheld until comparable history and 60% completeness. Each web dimension now has a clickable explanation tied to the existing scoring data sources. This threshold is an implementation policy and is documented for review. |
 | 08 | Recovery center with health data, routines, nutrition/fluid goals, check-in, no single readiness algorithm | Implemented | `app/recovery/page.tsx`, `app/api/recovery/route.ts`, mobile Recovery tab. Missing values remain `—`. |
 | 09 | Resolve Training Context into Performance goal, Training match/travel, Today daily goals, Training program | Implemented | `/context` now exposes goal, date, match day, travel mode and daily targets. Existing `contextualWorkout` adjusts match/travel sessions where supported. |
 | 10 | Guided progress photos, front/side/back, date comparison and interval, protected archive, coach visibility choice, only Performance → Body | Partially implemented | Mobile silhouette capture and perspective selector, web guided upload link, protected media, coach visibility field, and free two-date before/after selector with interval. Existing legacy photo entry remains available and needs final routing cleanup. |
-| 11 | Coach hub with messages, session-linked feedback, appointments and video calls | Partially implemented | Coach services cards and `/events` appointment/video-call page added. `VideoFeedback.workoutId` links feedback to completed sessions through journey submission and admin API. Existing message polling remains and needs authenticated live acceptance. |
+| 11 | Coach hub with messages, session-linked feedback, appointments and video calls | Partially implemented | Coach services cards and `/events` appointment/video-call page added. `VideoFeedback.workoutId` links feedback to completed sessions through journey submission and admin API. The coach inbox now lets a trainer select a completed unit when saving feedback. Existing message polling remains and needs authenticated live acceptance. |
 | 12 | Simplify Profile and move functions to the correct areas | Partially implemented | `/profile` is a compact identity/membership/settings hub. Recovery, Coach and Training links are explicit. Existing legacy profile surface still needs a final removal/redirect review. |
 | 13 | Unified design system, spacing, typography, cards, buttons, touch targets, terminology | In progress | Product CSS adds the specified dark/neon system, consistent card/button states, focus states, 20px margins and mobile touch sizing. Final screenshot comparison remains. |
 | 14 | Remove duplicate locations and define one primary location | In progress | Canonical Performance route, new five-area nav and context redistribution are in place. Remaining legacy links are being audited. |
@@ -46,8 +46,10 @@ Last updated: 2026-12-29
 - Added guided progress-photo capture with silhouette, perspective, coach visibility and date-selectable before/after comparison.
 - Added `MediaAsset.coachVisible`, `MediaAsset.captureOrientation`, access enforcement and visibility PATCH endpoint.
 - Added `VideoFeedback.workoutId`, completed-workout validation and Coach presentation of linked session feedback.
+- Added completed-workout selection in the coach inbox feedback editor and protected member guards for all new primary-area routes.
 - Added web Coach events/video-call hub backed by existing event APIs.
 - Added native Recovery route and updated native layout contract to the five primary tabs.
+- Added clickable BD Score dimension explanations and consolidated the native Today daily check into the daily-goals block.
 
 ## Verification completed
 
@@ -57,7 +59,13 @@ Last updated: 2026-12-29
 - Mobile `npm run check:layout` passed.
 - Mobile `npm run check:journeys` passed.
 - Mobile `npm run check:audio` passed.
-- `git diff --check` passed before this document update.
+- `node scripts/check-navigation.mjs` passed with 70 guarded web pages and the native main navigation.
+- `node scripts/check-visible-copy.mjs` passed for 237 surface files.
+- `node scripts/test-workout-regressions.mjs` passed.
+- `node scripts/test-media-ranges.mjs` passed.
+- `node scripts/test-feature-contracts.mjs` passed with 20 feature and Terra contract assertions.
+- `node scripts/test-native-outbox.mjs` passed.
+- `git diff --check` passed.
 
 ## Known limitations and genuine blockers
 

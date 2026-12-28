@@ -12,6 +12,16 @@ import {getPersonalRecords} from "../../lib/personal-records";
 
 export const dynamic = "force-dynamic";
 
+const pillarExplanations = {
+  strength: "Leistungstests, Referenznormen und mehrwöchige Trainingsdaten.",
+  endurance: "Leistungstests, Referenznormen und mehrwöchige Trainingsdaten.",
+  athleticism: "Leistungstests, Referenznormen und mehrwöchige Trainingsdaten.",
+  mobility: "Leistungstests, Referenznormen und mehrwöchige Trainingsdaten.",
+  recovery: "Schlaf, persönliche HRV- und Ruhepuls-Trends sowie dein Befinden.",
+  fuel: "Erfasste Ernährung, Protein- und Trinkmengen.",
+  consistency: "Planerfüllung und Tageschecks der letzten sieben Tage.",
+} as const;
+
 export default async function ProgressPage() {
   const user = await requireUser();
   const milestones = process.env.MILESTONES_ENABLED === "true";
@@ -67,11 +77,11 @@ export default async function ProgressPage() {
           </div>}
       </div>
     </section>
-    <section className="bd-performance-tabs" aria-label="Performance Bereiche"><Link className="active" href="/performance"><Copy text="Digital Twin"/></Link><a href="#entwicklung"><Copy text="Entwicklung"/></a><a href="#koerper"><Copy text="Körper"/></a></section>
+    <section className="bd-performance-tabs" aria-label="Leistungsbereiche"><Link className="active" href="/performance"><Copy text="Digital Twin"/></Link><a href="#entwicklung"><Copy text="Entwicklung"/></a><a href="#koerper"><Copy text="Körper"/></a></section>
     <section id="entwicklung" className="bd-performance-summary">
       <header><span className="eyebrow"><Copy text="DIGITAL TWIN · BD SCORE"/></span><h2><Copy text="Dein Leistungsprofil"/></h2><p><Copy text="Fehlende Messwerte bleiben sichtbar. Ein Bereich ohne Messgrundlage wird nicht als schlechte Leistung bewertet."/></p></header>
       <div className="bd-pillar-list">
-        {([['strength','Kraft'],['endurance','Ausdauer'],['athleticism','Athletik'],['mobility','Beweglichkeit'],['recovery','Recovery'],['fuel','Ernährung'],['consistency','Konstanz']] as const).map(([key,label])=>{const n=latestScore?.[key]??null;return <div key={key}><span><Copy text={label}/></span><strong>{n == null ? "—" : n}</strong><small>{n == null ? <Copy text="Noch nicht erfasst"/> : <Copy text="Punkte · Berechnung aus deinen Daten"/>}</small></div>})}
+        {([['strength','Kraft'],['endurance','Ausdauer'],['athleticism','Athletik'],['mobility','Beweglichkeit'],['recovery','Recovery'],['fuel','Ernährung'],['consistency','Konstanz']] as const).map(([key,label])=>{const n=latestScore?.[key]??null;return <div key={key}><span><Copy text={label}/></span><strong>{n == null ? "—" : n}</strong><small>{n == null ? <Copy text="Noch nicht erfasst"/> : <Copy text="Punkte · Berechnung aus deinen Daten"/>}</small><details><summary><Copy text="Berechnung verstehen"/></summary><p><Copy text={pillarExplanations[key]}/></p><p><Copy text="Fehlende Daten bleiben leer und werden nicht als schlechte Leistung bewertet."/></p></details></div>})}
       </div>
       <div className="bd-performance-explanation"><strong><Copy text="Prognose"/></strong>{quality.projectionAllowed ? <p><Copy text="Eine Trendprojektion ist mit den vorhandenen, vergleichbaren Messpunkten verfügbar."/></p> : <p><Copy text="Noch keine Prognose. Dafür braucht es mindestens zwei vergleichbare Messpunkte an unterschiedlichen Tagen und ausreichend erfasste Bereiche."/></p>}</div>
     </section>
