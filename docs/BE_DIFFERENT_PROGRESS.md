@@ -246,3 +246,10 @@ Read-only 52590415806 job 162730157798 decoded the AAB protobuf package com.smar
 - The fresh filtered iOS log contains one compiler warning from React renderer CSS (unused template parameter) and no fatal build error. Publisher still reports no successful iOS artifact at this point.
 - Android verification remains unchanged: artifact 185, SHA-256 matches Publisher checksum, exact package/version/build, signing certificate fingerprint verified; Submission 129 is `in_review`.
 - Active macOS workflow 52590626030 / GitHub job 162733988491 remains `in_progress`; its last Actions log snapshot is 19:34 UTC. Continue monitoring; do not start a duplicate iOS job while Publisher job 1929 is running.
+
+
+### Publisher repository concurrency check · 29 December 2026 · 19:42 UTC
+
+- Rechecked the latest 50 Publisher Actions runs and current `main`. There are no newer BE DIFFERENT runs or duplicate Release 100 jobs: the only active BE DIFFERENT run remains 52590626030; diagnostics run 52591552144 is complete.
+- Publisher `main` advanced to `a82a813cc5382413d75a6c2d8525b8d0e26bef76` because a separate NūrScreen release 99 recovery task is active. The BE DIFFERENT workflow file on current main is unchanged in substance (blob `050dc8604ec50f5082ef5ad5803d1befda41993d`); the active run remains pinned to workflow commit `41e90a38604f32d5a82debafe401650136ebb1e1`.
+- Several unrelated NūrScreen / other Publisher workflows are failing on those later commits. Do not modify, cancel, or otherwise interfere with those unrelated workflows. No new BE DIFFERENT build or store submission was initiated.
