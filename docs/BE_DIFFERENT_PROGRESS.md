@@ -266,3 +266,11 @@ Read-only 52590415806 job 162730157798 decoded the AAB protobuf package com.smar
 
 - A fresh Actions log fetch advanced beyond the earlier 19:34 snapshot: at 19:46:49 UTC Xcode was compiling the native `RNSVGClipPath.mm` target. This confirms the build had continued; the previous apparent pause was a stale log snapshot, not evidence that the runner was hung.
 - Publisher job 1929 / build 184 remains `running`; no fatal compiler or signing error is present in the latest observed output. Continue the existing run 52590626030; do not cancel or duplicate it.
+
+
+### iOS native compilation advanced · fresh Publisher log at 19:51 UTC · 29 December 2026
+
+- Re-ran the read-only Publisher verification job `162764905441` in diagnostic workflow 52591552144. It confirms existing iOS job 1929 / build 184 remains `running`.
+- Publisher's persisted build log now contains warnings from React Native Reanimated (`REAScreensHelper.m`, incomplete implementation warnings), after the earlier RNSVG compilation. These are compiler warnings, not fatal errors. The previous GitHub Actions log snapshot was stale; Publisher's own job log shows newer compilation output.
+- Android build 185 and submission 129 remain succeeded / `in_review`; exact artifact checksum, signing certificate and version identity still match.
+- No IPA, App Store Connect upload, or Apple submission exists yet. Keep the existing run 52590626030 active and continue monitoring.
