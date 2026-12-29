@@ -18,8 +18,8 @@ jobs:
             artifact: 18139723336
           - platform: android
             os: ubuntu-latest
-            run: 51868018063
-            artifact: 17881233428
+            run: 52523532852
+            artifact: 18145193989
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     env:
@@ -27,7 +27,7 @@ jobs:
       DATABASE_URL: postgresql://bdtest@127.0.0.1:55439/bedifferent_test?schema=public
       APP_URL: http://127.0.0.1:3391
       NEXT_PUBLIC_APP_URL: http://127.0.0.1:3391
-      BD_BUILD_SHA: 2b4ea1ffabca3119419e94a68061647970294036
+      BD_BUILD_SHA: d866c35bf7bb81cc972e7b69f67db9ee5cb7fbce
       WOMEN_DASHBOARD_ENABLED: "true"
       CYCLE_JOURNAL_ENABLED: "true"
       MILESTONES_ENABLED: "true"

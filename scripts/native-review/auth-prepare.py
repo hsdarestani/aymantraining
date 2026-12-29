@@ -27,6 +27,7 @@ replace("app/index.tsx",'  async function submit()', '''  useEffectForQA();
     },[checking]);
   }
   async function submit()''')
+replace("app/_layout.tsx","export default function Layout()", 'require("react-native").LogBox.ignoreAllLogs();\nexport default function Layout()')
 replace("app/_layout.tsx","  const segments=useSegments();",'''  const segments=useSegments();
   globalThis.qaPath=segments.join("/");
   useEffect(()=>{
@@ -52,8 +53,11 @@ replace("app/_layout.tsx","  const segments=useSegments();",'''  const segments=
         for(let i=0;i<60&&!await getSession();i++)await sleep(500);
         const token=await getSession(), owner=await session.getSessionUser();
         if(!token||!owner)throw Error("missing");
+        phase="owner";
         if((await api("/api/auth/me")).user.id!==owner)throw Error("owner");
+        phase="score-data";
         const twin=await api("/api/digital-twin");
+        phase="score";
         if(twin.quality.projectionAllowed||twin.target.projected!==null||twin.current.total!==73)throw Error("score");
         await notify("auth");
         for(const [name,path] of [["today","(tabs)"],["training","(tabs)/training"],["performance","(tabs)/progress"],["recovery","(tabs)/recovery"],["coach","(tabs)/coach"],["profile","(tabs)/athlete"]]){
@@ -68,6 +72,7 @@ replace("app/_layout.tsx","  const segments=useSegments();",'''  const segments=
         await Promise.all([signOut(),signOut()]);
         if(await getSession()||await session.getSessionUser())throw Error("retained");
         await checkRoute("");
+        phase="revocation";
         const response=await fetch(require("../lib/api").API+"/api/auth/me",{headers:{Authorization:"Bearer "+token,"x-bd-client":"mobile"}});
         if(response.status!==401)throw Error("revocation");
         await sleep(2000);
