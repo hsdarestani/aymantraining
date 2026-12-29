@@ -29,7 +29,7 @@ jobs:
       matrix:
         include:
           - platform: ios
-            os: macos-15
+            os: macos-15-intel
             run: 51846295170
             artifact: 17877224505
     runs-on: ${{ matrix.os }}
@@ -80,22 +80,18 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if [[ $RUNNER_OS == macOS ]]; then
-            for v in 17 16 15 14; do
-              bin="$(brew --prefix)/opt/postgresql@$v/bin"
-              if test -x "$bin/initdb"; then break; fi
-            done
-            if ! test -x "$bin/initdb"; then
-              HOMEBREW_NO_AUTO_UPDATE=1 brew install postgresql@17
-              bin="$(brew --prefix postgresql@17)/bin"
-            fi
-          else
-            bin="$(pg_config --bindir)"
-          fi
+          # Isolated CI only. Intel Homebrew now builds the dependency chain from source.
+          test "$(uname -m)" = x86_64
+          pkg="$RUNNER_TEMP/pg17.tgz"
+          curl -fsSL --retry 3 --max-time 100 https://registry.npmjs.org/@embedded-postgres/darwin-x64/-/darwin-x64-17.12.0-beta.19.tgz -o "$pkg"
+          test "$(openssl dgst -sha512 -binary "$pkg" | openssl base64 -A)" = 'zHseOdcPUfHkbUfvqSzsblUZYucSdPGUxDLOHUX4yGVpyD5r4UcWceQNaRd66URZYjhPGguL2FBRLLIQbT4C2g=='
+          tar -xzf "$pkg" -C "$RUNNER_TEMP" package/native
+          bin="$RUNNER_TEMP/package/native/bin"
+          "$bin/postgres" --version
           export PATH="$bin:$PATH"
           initdb -D "$RUNNER_TEMP/pg" -U bdtest -A trust --encoding=UTF8 --locale=C
+          echo 'CREATE DATABASE bedifferent_test;' | postgres --single -D "$RUNNER_TEMP/pg" postgres
           pg_ctl -D "$RUNNER_TEMP/pg" -l "$RUNNER_TEMP/pg.log" -o "-h 127.0.0.1 -p 55439 -k /tmp" -w start
-          createdb -h 127.0.0.1 -p 55439 -U bdtest bedifferent_test
           echo "DATA_DIR=$RUNNER_TEMP/media" >> "$GITHUB_ENV"
           echo "CRON_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
       - name: Build exact API and initialize synthetic accounts

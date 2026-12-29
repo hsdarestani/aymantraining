@@ -124,3 +124,8 @@ Last updated: 2026-12-29
 
 - The newly supplied 26-page PDF is byte-identical to the reviewed copy. No brief changes.
 - [Intel iOS QA 162592851575](https://github.com/hsdarestani/aymantraining/actions/runs/52550953328/job/162592851575) was compiling PostgreSQL dependencies from source (icu4c, OpenSSL and CMake in the Homebrew dependency chain), before native launch. Return isolated QA only to the macos-15 ARM image used for the previous 17.12 bottle. Keep the Xcode-signed universal shell and verify Android job 162592852484 against the same code. Native candidate builds remain unchanged and running.
+
+### Build 33 artifact and iOS runner recovery
+
+- [Build 33 Android job](https://github.com/hsdarestani/aymantraining/actions/runs/52550731782/job/162592066378) passed 10/10 cold starts, artifact 18158093878. Debug APK only. [ARM QA](https://github.com/hsdarestani/aymantraining/actions/runs/52552676622/job/162598845971) cancelled without a runner after 15 min. The Android evidence check passed.
+- Intel was still building the DB after 24 min. Use the SHA-512 pinned, locally inspected PostgreSQL 17.12 Intel archive on the disposable runner only. Preserve the same fixture, login, score, Keychain and revocation tests. Keep store candidates untouched.
