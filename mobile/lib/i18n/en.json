@@ -3365,5 +3365,14 @@
   "Abschluss zurücknehmen": "Cancel queued completion",
   "Synchronisierung fehlgeschlagen.": "Sync failed.",
   "Offline-Speicher konnte nicht gelesen werden.": "Offline storage could not be read.",
-  "Wird geladen…": "Loading…"
+  "Wird geladen…": "Loading…",
+  "Profilbild": "Profile photo",
+  "Profilbild ändern": "Change profile photo",
+  "Profilbild hinzufügen": "Add profile photo",
+  "Profilbild entfernen": "Remove profile photo",
+  "Profilbild konnte nicht gespeichert werden.": "Profile photo could not be saved.",
+  "Profilbild ist zu groß.": "Profile photo is too large.",
+  "Bitte wähle ein Bild bis 5 MB.": "Choose an image up to 5 MB.",
+  "Bitte wähle ein JPEG-, PNG- oder WebP-Bild.": "Choose a JPEG, PNG or WebP image.",
+  "Profilbild konnte nicht gelesen werden.": "Profile photo could not be read."
 }
