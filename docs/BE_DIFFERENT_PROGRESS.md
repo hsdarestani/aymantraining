@@ -180,3 +180,7 @@ Host 52585292739 completed successfully at 18:29:05 UTC. [Deploy job](https://gi
 ### Publisher release 100 accepted for 1.3.12 (33)
 
 [Trigger attempt 2 job 162715281809](https://github.com/hsdarestani/aymantraining/actions/runs/52565902377/job/162715281809) passed exact main and live web gates. HTTP 200, be-different, iOS job 1924 and Android job 1925 queued, skipped none. Do not retrigger. Use publisher read-only check 52525652399 for independent store verification.
+
+### Verify Publisher source and worker IDs
+
+Read-only Publisher check 52525652399 job 162715862588 confirmed release 100 production track and source_commit 384070cd6d90cb961bd1c18eb59841b41fd744b5. Android Cloud Linux 52586142496 job 162715448187, iOS Cloud Mac 52586139033 job 162715437652. Both builds initially queued, no submissions. Apple latest valid 32, Play query deferred during active work.
