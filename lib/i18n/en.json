@@ -3355,5 +3355,10 @@
   "Der Tag hat gewechselt. Bitte aktualisieren.": "The day has changed. Please refresh.",
   "Heute erledigt (Selbstauskunft).": "Completed today (self-reported).",
   "Bestätige deine heutige aktive Regeneration selbst.": "Confirm your active recovery for today.",
-  "Eintrag rückgängig machen": "Undo entry"
+  "Eintrag rückgängig machen": "Undo entry",
+  "Punkte verbleibend": "points remaining",
+  "Bitte mindestens einen Körperwert eintragen.": "Enter at least one body measurement.",
+  "Körperfett": "Body fat",
+  "BD Score": "BD Score",
+  "Körperwerte": "Body measurements"
 }

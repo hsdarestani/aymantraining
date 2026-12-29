@@ -15,7 +15,7 @@ export async function GET(){
   prisma.athleteContext.findUnique({where:{userId:user.id}}),
   prisma.bodyMetric.findFirst({where:{userId:user.id},orderBy:{date:"desc"}}),
   prisma.performanceTest.findMany({where:{userId:user.id,completedAt:{not:null}},include:{results:true},orderBy:{completedAt:"desc"},take:8}),
-  prisma.recommendation.findMany({where:{userId:user.id,coachStatus:"APPROVED"},orderBy:{createdAt:"desc"},take:5,
+  prisma.recommendation.findMany({where:{userId:user.id,coachStatus:"APPROVED",sourceRule:{not:"cycle_context"}},orderBy:{createdAt:"desc"},take:5,
     select:{id:true, title:true, explanation:true, action:true, severity:true, date:true}})
  ]);
  history.reverse();

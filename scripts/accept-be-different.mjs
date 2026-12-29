@@ -45,6 +45,9 @@ await db.scoreSnapshot.createMany({data:[-14,-7,0].map((days,i)=>({
   userId,date:offset(days),total:[58,66,73][i],strength:65+4*i,endurance:58+i*3,recovery:80,consistency:74,completeness:57,
 }))});
 
+await db.bodyMetric.create({data:{userId,date:offset(-2),weightKg:72,waistCm:83,bodyFat:19}});
+await db.performanceTest.create({data:{userId,name:"QA Leistungsdiagnostik",completedAt:offset(-3),results:{create:[{metric:"Liegestütze",value:20,unit:"Wdh"},{metric:"Plank",value:35,unit:"s"}]}}});
+
 async function request(token,path,body,status=200,method=body?"POST":"GET"){
   const form=body instanceof FormData;
   const response=await fetch(origin+path,{method,headers:{"x-bd-client":"mobile",
@@ -82,6 +85,12 @@ assert.equal(await db.dailyRecoveryCompletion.count({where:{userId}}),0);
 console.log("PASS authenticated recovery completion, undo, owner isolation, privacy export and invalid dates");
 assert.equal((await free("/api/mobile/dashboard")).score,null);
 await free("/api/digital-twin",undefined,403);
+await free("/api/performance-timeline",undefined,403);
+const performance=await pro("/api/performance-timeline");
+assert.equal(performance.tests[0].results.length,2);
+assert.equal(performance.body[0].waistCm,83);
+assert(performance.workouts.every(w=>w.completedAt));
+await pro("/api/body-metrics",{},422);
 const twin=await pro("/api/digital-twin");
 assert.equal(twin.quality.projectionAllowed,false);
 assert.equal(twin.quality.comparableHistory,true);
@@ -196,6 +205,16 @@ try{
         await capture("score-"+width);
         await page.locator(".bd-pillar-list summary").first().click();
         await expect(page.locator(".bd-pillar-list details").first()).toHaveAttribute("open","");
+        const ledger=page.locator(".bd-performance-ledger");
+        await ledger.getByLabel("Kategorie").selectOption("test");
+        await expect(ledger).toContainText("QA Leistungsdiagnostik");
+        await expect(ledger).toContainText("35");
+        await expect(ledger).not.toContainText("83");
+        await ledger.getByLabel("Kategorie").selectOption("measurement");
+        await expect(ledger).toContainText("83");
+        await expect(ledger).not.toContainText("QA Leistungsdiagnostik");
+        await ledger.getByLabel("Kategorie").selectOption("all");
+        await capture("performance-ledger-"+width);
       }
       if(route==="training"&&width===390){
         await expect(page.locator(".bd-program-hero")).toContainText("1 / 3");

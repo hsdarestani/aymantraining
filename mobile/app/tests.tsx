@@ -1,5 +1,6 @@
 import { Meter,Fold } from "../components/Flow";
-import { FieldState } from "../components/FieldKit";
+import {router} from "expo-router";
+import { FieldState,FieldLink } from "../components/FieldKit";
 
 import { Copy,LocalizedValue } from "../components/Locale";
 
@@ -26,7 +27,7 @@ export default function Tests(){
   function fail(){setLoading(false);setFailed(true)}
   const appearance = useAppearance();
   const s = getStyles(appearance);
- const [items,setItems]=useState<any[]>([]);
+ const [items,setItems]=useState<any[]>([]);const [fullHistory,setFullHistory]=useState(false);
  const [values,setValues]=useState<Record<string,string>>({});
  const [proofs,setProofs]=useState<Record<string,string>>({});
  const [status,setStatus]=useState("");
@@ -35,7 +36,7 @@ export default function Tests(){
  const [running,setRunning]=useState(false);
  const timerRef=useRef<ReturnType<typeof setInterval>|null>(null);
 
- async function load(){const x:any=await api("/api/performance-tests");setItems(x.items||[])}
+ async function load(){const x:any=await api("/api/performance-tests");setItems(x.items||[]);try{await api("/api/performance-timeline");setFullHistory(true)}catch{setFullHistory(false)}}
  useEffect(()=>{load().then(()=>setLoading(false)).catch(fail)},[attempt]);
  useEffect(()=>()=>{if(timerRef.current)clearInterval(timerRef.current)},[]);
 
@@ -66,7 +67,7 @@ export default function Tests(){
  async function finish(){
   if(!due)return;
   const results=blocks.map(b=>({metric:b.metric,value:Number(values[b.metric]),unit:b.unit,videoUrl:proofs[b.metric]}));
-  if(results.some(x=>!Number.isFinite(x.value))){setStatus("Bitte alle Werte eintragen.");return}
+  if(blocks.some(b=>!(values[b.metric]??"").trim())||results.some(x=>!Number.isFinite(x.value))){setStatus("Bitte alle Werte eintragen.");return}
   try{
    await api(`/api/performance-tests/${due.id}/complete`,{method:"POST",body:JSON.stringify({results})});
    setStatus("TEST GESPEICHERT");setValues({});setProofs({});setIndex(0);resetTimer();await load();
@@ -74,7 +75,7 @@ export default function Tests(){
  }
 
  if(loading||failed)return <FieldState loading={loading} error={failed?"Daten konnten nicht geladen werden.":null} retry={()=>{setFailed(false);setLoading(true);retry(x=>x+1)}}/>;
- if(!due)return <View style={s.safe}><ScrollView automaticallyAdjustKeyboardInsets keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}><Card><SectionTitle><Copy text={"Kein Test fällig."}/></SectionTitle><Text style={s.note}><Copy text={"Der nächste Test wird von deinem Trainer geplant."}/></Text></Card><History items={items}/></ScrollView></View>;
+ if(!due)return <View style={s.safe}><ScrollView automaticallyAdjustKeyboardInsets keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}><Card><SectionTitle><Copy text={"Kein Test fällig."}/></SectionTitle><Text style={s.note}><Copy text={"Der nächste Test wird von deinem Trainer geplant."}/></Text></Card>{fullHistory?<FieldLink label="Leistungsverlauf öffnen" onPress={()=>router.navigate({pathname:"/(tabs)/progress",params:{section:"development"}})}/>:<History items={items.filter(item=>item.completedAt).slice(0,1)}/>}</ScrollView></View>;
 
  return <View style={s.safe}><ScrollView automaticallyAdjustKeyboardInsets keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}>
 
@@ -89,7 +90,7 @@ export default function Tests(){
    <Pressable style={s.proof} onPress={proof}><Text style={s.proofText}><Copy text={proofs[block.metric]?"BELEGVIDEO GESPEICHERT":"OPTIONALES BELEGVIDEO"}/></Text></Pressable>
    <View style={s.nav}>{index>0?<Pressable style={s.secondary} onPress={()=>{setIndex(index-1);resetTimer()}}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={s.secondaryText}><Copy text={"ZURÜCK"}/></Text></Pressable>:<View/>}{index<blocks.length-1?<Pressable style={s.primarySmall} onPress={()=>{if(!Number.isFinite(Number(values[block.metric]))||values[block.metric]===""){setStatus("Bitte zuerst den Wert eintragen.");return}setIndex(index+1);resetTimer();setStatus("")}}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={s.primaryText}><Copy text={"WEITER"}/></Text></Pressable>:<Pressable style={s.primarySmall} onPress={finish}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={s.primaryText}><Copy text={"TEST ABSCHLIESSEN"}/></Text></Pressable>}</View>
   </Card>
-  <Fold title="Verlauf"><History items={items}/></Fold>
+  <Fold title="Verlauf">{fullHistory?<FieldLink label="Leistungsverlauf öffnen" onPress={()=>router.navigate({pathname:"/(tabs)/progress",params:{section:"development"}})}/>:<History items={items.filter(item=>item.completedAt).slice(0,1)}/>}</Fold>
   {status?<Text style={s.status}><Copy text={status}/></Text>:null}
  </ScrollView></View>;
 }

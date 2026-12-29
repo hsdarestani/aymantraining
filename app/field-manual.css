@@ -424,3 +424,13 @@ body:has(.bd-field) .app-desktop-top nav a.active { color: var(--field-ink); }
 .bd-photo-compare-controls select { min-width: 0; min-height: 44px; padding-inline: 8px; }
 .bd-progress-wall .bd-pillar-list summary { min-height: 44px; padding-block: 10px; font-size: .8rem; }
 .bd-progress-wall .bd-pillar-list details p { font-size: .85rem; }
+
+/* Shared Performance history: native controls mirror the same filters. */
+.bd-performance-radar{max-width:380px;margin:12px auto;color:var(--field-muted)}
+.bd-performance-radar svg{width:100%;display:block}
+.bd-ledger-controls{display:flex;flex-wrap:wrap;gap:12px;margin:12px 0}
+.bd-ledger-controls label{display:grid;gap:6px;flex:1;min-width:120px;font-size:13px}
+.bd-ledger-controls select{width:100%;min-height:44px;background:var(--panel);color:var(--text);border:1px solid var(--field-line);border-radius:8px;padding:8px}
+.bd-performance-ledger li{overflow-wrap:anywhere}
+.bd-measure-strip{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:600px){.bd-measure-strip{grid-template-columns:repeat(2,minmax(0,1fr))}}

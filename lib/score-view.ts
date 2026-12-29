@@ -30,7 +30,7 @@ export function scoreQuality(score: Pick<ScoreSnapshot, "completeness" | ScorePi
     const last = dated[dated.length - 1];
     sharedPillars = SCORE_PILLARS.filter(pillar => first[pillar] != null && last[pillar] != null).length;
   }
-  const comparableHistory = dated.length >= 2 && sharedPillars >= 2;
+  const comparableHistory = dated.length >= 2 && dated[0].date.toISOString().slice(0,10)!==dated[dated.length-1].date.toISOString().slice(0,10) && sharedPillars >= 2;
   // The brief requires sufficient, comparable evidence but does not define a
   // numeric threshold or an approved projection policy. Keep projections off
   // until the product owner explicitly configures that policy in release.

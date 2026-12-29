@@ -3,7 +3,7 @@
 import {useState} from "react";
 import {Copy, LocalizedValue, useT} from "../components/Locale";
 
-type Point = {date: Date; total: number};
+type Point = {date:Date;total:number;strength:number|null;endurance:number|null;athleticism:number|null;mobility:number|null;recovery:number|null;fuel:number|null;consistency:number|null};
 const ranges = [{days:30,label:"30 Tage"},{days:90,label:"90 Tage"},{days:0,label:"Alle Messungen"}];
 const grid = [100, 75, 50, 25, 0];
 
@@ -18,7 +18,8 @@ export default function ScoreTrace({points, today}: {points: Point[]; today: Dat
   const last = visible.at(-1);
   const span = first && last ? +last.date - +first.date : 0;
   const coords = visible.map(p => ({x: span ? 45 + ((+p.date - +first.date) / span) * 615 : 352, y: 184 - p.total * 1.62}));
-  const delta = first && last && span ? last.total - first.total : null;
+  const comparable=first&&last&&first.date.toISOString().slice(0,10)!==last.date.toISOString().slice(0,10)&&(["strength","endurance","athleticism","mobility","recovery","fuel","consistency"] as const).filter(key=>first[key]!=null&&last[key]!=null).length>=2;
+  const delta = first && last && span && comparable ? last.total - first.total : null;
 
   return <section className="bd-score-trace" aria-label={t("Verlauf des BD Score")}>
     <div className="bd-trace-controls">
