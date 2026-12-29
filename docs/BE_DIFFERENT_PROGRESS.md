@@ -93,34 +93,34 @@ Last updated: 2026-12-29
 
 ## Release record
 
-- Local implementation head before this milestone: `8aad64db802db8e488fbf9e9eda1f0f32dc2fa7b`
-- Latest pushed remote source head: update immediately after this milestone commit.
+- Source milestone head: `d488e2e58b2b8b929640912dc35495918e6c7640`
+- Documentation update is being committed directly on the same protected PR branch through the connected GitHub API.
 - Branch: `feature/be-different-optimization`
 - Pull request: [#55](https://github.com/hsdarestani/aymantraining/pull/55)
 - PR state: open, mergeable, not merged.
 - GitHub status API: no commit-status rows reported. The applicable Actions runs below were queried from the PR event for the latest pushed source head.
 
-### GitHub Actions for `8aad64db802db8e488fbf9e9eda1f0f32dc2fa7b`
+### GitHub Actions for `d488e2e58b2b8b929640912dc35495918e6c7640`
 
 | Workflow | Run | State at checkpoint |
 |---|---:|---|
-| Step 03 Journey Integrity | [52474778081](https://github.com/hsdarestani/aymantraining/actions/runs/52474778081) | success |
-| Step 04 Onboarding Acceptance | [52474778192](https://github.com/hsdarestani/aymantraining/actions/runs/52474778192) | success |
-| Step 05 Coach Curriculum QA | [52474777953](https://github.com/hsdarestani/aymantraining/actions/runs/52474777953) | success |
-| Step 07 Chapter Journey QA | [52474778149](https://github.com/hsdarestani/aymantraining/actions/runs/52474778149) | success |
-| Step 08 Security and Activation Gate | [52474777946](https://github.com/hsdarestani/aymantraining/actions/runs/52474777946) | success |
-| Step 09 Daily Coach QA | [52474778018](https://github.com/hsdarestani/aymantraining/actions/runs/52474778018) | success |
-| Step 10 Score and Daily Profile QA | [52474777987](https://github.com/hsdarestani/aymantraining/actions/runs/52474777987) | success |
-| Step 11 Women Dashboard QA | [52474778231](https://github.com/hsdarestani/aymantraining/actions/runs/52474778231) | success |
-| Step 12 Private Cycle Journal QA | [52474777835](https://github.com/hsdarestani/aymantraining/actions/runs/52474777835) | success |
-| Step 12 Private Cycle QA | [52474777950](https://github.com/hsdarestani/aymantraining/actions/runs/52474777950) | success |
-| Step 13 Verified Streak and Milestones QA | [52474778150](https://github.com/hsdarestani/aymantraining/actions/runs/52474778150) | success |
-| Step 14 Accessible Celebrations QA | [52474777822](https://github.com/hsdarestani/aymantraining/actions/runs/52474777822) | success |
-| Step 15 Release Acceptance | [52474778202](https://github.com/hsdarestani/aymantraining/actions/runs/52474778202) | success |
-| Step 15 Native Store Candidates | [52474777980](https://github.com/hsdarestani/aymantraining/actions/runs/52474777980) | failure because the iOS job was cancelled waiting for `macos-15`; Android passed |
-| Athlete experience checks | [52474778164](https://github.com/hsdarestani/aymantraining/actions/runs/52474778164) | success |
-| iOS review purchase path regression | [52474778249](https://github.com/hsdarestani/aymantraining/actions/runs/52474778249) | success |
-| Native phone review | [52474777991](https://github.com/hsdarestani/aymantraining/actions/runs/52474777991) | skipped by workflow conditions |
-| Native screen pairs | [52474778295](https://github.com/hsdarestani/aymantraining/actions/runs/52474778295) | skipped by workflow conditions |
+| Step 03 Journey Integrity | [52503336477](https://github.com/hsdarestani/aymantraining/actions/runs/52503336477) | queued |
+| Step 04 Onboarding Acceptance | [52503336609](https://github.com/hsdarestani/aymantraining/actions/runs/52503336609) | queued |
+| Step 05 Coach Curriculum QA | [52503336493](https://github.com/hsdarestani/aymantraining/actions/runs/52503336493) | queued |
+| Step 07 Chapter Journey QA | [52503336478](https://github.com/hsdarestani/aymantraining/actions/runs/52503336478) | queued |
+| Step 08 Security and Activation Gate | [52503336496](https://github.com/hsdarestani/aymantraining/actions/runs/52503336496) | queued |
+| Step 09 Daily Coach QA | [52503336487](https://github.com/hsdarestani/aymantraining/actions/runs/52503336487) | queued |
+| Step 10 Score and Daily Profile QA | [52503336483](https://github.com/hsdarestani/aymantraining/actions/runs/52503336483) | queued |
+| Step 11 Women Dashboard QA | [52503336543](https://github.com/hsdarestani/aymantraining/actions/runs/52503336543) | queued |
+| Step 12 Private Cycle Journal QA | [52503336488](https://github.com/hsdarestani/aymantraining/actions/runs/52503336488) | queued |
+| Step 12 Private Cycle QA | [52503336510](https://github.com/hsdarestani/aymantraining/actions/runs/52503336510) | queued |
+| Step 13 Verified Streak and Milestones QA | [52503336500](https://github.com/hsdarestani/aymantraining/actions/runs/52503336500) | queued |
+| Step 14 Accessible Celebrations QA | [52503336642](https://github.com/hsdarestani/aymantraining/actions/runs/52503336642) | queued |
+| Step 15 Release Acceptance | [52503336480](https://github.com/hsdarestani/aymantraining/actions/runs/52503336480) | queued |
+| Step 15 Native Store Candidates | [52503336514](https://github.com/hsdarestani/aymantraining/actions/runs/52503336514) | queued |
+| Athlete experience checks | [52503336673](https://github.com/hsdarestani/aymantraining/actions/runs/52503336673) | queued |
+| iOS review purchase path regression | [52503336554](https://github.com/hsdarestani/aymantraining/actions/runs/52503336554) | queued |
+| Native phone review | [52503336531](https://github.com/hsdarestani/aymantraining/actions/runs/52503336531) | skipped by workflow conditions |
+| Native screen pairs | [52503336484](https://github.com/hsdarestani/aymantraining/actions/runs/52503336484) | skipped by workflow conditions |
 
-The latest verified checkpoint runs for `8aad64db802db8e488fbf9e9eda1f0f32dc2fa7b` are recorded below. No production deployment or store submission has been run from this branch.
+The latest source milestone runs for `d488e2e58b2b8b929640912dc35495918e6c7640` are queued below. No production deployment or store submission has been run from this branch.
