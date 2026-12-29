@@ -184,3 +184,9 @@ Host 52585292739 completed successfully at 18:29:05 UTC. [Deploy job](https://gi
 ### Verify Publisher source and worker IDs
 
 Read-only Publisher check 52525652399 job 162715862588 confirmed release 100 production track and source_commit 384070cd6d90cb961bd1c18eb59841b41fd744b5. Android Cloud Linux 52586142496 job 162715448187, iOS Cloud Mac 52586139033 job 162715437652. Both builds initially queued, no submissions. Apple latest valid 32, Play query deferred during active work.
+
+### Release 100 — Google Play 33 confirmed, iOS recovery queued
+
+Publisher 52525652399 job 162728413386 verified source 384070cd6d90cb961bd1c18eb59841b41fd744b5, 1.3.12 (33). Android 52586142496 job 162715448187 checked out that SHA, jarsigner verified, 34/34 chunks. No GitHub artifact. Publisher build 185, job 1925, submit_google 1928 succeeded, submission 129 in_review at 18:47:03 UTC (external ID empty). Google Play production completed ["33"], approval/public install not separately verified. No resubmission.
+ 
+Publisher f4de35a5b77ef67f53df88b944aca1b90dd525d8 run 52590263112 job 162729633020 read all 69,784,685 bytes and ZIP CRC, SHA256 aa7c82999a3e3954018c21bfc982625d06ee355f776b04483816af1837bc3147 matched stored checksum, certificate SHA256 4a4ee24e2d32213ab1f5b1c01e3b581adbc40c30dcc407463fd311c2d07d03e8. iOS 52586139033 job 162715437652 cancelled without steps/log, Publisher 1924 failed exit 1, build 184 empty. Apple latest 32. Mac 52587466031 cancelled, 52588363996 queued. Guarded retry 1929 on same build/release dispatched 52590318398, no new release. 8c63a7f7cdef9ff8d068ab7806124132147cbd4e converted recovery to read-only diagnostics. No website or app changes.
