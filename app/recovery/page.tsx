@@ -1,4 +1,5 @@
 import Link from "next/link";
+import ActiveRecovery from "./ActiveRecovery";
 import {requireUser} from "../../lib/auth";
 import {prisma} from "../../lib/db";
 import {getDailyProfile} from "../../lib/daily-profile-service";
@@ -12,11 +13,12 @@ export default async function RecoveryPage() {
   const user = await requireUser();
   const daily = await getDailyProfile(user.id);
   const date = new Date(daily.date + "T00:00:00.000Z");
-  const [check, wearable, nutrition, recommendations] = await Promise.all([
+  const [check, wearable, nutrition, recommendations, activeRecovery] = await Promise.all([
     prisma.dailyCheck.findUnique({where:{userId_date:{userId:user.id,date}}}),
     prisma.wearableDaily.findFirst({where:{userId:user.id,date},orderBy:{createdAt:"desc"}}),
     prisma.nutritionDaily.findUnique({where:{userId_date:{userId:user.id,date}}}),
     prisma.recommendation.findMany({where:{userId:user.id,date,coachStatus:"APPROVED"},orderBy:{createdAt:"desc"},take:3}),
+    prisma.dailyRecoveryCompletion.findUnique({where:{userId_date:{userId:user.id,date}}}),
   ]);
   const sleep = daily.today.sleepHours;
   return <main className="bd-field bd-recovery" data-bd-screen="recovery">
@@ -33,6 +35,7 @@ export default async function RecoveryPage() {
     </section>
     {recommendations.length > 0 && <section className="bd-recovery-recommendations"><div className="bd-recovery-section-head"><span className="eyebrow"><Copy text="DEIN NÄCHSTER SCHRITT"/></span><span className="bd-kicker"><Copy text="AUS DEINEN DATEN"/></span></div>{recommendations.map(item=><article key={item.id}><strong><Copy text={item.title}/></strong><p><Copy text={item.action}/></p></article>)}</section>}
     <section className="bd-recovery-routines"><header><span className="eyebrow"><Copy text="DEINE ROUTINEN"/></span><h2><Copy text="Kleine Schritte, die heute helfen."/></h2></header><div className="bd-recovery-routine-grid"><Link href="/focus"><strong><Copy text="Mobility"/></strong><span><Copy text="Beweglichkeit pflegen"/></span></Link><Link href="/lifestyle"><strong><Copy text="Regeneration"/></strong><span><Copy text="Schlaf und Entlastung"/></span></Link><Link href="/fuel"><strong><Copy text="Ernährung & Flüssigkeit"/></strong><span>{nutrition?.waterMl != null ? <><LocalizedValue value={nutrition.waterMl}/> ml · </> : null}<Copy text="Tagesziele"/></span></Link></div></section>
+    <ActiveRecovery date={daily.date} completed={Boolean(activeRecovery)}/>
     <p className="bd-recovery-note"><Copy text="Trainingsbereitschaft wird nicht aus einem pauschalen Algorithmus abgeleitet. Fehlende Gesundheitsdaten bleiben als fehlend sichtbar."/></p>
   </main>;
 }

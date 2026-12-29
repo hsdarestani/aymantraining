@@ -26,7 +26,7 @@ export async function GET(){
  if(!opened)await prisma.analyticsEvent.create({data:{userId:user.id,name:"app_open",properties:{surface:"mobile_home"}}});
  const timelineStart=new Date(today.getTime()-2*dayMs);
  const timelineEnd=new Date(today.getTime()+3*dayMs);
- const [score,check,wearable,nextWorkout,recommendations,nutrition,radarFull,scoreDetails,advancedWearable,context,timelineWorkouts,lineSetting,heroPhoto]=await Promise.all([
+ const [score,check,wearable,nextWorkout,recommendations,nutrition,radarFull,scoreDetails,advancedWearable,context,timelineWorkouts,lineSetting,heroPhoto,activeRecovery]=await Promise.all([
   prisma.scoreSnapshot.findFirst({where:{userId:user.id},orderBy:{date:"desc"}}),
   prisma.dailyCheck.findUnique({where:{userId_date:{userId:user.id,date:today}}}),
   prisma.wearableDaily.findFirst({where:{userId:user.id},orderBy:{date:"desc"}}),
@@ -43,7 +43,8 @@ export async function GET(){
    orderBy:{scheduledAt:"asc"}
   }),
   prisma.systemSetting.findUnique({where:{key:"different_lines"}}),
-  prisma.mediaAsset.findFirst({where:{relatedUserId:user.id,kind:"PROGRESS_PHOTO"},orderBy:{createdAt:"desc"},select:{id:true}})
+  prisma.mediaAsset.findFirst({where:{relatedUserId:user.id,kind:"PROGRESS_PHOTO"},orderBy:{createdAt:"desc"},select:{id:true}}),
+  prisma.dailyRecoveryCompletion.findUnique({where:{userId_date:{userId:user.id,date:today}}})
  ]);
  const radar=radarFull?recommendations:recommendations.length?[{severity:"locked",title:"Dein Tageszustand ist bereit",explanation:"",action:"PRO zeigt dir die Ursache und die klare Empfehlung für heute."}]:[];
  const lines=Array.isArray(lineSetting?.value)?lineSetting!.value as string[]:[];
@@ -73,6 +74,7 @@ export async function GET(){
   cycleJournalEnabled:cycleOverview.enabled,
   check,wearable:advancedWearable?wearable:wearable?{date:wearable.date,steps:wearable.steps,activeCalories:wearable.activeCalories,totalCalories:wearable.totalCalories,sleepMinutes:wearable.sleepMinutes}:null,nextWorkout,recommendations:radar,radarLocked:!radarFull,scoreDetailsLocked:!scoreDetails,
   activity:{
+   activeRecoveryCompleted:Boolean(activeRecovery),
    steps:wearable?.date?.toISOString().slice(0,10)===dailyProfile.date?wearable.steps??check?.steps??null:check?.steps??null,
    stepTarget:context?.stepTarget??10000,
    activeCalories:wearable?.date?.toISOString().slice(0,10)===dailyProfile.date?wearable.activeCalories??null:null,
@@ -82,6 +84,6 @@ export async function GET(){
    proteinTargetG:context?.proteinTargetG??130,
    sleepHours:dailyProfile.today.sleepHours
   },
-  planning:{nextMatchAt:context?.nextMatchAt??null,nextMatchDate:context?.nextMatchAt?localDateKey(context.nextMatchAt,dailyProfile.timeZone):null,travelModeUntil:context?.travelModeUntil??null}
+  planning:{targetScore:context?.targetScore??null,targetDate:context?.targetDate??null,nextMatchAt:context?.nextMatchAt??null,nextMatchDate:context?.nextMatchAt?localDateKey(context.nextMatchAt,dailyProfile.timeZone):null,travelModeUntil:context?.travelModeUntil??null}
  },{headers:{"cache-control":"private, no-store"}});
 }

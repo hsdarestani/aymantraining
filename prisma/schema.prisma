@@ -66,6 +66,7 @@ model User {
   workouts            Workout[]
   scoreSnapshots      ScoreSnapshot[]
   dailyChecks         DailyCheck[]
+  dailyRecoveryCompletions DailyRecoveryCompletion[]
   sessions            AuthSession[]
   consents            ConsentRecord[]
   assignments         PlanAssignment[]
@@ -273,6 +274,16 @@ model DailyCheck {
   user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, date])
+}
+
+// Athlete self-report only: not a coach-approved plan or a score/streak event.
+model DailyRecoveryCompletion {
+  userId      String
+  date        DateTime @db.Date
+  completedAt DateTime @default(now())
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, date])
 }
 
 model BodyMetric {

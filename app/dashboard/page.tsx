@@ -31,11 +31,11 @@ export default async function Dashboard() {
     prisma.goal.findMany({where: {userId: user.id, active: true}, select: {type: true}, orderBy: {createdAt: "asc"}, take: 12}),
     currentCoach(user.id),
     publishedCoachBrief(user.subscriptionTier),
-    prisma.athleteContext.findUnique({where:{userId:user.id},select:{nextMatchAt:true,travelModeUntil:true,stepTarget:true}}),
+    prisma.athleteContext.findUnique({where:{userId:user.id},select:{nextMatchAt:true,travelModeUntil:true,stepTarget:true,targetScore:true,targetDate:true}}),
     prisma.wearableDaily.findFirst({where:{userId:user.id},orderBy:{date:"desc"},select:{date:true,steps:true}}),
   ]);
   const today = new Date(daily.date + "T00:00:00Z");
-  const [scheduled, next, ongoing, recommendation] = await Promise.all([
+  const [scheduled, next, ongoing, recommendation, check, activeRecovery] = await Promise.all([
     prisma.workout.findMany({
       where: {userId: user.id, scheduledAt: {gte: new Date(+today - dayMs - 14 * offsetHour), lt: new Date(+today + 2 * dayMs + 14 * offsetHour)}},
       select: {id: true, title: true, scheduledAt: true, completedAt: true, startedAt:true, _count:{select:{exercises:true}}},
@@ -56,6 +56,8 @@ export default async function Dashboard() {
       orderBy: {createdAt: "desc"},
       select: {title: true, action: true, sourceRule: true},
     }),
+    prisma.dailyCheck.findUnique({where:{userId_date:{userId:user.id,date:today}},select:{steps:true}}),
+    prisma.dailyRecoveryCompletion.findUnique({where:{userId_date:{userId:user.id,date:today}}}),
   ]);
   // Today's action never promotes a stale session or future booking.
   const workout = selectTodayWorkout([...scheduled,...(ongoing?[ongoing]:[])],daily.date,daily.timeZone);
@@ -63,8 +65,9 @@ export default async function Dashboard() {
   const goal = goals[0]?.type;
   const goalLabel = JOURNEY_ONBOARDING_GOALS.find(item => item.slug === goal)?.label ?? goal;
   const matchToday = context?.nextMatchAt ? localDateKey(context.nextMatchAt,daily.timeZone) === daily.date : false;
-  const stepsToday = wearable?.date && wearable.date.toISOString().slice(0,10) === daily.date ? wearable.steps : null;
+  const stepsToday = wearable?.date && wearable.date.toISOString().slice(0,10) === daily.date ? wearable.steps ?? check?.steps ?? null : check?.steps ?? null;
   const stepTarget = context?.stepTarget ?? 10000;
+  const dailyGoalsCompleted=Number(daily.today.hasCheckIn)+Number(stepsToday!=null&&stepsToday>=stepTarget)+Number(Boolean(activeRecovery));
   const dayPlan = workout ? (process.env.JOURNEY_DAILY_ENABLED === "true" && user.role === "ATHLETE" ? "/journey/today" : "/training") : matchToday ? "/training" : "/recovery";
   const timeline = dayLabels.map((label, index) => {
     const date = new Date(+today + (index - 1) * dayMs);
@@ -134,16 +137,16 @@ export default async function Dashboard() {
       </div>
       <dl className="bd-cockpit-rail">
         <div className="bd-today-score"><dt><Copy text="BD SCORE"/></dt><dd><Link prefetch={false} href="/performance">{daily.profile.value ?? "—"}</Link><small>/ 100</small></dd><span><Copy text={daily.profile.quality === "PRELIMINARY" ? "Vorläufig · Daten unvollständig" : daily.profile.value == null ? "Noch keine Messdaten" : "Leistungsprofil"}/></span></div>
-        <div><dt><Copy text="ZIEL"/></dt><dd><Copy text={goalLabel ?? "Offen"}/></dd></div>
+        <div><dt><Copy text="ZIEL"/></dt><dd><Link href="/performance/goals">{context?.targetScore!=null? <>{context.targetScore} / 100</>:<Copy text={goalLabel ?? "Offen"}/>}</Link></dd></div>
         <div><dt><Copy text="BESTÄTIGTE STUFE"/></dt><dd>{daily.journey.confirmedLevel ? displayJourneyLevel(daily.journey.confirmedLevel) : <Copy text="Einstufung offen"/>}</dd></div>
       </dl>
     </section>
     <section className="bd-daily-goals" aria-label="Tagesziele">
-      <header><span className="bd-kicker"><Copy text="TAGESZIELE"/></span><strong><Copy text="Was heute noch zählt"/></strong><Link href="/dashboard/goals" className="bd-text-link"><Copy text="Tagesziele bearbeiten"/></Link></header>
+      <header><span className="bd-kicker"><Copy text="TAGESZIELE"/></span><strong><Copy text="Was heute noch zählt"/> · {dailyGoalsCompleted} / 3</strong><Link href="/dashboard/goals" className="bd-text-link"><Copy text="Tagesziele bearbeiten"/></Link></header>
       <ol>
         <li className={daily.today.hasCheckIn ? "done" : ""}><span aria-hidden="true">{daily.today.hasCheckIn ? "✓" : "○"}</span><div><strong><Copy text="Tagescheck"/></strong><small><Copy text={daily.today.hasCheckIn ? "Erfasst" : "Noch offen"}/></small></div><Link href="/daily-check"><Copy text={daily.today.hasCheckIn ? "Ansehen" : "Starten"}/></Link></li>
         <li className={stepsToday != null && stepsToday >= stepTarget ? "done" : ""}><span aria-hidden="true">{stepsToday != null && stepsToday >= stepTarget ? "✓" : "○"}</span><div><strong><Copy text="Bewegungsziel"/></strong><small>{stepsToday == null ? <Copy text="Keine Messung verfügbar"/> : <><LocalizedValue value={stepsToday}/> / <LocalizedValue value={stepTarget}/> <Copy text="Schritte"/></>}</small></div><Link href="/recovery"><Copy text="Recovery"/></Link></li>
-        <li><span aria-hidden="true">○</span><div><strong><Copy text="Aktive Regeneration"/></strong><small><Copy text="Noch kein Eintrag"/></small></div><Link href="/recovery"><Copy text="Öffnen"/></Link></li>
+        <li className={activeRecovery?"done":""}><span aria-hidden="true">{activeRecovery?"✓":"○"}</span><div><strong><Copy text="Aktive Regeneration"/></strong><small><Copy text={activeRecovery?"Erfasst":"Noch offen"}/></small></div><Link href="/recovery#aktive-regeneration"><Copy text="Öffnen"/></Link></li>
       </ol>
     </section>
 

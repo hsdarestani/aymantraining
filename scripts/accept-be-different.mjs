@@ -63,7 +63,23 @@ async function mobile(user){
 const pro=await mobile(athlete),trainer=await mobile(coach),free=await mobile(other);
 assert.equal((await pro("/api/mobile/dashboard")).user.id,userId);
 assert.equal((await pro("/api/subscription/sync",{})).tier,"PRO");
-assert.equal((await pro("/api/recovery")).steps,null);
+const recovery=await pro("/api/recovery");
+assert.equal(recovery.steps,null);
+assert.equal(recovery.activeRecoveryCompleted,false);
+await request(null,"/api/recovery/completion",{date:recovery.date,completed:true},401);
+await pro("/api/recovery/completion",{date:"2000-01-01",completed:true},409);
+await pro("/api/recovery/completion",{date:recovery.date,completed:true,userId:other.id},422);
+await pro("/api/recovery/completion",{date:recovery.date,completed:true});
+await pro("/api/recovery/completion",{date:recovery.date,completed:true});
+assert.equal(await db.dailyRecoveryCompletion.count({where:{userId}}),1);
+assert.equal((await pro("/api/mobile/dashboard")).activity.activeRecoveryCompleted,true);
+assert.equal((await free("/api/recovery")).activeRecoveryCompleted,false);
+const exported=await pro("/api/privacy/export");
+assert.equal(exported.activeRecoveryCompletions.length,1);
+await pro("/api/recovery/completion",{date:recovery.date,completed:false});
+assert.equal((await pro("/api/recovery")).activeRecoveryCompleted,false);
+assert.equal(await db.dailyRecoveryCompletion.count({where:{userId}}),0);
+console.log("PASS authenticated recovery completion, undo, owner isolation, privacy export and invalid dates");
 assert.equal((await free("/api/mobile/dashboard")).score,null);
 await free("/api/digital-twin",undefined,403);
 const twin=await pro("/api/digital-twin");
@@ -148,6 +164,18 @@ try{
     assert.equal(new URL(page.url()).pathname,current);
   }
   console.log("PASS authenticated browser login and all five legacy redirects");
+  await visit("/recovery");
+  await page.getByRole("button",{name:"Als erledigt markieren"}).click();
+  await expect(page.getByRole("button",{name:"Eintrag rückgängig machen"})).toBeVisible();
+  await visit("/dashboard");
+  await expect(page.locator(".bd-daily-goals li").filter({hasText:"Aktive Regeneration"})).toHaveClass("done");
+  await visit("/recovery");
+  await page.getByRole("button",{name:"Eintrag rückgängig machen"}).click();
+  await expect(page.getByRole("button",{name:"Als erledigt markieren"})).toBeVisible();
+  await visit("/dashboard");
+  await expect(page.locator(".bd-daily-goals li").filter({hasText:"Aktive Regeneration"})).not.toHaveClass("done");
+  console.log("PASS Recovery browser mark/undo and Today state");
+
   for(const width of [390,320,360,375,430,1280]){
     await page.setViewportSize({width,height:width===1280?900:844});
     for(const route of ["dashboard","training","performance","recovery","coach","profile"]){

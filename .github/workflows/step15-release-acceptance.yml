@@ -64,6 +64,7 @@ jobs:
           node scripts/test-ashkan-native-workout.mjs
           node scripts/test-ashkan-twin-photos.mjs
           node scripts/test-ashkan-today.mjs
+          node scripts/test-ashkan-recovery.mjs
           node scripts/test-workout-regressions.mjs
           node scripts/check-visible-copy.mjs
           node scripts/check-navigation.mjs

@@ -2835,7 +2835,7 @@
   "1. Apple Watch mit dem iPhone verbinden. 2. In Apple Health prüfen, ob aktuelle Schritte und Schlaf sichtbar sind. 3. Oben auf Synchronisieren tippen und die Freigabe bestätigen.": "1. Pair your Apple Watch with your iPhone. 2. Check that your recent steps and sleep appear in Apple Health. 3. Tap Sync above and confirm access.",
   "1. Uhr mit der Hersteller App synchronisieren. 2. Prüfen, ob die App an Health Connect schreibt. 3. Oben synchronisieren und die gewünschten Werte freigeben.": "1. Sync your watch with the manufacturer's app. 2. Check that the app writes to Health Connect. 3. Tap Sync above and grant access to the data you want to share.",
   "Abwärmen": "Cool-down",
-  "Als erledigt markieren": "Mark as complete",
+  "Als erledigt markieren": "Mark as completed",
   "ALS ERLEDIGT MARKIEREN": "MARK AS COMPLETE",
   "ÄNDERUNG SPEICHERN": "SAVE CHANGE",
   "Android Health Connect und Wearables": "Android Health Connect and wearables",
@@ -3351,5 +3351,9 @@
   "7 Tage": "7 days",
   "14 Tage": "14 days",
   "Aus": "Off",
-  "3 Tage": "3 days"
+  "3 Tage": "3 days",
+  "Der Tag hat gewechselt. Bitte aktualisieren.": "The day has changed. Please refresh.",
+  "Heute erledigt (Selbstauskunft).": "Completed today (self-reported).",
+  "Bestätige deine heutige aktive Regeneration selbst.": "Confirm your active recovery for today.",
+  "Eintrag rückgängig machen": "Undo entry"
 }
