@@ -144,3 +144,7 @@ Last updated: 2026-12-29
 ### Verify Publisher failure and active main retry
 
 Publisher 52565902377 job 162644960512 stopped at 16:57:40 UTC on Native App Check failure for 384070c. Run 52565902390 already has fresh jobs, typecheck and wearos passed, ios-companions 162662373778 compiling. Candidate 52565902455 Android passed, iOS 162644961409 running. Seven other main workflows passed. Retrieve first attempt before deciding on a fix. No new deploy or store action.
+
+### Isolate Native App Check attempt 1 failure
+
+[Job 162644960630](https://github.com/hsdarestani/aymantraining/actions/runs/52565902390/job/162644960630) failed at 16:56:51 UTC linking watch.debug.dylib for Debug-watchsimulator x86_64. Xcode 16.4 reported `watch_dependency_info.dat: empty operand` in generated DerivedData. Attempt 2 on 384070cd6d90cb961bd1c18eb59841b41fd744b5 is already rebuilding with fresh DerivedData on a separate runner. Keep all companion checks. Publisher attempt 1 never reached the queue step.
