@@ -50,6 +50,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="progress" options={{title: locale === "en" ? "Performance" : "Performance", tabBarAccessibilityLabel: locale === "en" ? "Performance" : "Performance", tabBarIcon: icon(Activity, F.signal)}}/>
       <Tabs.Screen name="recovery" options={{title: "Recovery", tabBarIcon: icon(HeartPulse, F.signal)}}/>
       <Tabs.Screen name="coach" options={{title: "Coach", tabBarIcon: icon(MessageCircle, F.signal)}}/>
+      <Tabs.Screen name="athlete" options={{href: null}}/>
     </Tabs>
   );
 }

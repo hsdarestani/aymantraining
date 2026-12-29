@@ -81,17 +81,15 @@ Last updated: 2026-12-29
 - No production deployment has been performed. The schema adds nullable `VideoFeedback.workoutId` and defaulted `MediaAsset.coachVisible`/`captureOrientation`. The migrator now generates a live `prisma migrate diff`, rejects destructive table/column/type operations before `prisma db push`, and then applies the additive schema through the existing protected deployment workflow.
 - Visual before/after screenshots of the live application require an authenticated browser/device session. The PDF screenshot contact sheet is retained outside the repository as the design reference.
 - Score projection is intentionally disabled by default. The brief requires sufficient, comparable data but defines no numeric threshold or approved prediction rule. `BD_SCORE_PROJECTION_POLICY=approved` is an explicit release decision and must remain unset until the product owner approves the rule. No unsupported prediction is shown in the current build.
-- The latest native candidate run's Android job passed, while its iOS job was cancelled while waiting for the unavailable `macos-15` runner. The source workflow builds an iOS simulator candidate and does not constitute a Store submission.
+- [Native Store Candidates 52503559130](https://github.com/hsdarestani/aymantraining/actions/runs/52503559130) completed on `macos-15` with a successful iOS simulator archive. Android failed in `:app:packageDebug` before emulator smoke. Neither is a signed Store release.
 
-## Exact next steps
+## Release continuation
 
-1. Push this checkpoint and poll the new PR Actions runs, inspecting only actual failures.
-2. Obtain an owner-provided authenticated browser/device session for athlete and coach acceptance, protected media, offline synchronization and responsive screenshots.
-3. Keep `BD_SCORE_PROJECTION_POLICY` unset unless the owner approves an explicit scoring rule.
-4. Run the existing protected migration and deployment workflow after owner approval, then verify the live domain and record the evidence.
-5. Investigate or restore the macOS runner and rerun only the cancelled iOS candidate job when the runner is available. Do not claim an iOS Store submission from the simulator candidate workflow.
+- Resumed PR #55 at `c1b1ffc7f7a2d1715536f96543fcb0081663fff3`. [Release Acceptance 52503559086](https://github.com/hsdarestani/aymantraining/actions/runs/52503559086) expected a sign-out control on the retired ATHLET screen. The legacy route still redirects to Profile and is now explicitly hidden from the Expo tab bar. Profile and Settings are the only logout surfaces.
+- Passed locally: `node scripts/test-native-logout-safe-areas.mjs`, `node scripts/check-navigation.mjs`, `git diff --check`. The updated test executes the legacy redirect and real logout/session modules with stubbed device services and network. It covers POST revocation, offline cleanup, simultaneous taps, token and owner deletion, nested stack dismissal and return to login.
+- Pending: verify PR checks, authenticated browser and native evidence against the brief, protected migration/deploy and live acceptance, then verify release identity and both Publisher submissions. Keep `BD_SCORE_PROJECTION_POLICY` unset.
 
-## Release record
+## Earlier release record
 
 - Source milestone head: `d488e2e58b2b8b929640912dc35495918e6c7640`
 - Documentation update is being committed directly on the same protected PR branch through the connected GitHub API.
