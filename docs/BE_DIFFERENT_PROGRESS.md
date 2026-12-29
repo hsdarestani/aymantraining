@@ -224,3 +224,9 @@ Read-only 52590415806 job 162730157798 decoded the AAB protobuf package com.smar
 - Logs show Apple Distribution identity `A+ Solution GmbH (884MVA2MD5)` used successfully and the existing Store provisioning profiles selected for the iOS widget, Watch app and Watch widget targets. Native build has progressed beyond the previous XcodeGen failure into archive compilation/signing. Main app profile/signing and archive completion are still pending.
 - The runner experienced intermittent log-delivery network errors (remote disconnect, Publisher hostname DNS resolution and one GitHub OIDC token endpoint timeout) between 19:13 and 19:23 UTC. The Xcode build continued and logs advanced through 19:27 UTC; no further network error was recorded after 19:23 at this check. Watch the final Publisher artifact chunk transfer/completion closely because it requires the same authenticated network path.
 - At this check the iOS job is still `in_progress`; no signed IPA, artifact checksum, Apple upload, or App Store review submission is confirmed. Do not start another run while this one is active.
+
+
+### iOS profile naming cross-check · 29 December 2026
+
+- Cross-checked the observed `Native Store 63TW4TCZ2D` profile suffix against Publisher's dedicated `ensure_be_different_ios_signing_bundle` implementation. It is the prefix of the managed Apple Distribution certificate resource ID, not a conflicting Team ID.
+- The special BE DIFFERENT signing function creates four certificate-scoped App Store profiles for `BEDIFFERENT`, `widget`, `watch`, and `watchwidget`; it enables HealthKit and Push Notifications on the main app bundle. This matches the targets and profile names appearing in the active build log. No signing credential/profile change is indicated.
