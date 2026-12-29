@@ -281,3 +281,9 @@ Read-only 52590415806 job 162730157798 decoded the AAB protobuf package com.smar
 - Latest GitHub Actions log for job 162733988491 has progressed through native Reanimated framework compilation/signing and into the large `ExpoModulesCore` Swift compilation batch. This is further progress beyond RNSVG.
 - Xcode signed `RNReanimated.framework` with the existing temporary Publisher signing keychain and Apple Distribution certificate fingerprint (SHA-1) `8904F46466F7F292A81A6BD172F87D9DE59883EB`; the log shows `codesign` completing and the framework execution-policy registration succeeding.
 - Publisher job 1929 / build 184 remains `running`. The current log has only non-fatal React Native warnings; archive, IPA export and artifact upload are not yet confirmed.
+
+
+### iOS archive compile sequence continued · 29 December 2026 · 19:52 UTC
+
+- Latest GitHub Actions output advanced through `react-native-nitro-modules` Swift compilation and into the large `ExpoModulesCore` Swift compilation batch. The Reanimated framework signing step completed using the existing distribution certificate/keychain.
+- Current Publisher iOS job remains active; no fatal errors, archive completion, IPA, or Apple upload have been observed yet.
