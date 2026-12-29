@@ -7,6 +7,7 @@ import { Check,Circle,LockKeyhole } from "lucide-react-native";
 import { FieldAction,FieldLink,FieldMast,FieldPage,FieldState,dateLabel,useFieldLocale } from "../../components/FieldKit";
 import { Copy } from "../../components/Locale";
 import { api } from "../../lib/api";
+import {cachedTraining} from "../../lib/workout-cache";
 import type { ChapterPreview,DayWorkout,JourneyOverview,LevelPreview,TrainingProgram } from "../../lib/field-data";
 import { levelLabel } from "../../lib/field-data";
 import { preloadCurrentPlanMedia } from "../../lib/media-cache";
@@ -60,11 +61,11 @@ export default function Training() {
   const [workoutError, setWorkoutError] = useState("");
   const enabled = process.env.EXPO_PUBLIC_JOURNEY_OVERVIEW_ENABLED !== "false";
   const load = useCallback(async (isActive: () => boolean = () => true) => {
-    const workoutsTask = api<{workouts: Workout[];program: TrainingProgram}>("/api/workouts?history=1").then(value => {
+    const workoutsTask = cachedTraining<{workouts: Workout[];program: TrainingProgram}>().then(({data:value,offline}) => {
       if (!isActive()) return;
       setWorkouts(value.workouts);
       setProgram(value.program);
-      setWorkoutError("");
+      setWorkoutError(offline?"Offline · gespeicherter Trainingsplan":"");
       void preloadCurrentPlanMedia().catch(() => undefined);
     }).catch(() => { if (isActive()) setWorkoutError("Dein Trainingsplan konnte nicht geladen werden."); });
     const overviewTask = enabled ? api<JourneyOverview>("/api/journey/overview").then(value => {

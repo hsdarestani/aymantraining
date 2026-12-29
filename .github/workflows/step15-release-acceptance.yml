@@ -60,6 +60,9 @@ jobs:
           node scripts/test-step13-streak.mjs
           node scripts/test-step14-celebration-contract.mjs
           node scripts/test-native-logout-safe-areas.mjs
+          node scripts/test-native-outbox.mjs
+          node scripts/test-ashkan-native-workout.mjs
+          node scripts/test-workout-regressions.mjs
           node scripts/check-visible-copy.mjs
           node scripts/check-navigation.mjs
       - name: Dependency vulnerabilities

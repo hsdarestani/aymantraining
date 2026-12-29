@@ -3319,5 +3319,12 @@
   "Bearbeiten": "Edit",
   "Planungskontext": "Training context",
   "Trainingsprogramme": "Training programmes",
-  "Trainingshistorie": "Training history"
+  "Trainingshistorie": "Training history",
+  "Trainingsdauer": "Workout duration",
+  "Offline · gespeicherter Trainingsplan": "Offline · saved training plan",
+  "RPE ist optional: 1 sehr leicht, 10 maximal anstrengend.": "RPE is optional: 1 very easy, 10 maximum effort.",
+  "Letzte Einheit": "Previous session",
+  "Zusatzgewicht": "Additional weight",
+  "Bitte gültige Wiederholungen und optionale RPE-Werte eingeben.": "Enter valid repetitions or duration and optional RPE values.",
+  "Es sind noch Sätze offen. Bitte dokumentiere diese vor dem Abschluss.": "Some sets are unfinished. Log them before completing the workout."
 }

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';import fs from 'node:fs/promises';import ts from 'typescript';
-const data=new Map(),calls=[];let owner='athlete-a',token='token-a',hold;
-const mock={AsyncStorage:{getItem:async k=>data.get(k)||null,setItem:async(k,v)=>{data.set(k,v)}},getSessionUser:async()=>owner,getSession:async()=>token,api:async(p,init)=>{calls.push({p,token:init.headers.authorization});if(hold){const wait=hold;hold=null;await wait}}};
+const data=new Map(),calls=[];let owner='athlete-a',token='token-a',hold,failPath;
+const mock={AsyncStorage:{getItem:async k=>data.get(k)||null,setItem:async(k,v)=>{data.set(k,v)}},getSessionUser:async()=>owner,getSession:async()=>token,api:async(p,init)=>{calls.push({p,token:init.headers.authorization});if(p===failPath)throw Error("offline");if(hold){const wait=hold;hold=null;await wait}}};
 globalThis.__bdOfflineTest=mock;
 let source=await fs.readFile('mobile/lib/offline.ts','utf8');source=source.replace(/^import .*;\n/gm,'');source='const {AsyncStorage,api,getSession,getSessionUser}=globalThis.__bdOfflineTest;\n'+source;
 const js=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.ES2022,target:ts.ScriptTarget.ES2022}}).outputText;
@@ -10,4 +10,4 @@ await Promise.all([q.flushOutbox(),q.flushOutbox()]);assert.equal(calls.length,2
 await q.enqueue('/set/a',{});owner='athlete-b';token='token-b';assert.equal((await q.getOutbox()).length,0);await q.enqueue('/set/b',{});await q.flushOutbox();assert.equal(calls.at(-1).p,'/set/b');assert.equal(calls.at(-1).token,'Bearer token-b');
 owner='athlete-a';token='token-a';assert.equal((await q.getOutbox()).length,1);
 let release;hold=new Promise(resolve=>{release=resolve});const flushing=q.flushOutbox();await new Promise(resolve=>setTimeout(resolve,0));const queued=q.enqueue('/set/new',{});owner='athlete-b';token='token-b';release();await Promise.all([flushing,queued]);assert.equal(calls.at(-1).token,'Bearer token-a');owner='athlete-a';token='token-a';assert.equal((await q.getOutbox()).length,1);await q.flushOutbox();assert.equal(calls.at(-1).p,'/set/new');
-console.log('NATIVE_OUTBOX_TESTS_OK');delete globalThis.__bdOfflineTest;
+await q.enqueue('/ordered/first',{});await q.enqueue('/ordered/second',{});failPath='/ordered/first';const before=calls.length;assert.equal((await q.flushOutbox()).remaining,2);assert.equal(calls.length,before+1,'A newer edit must never overtake a failed earlier edit');failPath=undefined;assert.equal((await q.flushOutbox()).remaining,0);await assert.rejects(q.enqueue('/wrong-owner',{},'old-token'));console.log('NATIVE_OUTBOX_TESTS_OK');delete globalThis.__bdOfflineTest;
