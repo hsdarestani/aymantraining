@@ -312,7 +312,7 @@ try{
   const existingPhotos=await db.mediaAsset.count({where:{ownerId:userId,kind:"PROGRESS_PHOTO"}});
   await page.getByText("Kamera öffnen",{exact:true}).click();
   await expect(page.locator("video")).toBeVisible();
-  await page.locator("select").selectOption("SIDE");
+  await page.locator(".bd-photo-options select").selectOption("SIDE");
   await expect(page.getByText("Seitlich zur Kamera stehen.",{exact:true})).toBeVisible();
   await expect(page.getByText("FOTO AUFNEHMEN",{exact:true})).toBeEnabled();
   await page.getByText("FOTO AUFNEHMEN",{exact:true}).click();
