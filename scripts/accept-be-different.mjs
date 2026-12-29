@@ -297,9 +297,16 @@ try{
   await page.getByText("Profilbild entfernen",{exact:true}).click();
   await expect(page.getByAltText("Profilbild")).toHaveCount(0);
   assert.equal(await db.profilePhoto.count({where:{userId}}),0);
-  const avatarAfterRemoval=await page.request.get("/api/profile/photo");
-  assert.equal(avatarAfterRemoval.status(),200);
-  assert.equal((await avatarAfterRemoval.json()).photo,null);
+  // Use the browser page context so the authenticated cookie is sent. The
+  // standalone request context does not reliably inherit the page's cookie
+  // jar on the hosted Playwright runner, which made this assertion report a
+  // false 401 after the UI had already removed the avatar successfully.
+  const avatarAfterRemoval=await page.evaluate(async()=>{
+    const response=await fetch("/api/profile/photo",{credentials:"include"});
+    return {status:response.status,body:await response.json()};
+  });
+  assert.equal(avatarAfterRemoval.status,200);
+  assert.equal(avatarAfterRemoval.body.photo,null);
   console.log("PASS authenticated browser profile display and removal");
   await visit("/performance/body/photos");
   const existingPhotos=await db.mediaAsset.count({where:{ownerId:userId,kind:"PROGRESS_PHOTO"}});

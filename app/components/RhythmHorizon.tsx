@@ -25,6 +25,7 @@ export default function RhythmHorizon({days, timeZone}: {days: RhythmDay[]; time
     <div ref={rail} className="bd-rhythm-days" role="group" aria-label={t("Trainingstag auswählen")}>
       {days.map(item => <button key={item.offset} type="button" onClick={() => setActive(item.offset)}
         aria-pressed={item.offset === day.offset} aria-controls="bd-rhythm-schedule">
+        {item.offset === 0 && <span className="bd-kicker"><Copy text="HEUTE"/></span>}
         <span className="bd-kicker"><LocalizedValue value={item.date} options={{weekday:"short",timeZone:"UTC"}}/></span>
         <span className="bd-rhythm-date"><LocalizedValue value={item.date} format="toLocaleDateString" options={{day:"2-digit", timeZone:"UTC"}}/></span>
         <span className="bd-rhythm-tick" aria-hidden="true"/>
