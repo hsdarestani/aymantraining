@@ -156,3 +156,7 @@ The two x86_64 clang link commands for watch.debug.dylib and __preview.dylib bot
 ### Main native candidates passed on 384070c
 
 Run 52565902455 succeeded for both platforms. Unexpired iOS simulator artifact 18172025197 and Android debug APK with smoke artifact 18163968925 are verification builds only. Eight of nine main gates passed. Native App Check attempt 2 still running.
+
+### Native App Check recovered, all nine required gates green
+
+Run 52565902390 attempt 2 succeeded at 18:23:50 UTC including iOS job 162662373778. The clean retry resolved the generated file error without changing app code, build settings or release gates. Verified all nine mandatory push checks plus Android cold-start smoke succeeded on unchanged main 384070c. Host #106 still clean at reviewed head. Publisher remains failed pending production verification.
