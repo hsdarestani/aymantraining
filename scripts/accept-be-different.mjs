@@ -1,0 +1,210 @@
+// Disposable PostgreSQL and local Next server only. Never run this against a deployed host.
+import {PrismaClient} from "@prisma/client";
+import {chromium,expect} from "@playwright/test";
+import {randomUUID} from "node:crypto";
+import {mkdir,readFile} from "node:fs/promises";
+import assert from "node:assert/strict";
+import bcrypt from "bcryptjs";
+
+const origin=new URL(process.env.APP_URL).origin;
+const database=new URL(process.env.DATABASE_URL);
+assert.equal(database.hostname,"127.0.0.1");
+assert.equal(database.pathname,"/bedifferent_test");
+assert.match(origin,/^http:\/\/127\.0\.0\.1:\d+$/);
+const output=process.env.BD_SCREENSHOTS||"test-results/bedifferent";
+await mkdir(output,{recursive:true});
+const db=new PrismaClient();
+const password=randomUUID();
+const passwordHash=await bcrypt.hash(password,10);
+const stamp=randomUUID().slice(0,8);
+const offset=days=>new Date(Date.now()+days*86400000);
+const account=(name,role="ATHLETE",subscriptionTier="PRO")=>db.user.create({data:{
+  email:name.toLowerCase()+"-"+stamp+"@example.invalid",name,role,subscriptionTier,passwordHash,onboardingCompleted:true,
+}});
+const athlete=await account("Alex"),coach=await account("Kim","COACH"),other=await account("Sam","ATHLETE","FREE");
+const userId=athlete.id;
+await db.celebrationPreference.create({data:{userId,enabled:false}});
+await db.coachAssignment.create({data:{athleteId:userId,coachId:coach.id}});
+const planId="starter-bodyweight";
+await db.planAssignment.create({data:{planId,userId,startsAt:offset(-9)}});
+const exerciseId="BD-STR-002";
+const workout=(title,days,complete=false)=>db.workout.create({data:{
+  userId,title,scheduledAt:offset(days),trainingPlanId:planId,
+  ...(complete?{startedAt:offset(days-0.03),completedAt:offset(days)}:{}),
+  exercises:{create:{exerciseId,orderIndex:0,targetSets:2,targetReps:"10",targetRpe:7,restSeconds:60}},
+}});
+const dayOfWeek=(new Date().getDay()+6)%7;
+const prior=await workout("Stabilität und Kraft",dayOfWeek?-1:0,true);
+const active=await workout("Kraft und Körperspannung",0);
+await workout("Mobilität und Balance",Math.min(2,6-dayOfWeek));
+await workout("Rumpftraining",7);
+await db.athleteContext.create({data:{userId,targetScore:85,targetDate:offset(42)}});
+await db.scoreSnapshot.createMany({data:[-14,-7,0].map((days,i)=>({
+  userId,date:offset(days),total:[58,66,73][i],strength:65+4*i,endurance:58+i*3,recovery:80,consistency:74,completeness:57,
+}))});
+
+async function request(token,path,body,status=200,method=body?"POST":"GET"){
+  const form=body instanceof FormData;
+  const response=await fetch(origin+path,{method,headers:{"x-bd-client":"mobile",
+    ...(token?{authorization:"Bearer "+token}:{}),...(!form&&body?{"content-type":"application/json"}:{})},
+    body:form?body:JSON.stringify(body),redirect:"error"});
+  assert.equal(response.status,status,method+" "+path+" expected "+status+" got "+response.status);
+  if(response.headers.get("content-type")?.includes("application/json"))return response.json();
+  return response;
+}
+async function mobile(user){
+  const login=await request(null,"/api/auth/login",{email:user.email,password});
+  assert.equal(login.user.id,user.id);
+  return request.bind(null,login.sessionToken);
+}
+
+const pro=await mobile(athlete),trainer=await mobile(coach),free=await mobile(other);
+assert.equal((await pro("/api/mobile/dashboard")).user.id,userId);
+assert.equal((await pro("/api/recovery")).steps,null);
+assert.equal((await free("/api/mobile/dashboard")).score,null);
+await free("/api/digital-twin",undefined,403);
+const twin=await pro("/api/digital-twin");
+assert.equal(twin.quality.projectionAllowed,false);
+assert.equal(twin.quality.comparableHistory,true);
+assert.equal(twin.target.projected,null);
+assert.equal(twin.target.pillars,null);
+assert.equal(twin.current.total,73);
+assert.equal(twin.current.pillars.fuel,null);
+assert.equal(twin.quality.status,"PRELIMINARY");
+await pro("/api/consent",{type:"media_processing",version:"1.0",granted:true});
+async function upload(kind,days){
+  const video=kind==="TECHNIQUE_VIDEO";
+  const data=new FormData();
+  data.set("kind",kind);
+  if(!video)data.set("captureOrientation","FRONT");
+  data.set("file",new Blob([video?"synthetic test":await readFile("public/green logo.png")],{type:video?"video/mp4":"image/png"}),video?"test.mp4":"test.png");
+  const {asset}=await pro("/api/media",data);
+  await db.mediaAsset.update({where:{id:asset.id},data:{createdAt:offset(days)}});
+  return asset.id;
+}
+const photo=await upload("PROGRESS_PHOTO",-14);
+await upload("PROGRESS_PHOTO",0);
+const url="/api/media/"+photo;
+await request(null,url,undefined,401);
+await free(url,undefined,403);
+await trainer(url,undefined,403);
+await trainer(url,{coachVisible:true},403,"PATCH");
+await pro(url,{coachVisible:true},200,"PATCH");
+assert.match((await trainer(url)).headers.get("cache-control"),/private, no-store/);
+await free(url,undefined,403);
+await pro(url,{coachVisible:false},200,"PATCH");
+await trainer(url,undefined,403);
+console.log("PASS mobile authentication, score policy, missing data and revocable private media");
+const msg={text:"Ist die Einheit für heute geplant?",clientId:randomUUID()};
+await pro("/api/messages",msg);
+await pro("/api/messages",msg);
+const list=await trainer("/api/messages?recent=1&athleteId="+userId);
+assert.equal(list.items.length,1);
+await trainer("/api/messages",{athleteId:userId,text:"Ja, heute steht Krafttraining an."});
+assert.equal((await pro("/api/messages?recent=1")).items.length,2);
+const feedback={athleteId:userId,mediaId:await upload("TECHNIQUE_VIDEO",0),note:"Halte den Rücken gerade.",timestampSec:5};
+await trainer("/api/admin/video-feedback",{...feedback,workoutId:active.id},409);
+await trainer("/api/admin/video-feedback",{...feedback,workoutId:prior.id});
+const review=(await pro("/api/journey/daily")).coach.feedback[0];
+assert.equal(review.workoutId,prior.id);
+console.log("Mobile feedback note delivered:",review.coachNote===feedback.note);
+await pro("/api/workouts/"+active.id,{action:"complete",rpe:7},422,"PATCH");
+const event=await db.event.create({data:{title:"Technikbesprechung",type:"VIDEO_CALL",startsAt:offset(2),minTier:"PRO",meetingUrl:"https://example.invalid/meeting"}});
+assert.equal((await pro("/api/events")).items.find(e=>e.id===event.id).meetingUrl,null);
+await free("/api/events/"+event.id+"/join",{},403);
+assert.equal((await pro("/api/events/"+event.id+"/join",{})).meetingUrl,event.meetingUrl);
+const deviceToken="test-"+randomUUID();
+await pro("/api/device-token",{platform:"android",token:deviceToken});
+await pro("/api/auth/logout",{deviceToken});
+await pro("/api/auth/me",undefined,401);
+assert.equal((await db.deviceToken.findUniqueOrThrow({where:{token:deviceToken}})).active,false);
+console.log("PASS message replay, coach reply, workout ownership, logout, device deactivation and token rejection");
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined});
+try{
+  const ctx=await browser.newContext({baseURL:origin,viewport:{width:390,height:844},hasTouch:true,locale:"de-DE",serviceWorkers:"block"});
+  const page=await ctx.newPage();
+  const issues=[];
+  page.on("pageerror",error=>issues.push(error.message.slice(0,130)));
+  page.setDefaultTimeout(9000);
+  async function visit(path){
+    const res=await page.goto(path,{waitUntil:"domcontentloaded"});
+    assert.equal(res?.status(),200,path);
+    await page.locator("main h1").first().waitFor();
+    await page.evaluate(()=>document.fonts.ready);
+  }
+  async function capture(name){
+    await page.screenshot({path:output+"/"+name+".png",animations:"disabled"});
+  }
+  await page.goto("/login");
+  await page.locator("input[name=email]").fill(athlete.email);
+  await page.locator("input[name=password]").fill(password);
+  await page.locator('form button[type="submit"]').first().click();
+  await page.waitForURL(/\/dashboard$/);
+  for(const [old,current] of Object.entries({"/athlete":"/performance","/progress":"/performance","/context":"/training/context","/events":"/coach/events","/athlete/photos":"/performance/body/photos"})){
+    await visit(old);
+    assert.equal(new URL(page.url()).pathname,current);
+  }
+  console.log("PASS authenticated browser login and all five legacy redirects");
+  for(const width of [390,320,360,375,430,1280]){
+    await page.setViewportSize({width,height:width===1280?900:844});
+    for(const route of ["dashboard","training","performance","recovery","coach","profile"]){
+      await visit("/"+route);
+      const nav=page.locator(width===1280?".app-desktop-top nav a":".app-bottom-nav a");
+      assert.deepEqual(await nav.evaluateAll(links=>links.map(x=>x.getAttribute("href"))),["/dashboard","/training","/performance","/recovery","/coach"]);
+      if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1))issues.push(width+" overflow "+route);
+      if(!await page.locator('a[href="/profile"]:visible').count())issues.push(width+" missing profile action "+route);
+      if(route==="coach"&&width===390){
+        await expect(page.getByText("Ja, heute steht Krafttraining an.",{exact:true}).first()).toBeVisible();
+        if(!await page.locator(".bd-feedback-session").count())issues.push("No completed session on coach feedback");
+      }
+      if(route==="performance"&&width===390){
+        await expect(page.locator(".before-after-panel")).toContainText("14 Tage");
+        await expect(page.locator(".bd-pillar-list details")).toHaveCount(7);
+        await expect(page.locator(".bd-trace-reading strong")).toHaveText("73");
+        await expect(page.locator(".bd-trace-controls .bd-kicker")).toContainText("+15");
+        await capture("score-"+width);
+        await page.locator(".bd-pillar-list summary").first().click();
+        await expect(page.locator(".bd-pillar-list details").first()).toHaveAttribute("open","");
+      }
+      if(route==="training"&&width===390){
+        await expect(page.locator(".bd-program-hero")).toContainText("1 / 3");
+        assert.deepEqual((await page.locator(".bd-training-weeks summary strong").allTextContents()).map(s=>s.trim()),["Woche 2","Woche 3"]);
+      }
+      if([320,390,1280].includes(width))await capture(route+"-"+width);
+    }
+    console.log("Checked six authenticated screens at",width);
+  }
+  await page.setViewportSize({width:390,height:844});
+  await visit("/training/"+active.id);
+  await page.locator(".set-grid input[name=reps]").first().fill("10");
+  await page.locator(".set-grid input[name=reps]").first().blur();
+  await expect(page.locator(".set-done")).toHaveCount(1);
+  await expect(page.locator(".rest-timer")).toBeVisible();
+  await ctx.setOffline(true);
+  await page.locator(".set-grid input[name=reps]").last().fill("12");
+  await page.locator(".set-grid input[name=reps]").last().blur();
+  await expect(page.locator(".set-done")).toHaveCount(2);
+  assert.equal(await db.setLog.count({where:{workoutId:active.id}}),1);
+  const started=Date.now();
+  await ctx.setOffline(false);
+  await expect.poll(()=>db.setLog.count({where:{workoutId:active.id}})).toBe(2);
+  console.log("PASS workout autosave, rest timer, offline replay in",Date.now()-started,"ms");
+  await page.waitForTimeout(1200);
+  if(await page.locator(".session-progress-bar strong").innerText()==="0:00")issues.push("Duration stayed zero on first start");
+  await page.locator(".rest-timer button").click();
+  await page.locator(".session-progress-bar").evaluate(e=>e.scrollIntoView({block:"center"}));
+  await capture("session-390");
+  page.once("dialog", dialog=>dialog.accept("7"));
+  await page.locator(".finish-workout").click();
+  await expect.poll(async()=>!!(await db.workout.findUnique({where:{id:active.id}})).completedAt).toBe(true);
+  await page.waitForFunction(()=>location.pathname==="/dashboard"||[...document.querySelectorAll("main h2")].some(h=>h.textContent.includes("Abwärmen")));
+  await visit("/coach/events");
+  await expect(page.getByText("Technikbesprechung",{exact:true}).first()).toBeVisible();
+  await capture("events-390");
+  console.log("Review findings",issues);
+  assert.deepEqual(issues,[]);
+  assert.equal(review.coachNote,feedback.note);
+}finally{
+  await browser.close();
+  await db.$disconnect();
+}

@@ -25,7 +25,7 @@ if(!await canCoachAccess(coach,p.data.athleteId))return errorJson("Keine Berecht
  if(!asset)return errorJson("Technikvideo nicht gefunden.",404);
  const workout=p.data.workoutId?await prisma.workout.findFirst({where:{id:p.data.workoutId,userId:p.data.athleteId,completedAt:{not:null}},select:{id:true}}):null;
  if(p.data.workoutId&&!workout)return errorJson("Die verknüpfte Einheit ist nicht abgeschlossen oder gehört nicht zum Athleten.",409);
- const annotations={items:[{timestampSec:p.data.timestampSec,note:p.data.note.trim(),strokes:p.data.strokes}]};
+ const annotations={coachNote:p.data.note.trim(),items:[{timestampSec:p.data.timestampSec,note:p.data.note.trim(),strokes:p.data.strokes}]};
  const item=await prisma.videoFeedback.create({data:{athleteId:p.data.athleteId,coachId:coach.id,mediaId:p.data.mediaId,workoutId:workout?.id??null,annotations,status:"REVIEWED",reviewedAt:new Date()}});
  const mm=Math.floor(p.data.timestampSec/60),ss=String(p.data.timestampSec%60).padStart(2,"0");
  const summary=p.data.note.trim()||"Zeichnung zur Technik";

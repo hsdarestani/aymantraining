@@ -11,7 +11,7 @@ import type { ChapterPreview,DayWorkout,JourneyOverview,LevelPreview,TrainingPro
 import { levelLabel } from "../../lib/field-data";
 import { preloadCurrentPlanMedia } from "../../lib/media-cache";
 
-type Workout = DayWorkout & {completedAt: string | null; exercises: unknown[]; rpe: number | null; trainingPlan?: {id:string;name:string}|null};
+type Workout = DayWorkout & {startedAt?:string|null; completedAt: string | null; exercises: unknown[]; rpe: number | null; trainingPlan?: {id:string;name:string}|null};
 const levelCodes = ["READY", "AWAKE", "DIFFERENT", "BE_DIFFERENT", "TRULY_DIFFERENT"];
 const levelNotes = [
   "Grundlagen und Trainingsroutine.", "Technik und Struktur.", "Gezielt an deinen Zielen arbeiten.",
@@ -88,11 +88,11 @@ export default function Training() {
   const currentLevel = enrollment?.confirmedLevel ?? nextLevel?.code;
   const available = (workouts ?? []).filter(workout => !workout.completedAt).reverse();
   const completed = (workouts ?? []).filter(workout => workout.completedAt);
-  const nextWorkout = available[0];
+  const nextWorkout = available.find(w=>w.startedAt) ?? available.find(w=>!w.scheduledAt || Date.parse(w.scheduledAt)>=Date.now()-12*3600000);
   const activeProgram = program ?? (nextWorkout?.trainingPlan ? {id:nextWorkout.trainingPlan.id,name:nextWorkout.trainingPlan.name,weekNumber:1} : null);
-  const weekStart = (date: Date) => { const value = new Date(date); value.setHours(0,0,0,0); value.setDate(value.getDate()-((value.getDay()+6)%7)); return value.toISOString().slice(0,10); };
+  const weekStart = (date: Date) => { const value = new Date(date); value.setHours(0,0,0,0); value.setDate(value.getDate()-((value.getDay()+6)%7)); return new Date(Date.UTC(value.getFullYear(),value.getMonth(),value.getDate())).toISOString().slice(0,10); };
   const currentWeek = weekStart(new Date());
-  const weekGroups = Array.from((workouts ?? []).filter(workout => workout.scheduledAt).reduce((groups,workout) => {
+  const weekGroups = Array.from((workouts ?? []).filter(workout => workout.scheduledAt && weekStart(new Date(workout.scheduledAt))>=currentWeek).reverse().reduce((groups,workout) => {
     const key=weekStart(new Date(workout.scheduledAt!));
     const group=groups.get(key) ?? [];
     group.push(workout);
@@ -142,7 +142,7 @@ export default function Training() {
         <Text style={s.sectionKicker}><Copy text="WOCHENPLAN"/></Text>
         <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={s.sectionTitle}><Copy text="Deine Einheiten nach Woche"/></Text>
         {weekGroups.length ? weekGroups.map(([key,items],index) => <View key={key} style={s.weekCard}>
-          <View style={s.weekHead}><Text style={s.weekTitle}><Copy text={activeProgram && key===currentWeek ? `Woche ${activeProgram.weekNumber}` : `Woche ${index+1}`}/></Text><Text style={field.sub}>{items.length} <Copy text="Einheiten"/></Text></View>
+          <View style={s.weekHead}><Text style={s.weekTitle}><Copy text={activeProgram ? `Woche ${activeProgram.weekNumber+Math.round((Date.parse(key)-Date.parse(currentWeek))/604800000)}` : `Woche ${index+1}`}/></Text><Text style={field.sub}>{items.length} <Copy text="Einheiten"/></Text></View>
           {items.map(item => <Pressable key={item.id} accessibilityRole="button" onPress={() => router.push({pathname:"/workout/[id]",params:{id:item.id}})} style={s.weekRow}>
             <View style={s.flex}><Text style={s.chapterTitle}><Copy text={item.title}/></Text><Text style={field.sub}>{item.scheduledAt ? dateLabel(item.scheduledAt,locale,{weekday:"short",day:"numeric",month:"short"}) : <Copy text="Ohne Termin"/>}</Text></View>
             <Text style={[s.weekStatus,item.completedAt && s.weekStatusDone]}><Copy text={item.completedAt ? "Abgeschlossen" : item.id===nextWorkout?.id ? "Nächste Einheit" : "Geplant"}/></Text>
@@ -197,6 +197,7 @@ export default function Training() {
         </Pressable>)}
         {!enrollment && process.env.EXPO_PUBLIC_JOURNEY_TESTS_ENABLED !== "false" && enabled &&
           <Row title="Einstufung und Tests" onPress={()=>router.push("/journey-tests")}/>}
+        <Row title="Planungskontext" onPress={()=>router.push("/context")}/>
         <Row title="Trainingsverlauf" expanded={historyOpen} onPress={()=>setHistoryOpen(!historyOpen)}/>
         {historyOpen && completed.map(workout => <Pressable key={workout.id} accessibilityRole="button"
           onPress={() => router.push({pathname: "/workout/[id]", params: {id: workout.id}})} style={s.workout}>

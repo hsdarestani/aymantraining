@@ -39,13 +39,14 @@ export default async function PerformanceHub() {
   ]);
   const [scores, tests] = await Promise.all([
     prisma.scoreSnapshot.findMany({
-      where:{userId:user.id,completeness:{gt:0}},orderBy:{date:"asc"},take:details?120:1,select:{date:true,total:true,completeness:true,strength:true,endurance:true,athleticism:true,mobility:true,recovery:true,fuel:true,consistency:true},
+      where:{userId:user.id,completeness:{gt:0}},orderBy:{date:"desc"},take:details?120:1,select:{date:true,total:true,completeness:true,strength:true,endurance:true,athleticism:true,mobility:true,recovery:true,fuel:true,consistency:true},
     }),
     timeline ? prisma.performanceTest.findMany({where:{userId:user.id},include:{results:true},orderBy:{completedAt:"desc"},take:30}) : Promise.resolve([]),
   ]);
   const profile = daily.profile;
-  const latestScore = scores.at(-1) ?? null;
-  const quality = scoreQuality(latestScore, scores);
+  const latestScore = scores[0] ?? null;
+  const history = scores.slice().reverse();
+  const quality = scoreQuality(latestScore, history);
   const measurements = [
     {label:"Gewicht",unit:"kg",entry:metrics.find(m=>m.weightKg!=null),key:"weightKg"},
     {label:"Taille",unit:"cm",entry:metrics.find(m=>m.waistCm!=null),key:"waistCm"},
@@ -68,7 +69,7 @@ export default async function PerformanceHub() {
           {profile.recordedDate && <span className="bd-kicker"><Copy text="Messstand"/> <LocalizedValue value={new Date(profile.recordedDate+"T00:00:00Z")} format="toLocaleDateString" options={{timeZone:"UTC"}}/></span>}
           {profile.freshness === "OLD" && <span className="bd-kicker"><Copy text="Älterer Messwert"/></span>}
         </div>
-        {details && scores.length ? <ScoreTrace points={scores.slice().reverse()} today={new Date(daily.date+"T00:00:00Z")}/> :
+        {details && scores.length ? <ScoreTrace points={history} today={new Date(daily.date+"T00:00:00Z")}/> :
           <div className="bd-scoreboard-note">
             <span className="bd-kicker"><Copy text="MESSREIHE"/></span>
             <h2><Copy text={details ? "Dein erster Messpunkt" : "Verlauf mit PRO"}/></h2>
@@ -89,7 +90,7 @@ export default async function PerformanceHub() {
     </section>
     <section className="bd-evidence-wall">
       <header className="bd-evidence-head"><h2><Copy text="Deine Nachweise"/></h2><Link href="/training#verlauf" className="bd-text-link"><Copy text="Trainingsverlauf"/> · {completed}</Link></header>
-      <dl className="bd-measure-strip">
+      <dl id="koerper" className="bd-measure-strip">
         {measurements.map(({label,unit,entry,key})=><div key={key}>
           <dt><Copy text={label}/></dt>
           <dd>{entry?<><LocalizedValue value={entry[key]} options={{maximumFractionDigits:1}}/> <small>{unit}</small></>:"—"}</dd>

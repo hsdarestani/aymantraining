@@ -4,12 +4,13 @@ import Link from "next/link";
 import {usePathname} from "next/navigation";
 import {useEffect,useId,useRef,useState,type MouseEvent} from "react";
 
-type IconName="home"|"training"|"progress"|"coach"|"athlete"|"menu"|"close"|"back";
+type IconName="home"|"training"|"progress"|"recovery"|"coach"|"athlete"|"menu"|"close"|"back";
 function Icon({name}:{name:IconName}){
   const common={width:21,height:21,viewBox:"0 0 24 24","aria-hidden":true as const,fill:"none",stroke:"currentColor",strokeWidth:1.8,strokeLinecap:"round" as const,strokeLinejoin:"round" as const};
   if(name==="home")return <svg {...common}><path d="M3.5 10.8 12 3.8l8.5 7v9.4h-6v-6.3h-5v6.3h-6z"/></svg>;
   if(name==="training")return <svg {...common}><path d="M6 8v8M3.5 9.5v5M18 8v8M20.5 9.5v5M6 12h12"/></svg>;
   if(name==="progress")return <svg {...common}><path d="M4 18V9M10 18V5M16 18v-7M22 18V3"/><path d="M3 20h20"/></svg>;
+  if(name==="recovery")return <svg {...common}><path d="M2 12h5l3-8 4 16 3-8h5"/></svg>;
   if(name==="coach")return <svg {...common}><path d="M7.5 18.5 4 20l1.4-3.5A8 8 0 1 1 7.5 18.5Z"/><path d="M8.5 10.5h7M8.5 14h4"/></svg>;
   if(name==="athlete")return <svg {...common}><circle cx="12" cy="7" r="3.2"/><path d="M5.5 21c.7-4 3-6.2 6.5-6.2s5.8 2.2 6.5 6.2"/></svg>;
   if(name==="close")return <svg {...common}><path d="m6 6 12 12M18 6 6 18"/></svg>;
@@ -21,7 +22,7 @@ const items=[
   ["/dashboard","HEUTE","home"],
   ["/training","TRAINING","training"],
   ["/performance","PERFORMANCE","progress"],
-  ["/recovery","RECOVERY","athlete"],
+  ["/recovery","RECOVERY","recovery"],
   ["/coach","COACH","coach"]
 ] as const;
 
@@ -48,7 +49,7 @@ function inSection(path:string,href:string){
   const sections:Record<string,string[]> = {
     "/training":["journey","library","exercise","plans"],
     "/performance":["progress","tests","milestones","report","athlete"],
-    "/recovery":["checkin","wearables","lifestyle","cycle","fuel","awake","focus"],
+    "/recovery":["wearables","lifestyle","cycle","fuel","awake","focus"],
     "/coach":["checkin"],
     "/profile":["settings","pricing"]
   };
@@ -87,7 +88,7 @@ export default function AppNav(){
     document.addEventListener("keydown",keyboard);
     return()=>{document.body.style.overflow=overflow;document.removeEventListener("keydown",keyboard);opener?.focus({preventScroll:true})};
   },[open]);
-  const workout=/^\/training\/[^/]+$/.test(path);
+  const workout=path!=="/training/context" && /^\/training\/[^/]+$/.test(path);
 
   return <>
     <header className="app-desktop-top">
@@ -107,6 +108,7 @@ export default function AppNav(){
 
     <div className="app-mobile-top">
       {workout?<Link prefetch={false} href="/training" className="mobile-back"><Icon name="back"/><span><Copy text="TRAINING"/></span></Link>:<Link prefetch={false} href="/dashboard" className="app-wordmark" aria-label="BE DIFFERENT"><img src="/green logo.png" alt="BE DIFFERENT"/></Link>}
+      <Link prefetch={false} href="/profile" className="mobile-profile" aria-current={path==="/profile"?"page":undefined}><Icon name="athlete"/><span className="profile-label"><Copy text="Profil"/></span></Link>
       <LocalizedElement as="button" type="button" aria-label="Menü öffnen" aria-expanded={open} aria-controls={drawerId} onClick={openMenu}><Icon name="menu"/></LocalizedElement>
     </div>
 

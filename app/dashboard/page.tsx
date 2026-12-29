@@ -130,7 +130,7 @@ export default async function Dashboard() {
         <h1><Copy text={workout ? displayWorkoutTitle(workout.title) : matchToday ? "Wettkampfvorbereitung." : (daily.plan.status === "DONE" ? "Training erledigt." : "Heute steht Regeneration an.")}/></h1>
         {workout && <p className="bd-cockpit-meta">
           {workout.scheduledAt && <LocalizedValue value={workout.scheduledAt} options={{weekday:"short", hour:"2-digit", minute:"2-digit", timeZone:daily.timeZone}}/>}
-          {workout.scheduledAt && " · "}{workout._count.exercises} <Copy text="Übungen"/>
+          {workout.scheduledAt && " · "}{workout._count.exercises} <Copy text={workout._count.exercises===1?"Übung":"Übungen"}/>
         </p>}
         <Link prefetch={false} className="bd-action" href={workout ? "/training/" + workout.id : dayPlan}>
           <Copy text={workout ? (workout.startedAt ? "Training fortsetzen" : "Einheit öffnen") : matchToday ? "Vorbereitung öffnen" : "Recovery öffnen"}/>

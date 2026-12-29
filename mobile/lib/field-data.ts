@@ -53,7 +53,7 @@ export type DailyCoach = {
   coach: {
     assigned: boolean; name?: string | null; brief: CoachBrief | null; openVideos: number;
     adjustments: {title: string; action: string; date: string}[];
-    feedback: {id: string; coachNote: string; reviewedAt: string | null; nextSession: {focus?: string; advice?: string} | null}[];
+    feedback: {id: string; workoutTitle?:string|null; coachNote: string; reviewedAt: string | null; nextSession: {focus?: string; advice?: string} | null}[];
   };
 };
 
