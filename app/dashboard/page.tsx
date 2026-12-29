@@ -4,6 +4,7 @@ import {prisma} from "../../lib/db";
 import {displayWorkoutTitle} from "../../lib/workout-title";
 import {currentCoach, publishedCoachBrief} from "../../lib/coach-context";
 import {getDailyProfile} from "../../lib/daily-profile-service";
+import {currentTrainingWeek} from "../../lib/training-calendar";
 import {selectTodayWorkout} from "../../lib/today-workout";
 import {localDateKey} from "../../lib/daily-profile";
 import {displayJourneyLevel, JOURNEY_ONBOARDING_GOALS} from "../../lib/journey-onboarding";
@@ -20,7 +21,7 @@ export const dynamic = "force-dynamic";
 
 const dayMs = 86400000;
 const offsetHour = 3600000;
-const dayLabels = ["GESTERN", "HEUTE", "MORGEN"];
+
 
 export default async function Dashboard() {
   const user = await requireUser();
@@ -35,9 +36,10 @@ export default async function Dashboard() {
     prisma.wearableDaily.findFirst({where:{userId:user.id},orderBy:{date:"desc"},select:{date:true,steps:true}}),
   ]);
   const today = new Date(daily.date + "T00:00:00Z");
+  const week=currentTrainingWeek(new Date(),daily.timeZone);
   const [scheduled, next, ongoing, recommendation, check, activeRecovery] = await Promise.all([
     prisma.workout.findMany({
-      where: {userId: user.id, scheduledAt: {gte: new Date(+today - dayMs - 14 * offsetHour), lt: new Date(+today + 2 * dayMs + 14 * offsetHour)}},
+      where: {userId: user.id, OR:[{scheduledAt: {gte: new Date(Date.parse(week[0].date)-14*offsetHour), lt: new Date(Date.parse(week[6].date)+dayMs+14*offsetHour)}},{scheduledAt:null,startedAt:{gte:new Date(Date.parse(week[0].date)-14*offsetHour),lt:new Date(Date.parse(week[6].date)+dayMs+14*offsetHour)}}]},
       select: {id: true, title: true, scheduledAt: true, completedAt: true, startedAt:true, _count:{select:{exercises:true}}},
       orderBy: {scheduledAt: "asc"},
     }),
@@ -60,7 +62,7 @@ export default async function Dashboard() {
     prisma.dailyRecoveryCompletion.findUnique({where:{userId_date:{userId:user.id,date:today}}}),
   ]);
   // Today's action never promotes a stale session or future booking.
-  const workout = selectTodayWorkout([...scheduled,...(ongoing?[ongoing]:[])],daily.date,daily.timeZone);
+  const workout = selectTodayWorkout([...scheduled,...(ongoing&&!scheduled.some(w=>w.id===ongoing.id)?[ongoing]:[])],daily.date,daily.timeZone);
   const coach = assignment?.coach.name;
   const goal = goals[0]?.type;
   const goalLabel = JOURNEY_ONBOARDING_GOALS.find(item => item.slug === goal)?.label ?? goal;
@@ -69,15 +71,11 @@ export default async function Dashboard() {
   const stepTarget = context?.stepTarget ?? 10000;
   const dailyGoalsCompleted=Number(daily.today.hasCheckIn)+Number(stepsToday!=null&&stepsToday>=stepTarget)+Number(Boolean(activeRecovery));
   const dayPlan = workout ? (process.env.JOURNEY_DAILY_ENABLED === "true" && user.role === "ATHLETE" ? "/journey/today" : "/training") : matchToday ? "/training" : "/recovery";
-  const timeline = dayLabels.map((label, index) => {
-    const date = new Date(+today + (index - 1) * dayMs);
-    return {
-      label, date,
-      workouts: scheduled
-        .filter(w => w.scheduledAt && localDateKey(w.scheduledAt, daily.timeZone) === date.toISOString().slice(0, 10))
-        .map(w => ({...w, title:displayWorkoutTitle(w.title), completed: Boolean(w.completedAt)})),
-    };
-  });
+  const timeline=week.map(({date:key,offset})=>({
+    date:new Date(key+"T12:00:00Z"),offset,
+    workouts:scheduled.filter(w=>(w.scheduledAt??w.startedAt)&&localDateKey((w.scheduledAt??w.startedAt)!,daily.timeZone)===key)
+      .map(w=>({...w,title:displayWorkoutTitle(w.title),completed:Boolean(w.completedAt)}))
+  }));
 
   const coachPanel = <aside className="bd-coach-signal">
         <span className="bd-kicker"><span className="bd-signal"/><Copy text="COACH"/></span>

@@ -21,7 +21,7 @@ export function contextualWorkout<T extends {scheduledAt:Date|null;exercises:Arr
     ...x,
     targetSets:Math.max(1,Math.round((x.targetSets??3)*setFactor)),
     targetRpe:x.targetRpe==null?null:Math.max(4,Math.min(10,x.targetRpe+rpeDelta)),
-    travelPreferred:travel?!(x.exercise?.equipment&&String(x.exercise.equipment).trim()):false
+    travelPreferred:travel?(!x.exercise?.equipment||/^(keine|kein|none|bodyweight|eigengewicht)$/i.test(String(x.exercise.equipment).trim())):false
   }));
   if(travel)reason=reason?reason+" · REISEMODUS":"REISEMODUS";
   return {...workout,exercises,contextAdjustment:reason};

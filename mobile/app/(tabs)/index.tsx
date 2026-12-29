@@ -30,7 +30,7 @@ export default function Home() {
   const [dashboard, setDashboard] = useState<Dashboard | null>(null);
   const [journey, setJourney] = useState<JourneyOverview | null>(null);
   const [brief, setBrief] = useState<CoachBrief | null>(null);
-  const [selected, setSelected] = useState<-1 | 0 | 1>(0);
+  const [selected, setSelected] = useState<number>(0);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
@@ -74,7 +74,7 @@ export default function Home() {
 
   const today = dashboard?.dailyProfile;
   const score = today?.profile?.value;
-  const days = dashboard?.dayStrip ?? [];
+  const days = dashboard?.weekStrip ?? dashboard?.dayStrip ?? [];
   const chosen = days.find(day => day.offset === selected);
   const workouts = chosen?.workouts ?? [];
   const next = workouts.find(workout => !workout.completed&&workout.startedAt) ?? workouts.find(workout => !workout.completed) ?? workouts[0];

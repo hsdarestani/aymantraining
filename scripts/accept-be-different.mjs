@@ -64,7 +64,11 @@ async function mobile(user){
 }
 
 const pro=await mobile(athlete),trainer=await mobile(coach),free=await mobile(other);
-assert.equal((await pro("/api/mobile/dashboard")).user.id,userId);
+const initialDashboard=await pro("/api/mobile/dashboard");
+assert.equal(initialDashboard.user.id,userId);
+assert.equal(initialDashboard.dayStrip.length,3);
+assert.equal(initialDashboard.weekStrip.length,7);
+assert.equal(initialDashboard.weekStrip.find(day=>day.offset===0).date,initialDashboard.dailyProfile.date);
 assert.equal((await pro("/api/subscription/sync",{})).tier,"PRO");
 await request(null,"/api/profile/photo",undefined,401);
 const badAvatar=new FormData();badAvatar.set("file",new Blob(["not an image"],{type:"image/png"}),"invalid.png");

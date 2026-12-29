@@ -127,11 +127,11 @@ body:has(.bd-field) .app-desktop-top nav a.active { color: var(--field-ink); }
 .bd-start-below { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(260px, 1fr); gap: clamp(22px,4vw,48px); margin-top: 32px; }
 .bd-rhythm-title { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .bd-rhythm-title .bd-kicker { color: var(--field-muted); }
-.bd-rhythm-days { display: grid; position: relative; grid-template-columns: repeat(3, 1fr); margin: 13px 0 0; }
+.bd-rhythm-days { display: grid; position: relative; grid-template-columns: repeat(7, minmax(44px, 1fr)); margin: 13px 0 0; overflow-x:auto; }
 .bd-rhythm-days::before { position: absolute; content: ""; bottom: 12px; inset-inline: 0; border-bottom: 1px solid var(--field-edge); pointer-events: none; }
-.bd-rhythm-days button { display: grid; justify-items: start; gap: 4px; position: relative; min-height: 84px; padding: 10px 7px 8px; border: 0; border-radius: 0; background: transparent; color: var(--field-muted); text-align: left; }
+.bd-rhythm-days button { display: grid; justify-items: start; gap: 4px; position: relative; min-height: 70px; padding: 8px 4px; border: 0; border-radius: 0; background: transparent; color: var(--field-muted); text-align: left; }
 .bd-rhythm-days button[aria-pressed=true] { color: var(--field-ink); }
-.bd-rhythm-date { font: 800 clamp(23px, 4.2vw, 45px)/1 Archivo, system-ui, sans-serif; letter-spacing: -.05em; }
+.bd-rhythm-date { font: 800 clamp(18px, 3.5vw, 32px)/1 Archivo, system-ui, sans-serif; letter-spacing: -.05em; }
 .bd-rhythm-tick { width: 8px; height: 8px; margin-left: 3px; border-radius: 50%; background: var(--field-edge); transition: transform .17s ease; }
 .bd-rhythm-days button[aria-pressed=true] .bd-rhythm-tick { background: var(--volt); box-shadow: 0 0 0 1px var(--field-bg); transform: scale(1.5); }
 .bd-rhythm-schedule { border-bottom: 1px solid var(--field-line); min-height: 56px; }

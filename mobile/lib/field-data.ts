@@ -15,6 +15,7 @@ export type Dashboard = {
   pillarPreview?: Record<string, number | null> | null;
   scoreDetailsLocked?: boolean;
   dayStrip?: RhythmDay[];
+  weekStrip?: RhythmDay[];
   nextWorkout?: DayWorkout | null;
   heroPhotoId?: string | null;
   dashboardPreference?: {enabled: boolean; mode: string};

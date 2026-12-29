@@ -29,3 +29,10 @@ export function trainingWeeks<T extends Session>(sessions:readonly T[],now:Date,
  }
  return [...groups.entries()].sort(([a],[b])=>a.localeCompare(b)).slice(0,8);
 }
+export function currentTrainingWeek(now:Date,timeZone:string){
+ const today=trainingDay(now,timeZone),monday=trainingWeek(now,timeZone);
+ return Array.from({length:7},(_,i)=>{
+  const date=new Date(Date.parse(monday+"T00:00:00Z")+i*86400000).toISOString().slice(0,10);
+  return {date,offset:Math.round((Date.parse(date)-Date.parse(today))/86400000)};
+ });
+}

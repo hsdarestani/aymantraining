@@ -1,3 +1,5 @@
+import {currentTrainingWeek} from "../../../../lib/training-calendar";
+import {displayWorkoutTitle} from "../../../../lib/workout-title";
 import {NextResponse} from "next/server";
 import {prisma} from "../../../../lib/db";
 import {errorJson,requireApiUser} from "../../../../lib/http";
@@ -24,8 +26,9 @@ export async function GET(){
  const tomorrow=new Date(today.getTime()+dayMs);
  const opened=await prisma.analyticsEvent.findFirst({where:{userId:user.id,name:"app_open",createdAt:{gte:today,lt:tomorrow}},select:{id:true}});
  if(!opened)await prisma.analyticsEvent.create({data:{userId:user.id,name:"app_open",properties:{surface:"mobile_home"}}});
- const timelineStart=new Date(today.getTime()-2*dayMs);
- const timelineEnd=new Date(today.getTime()+3*dayMs);
+ const week=currentTrainingWeek(new Date(),dailyProfile.timeZone);
+ const timelineStart=new Date(Math.min(Date.parse(week[0].date),+today-dayMs)-14*3600000);
+ const timelineEnd=new Date(Math.max(Date.parse(week[6].date)+dayMs,+today+2*dayMs)+14*3600000);
  const [score,check,wearable,nextWorkout,recommendations,nutrition,radarFull,scoreDetails,advancedWearable,context,timelineWorkouts,lineSetting,heroPhoto,activeRecovery]=await Promise.all([
   prisma.scoreSnapshot.findFirst({where:{userId:user.id},orderBy:{date:"desc"}}),
   prisma.dailyCheck.findUnique({where:{userId_date:{userId:user.id,date:today}}}),
@@ -49,11 +52,12 @@ export async function GET(){
  const radar=radarFull?recommendations:recommendations.length?[{severity:"locked",title:"Dein Tageszustand ist bereit",explanation:"",action:"PRO zeigt dir die Ursache und die klare Empfehlung für heute."}]:[];
  const lines=Array.isArray(lineSetting?.value)?lineSetting!.value as string[]:[];
  const line=String(lines[Math.floor(Date.now()/dayMs)%Math.max(1,lines.length)]||"Heute zählt die nächste saubere Entscheidung.");
- const dayStrip=[-1,0,1].map(offset=>{
-  const date=new Date(today.getTime()+offset*dayMs),key=date.toISOString().slice(0,10);
-  const workouts=timelineWorkouts.filter(w=>(w.scheduledAt??w.startedAt)&&localDateKey((w.scheduledAt??w.startedAt)!,dailyProfile.timeZone)===key).map(w=>({id:w.id,title:w.title,scheduledAt:w.scheduledAt,startedAt:w.startedAt,completed:Boolean(w.completedAt)}));
+ const mapDay=({date:key,offset}:{date:string;offset:number})=>{
+  const workouts=timelineWorkouts.filter(w=>(w.scheduledAt??w.startedAt)&&localDateKey((w.scheduledAt??w.startedAt)!,dailyProfile.timeZone)===key).map(w=>({id:w.id,title:displayWorkoutTitle(w.title),scheduledAt:w.scheduledAt,startedAt:w.startedAt,completed:Boolean(w.completedAt)}));
   return {offset,date:key,workouts};
- });
+ };
+ const weekStrip=week.map(mapDay);
+ const dayStrip=[-1,0,1].map(offset=>mapDay({offset,date:new Date(+today+offset*dayMs).toISOString().slice(0,10)}));
  return NextResponse.json({
   ok:true,
   user:{id:user.id,name:user.name,tier:user.subscriptionTier,onboardingCompleted:user.onboardingCompleted,locale:user.locale},
@@ -69,7 +73,7 @@ export async function GET(){
   }:null,
   differentLine:line,
   heroPhotoId:heroPhoto?.id??null,
-  dayStrip,
+  dayStrip,weekStrip,
   cycle:cycleOverview.enabled&&cycleOverview.forecast?{day:cycleOverview.forecast.day,approximate:true}:null,
   cycleJournalEnabled:cycleOverview.enabled,
   check,wearable:advancedWearable?wearable:wearable?{date:wearable.date,steps:wearable.steps,activeCalories:wearable.activeCalories,totalCalories:wearable.totalCalories,sleepMinutes:wearable.sleepMinutes}:null,nextWorkout,recommendations:radar,radarLocked:!radarFull,scoreDetailsLocked:!scoreDetails,

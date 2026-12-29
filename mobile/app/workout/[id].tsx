@@ -200,6 +200,7 @@ export default function Workout(){
   <View style={{paddingHorizontal:18,paddingVertical:10,gap:8}}>
     <Text style={{color:C.ink,fontFamily:"Archivo",fontSize:21}}>{w.title}</Text>
     <Text style={s.cue}><Copy text="Trainingsdauer"/> · {formatElapsed(startTime,history?Date.parse(w.completedAt):now)}</Text>
+    {!history&&w.contextAdjustment&&<Text style={s.cue}><Copy text={w.contextAdjustment}/></Text>}
     {offline&&<Text style={s.cue}><Copy text="Offline · gespeicherter Trainingsplan"/></Text>}
     <Text accessibilityLiveRegion="polite" style={s.cue}>{completed} / {total} <Copy text="Sätze"/>{history?" · "+translate("Abgeschlossen"):""}</Text>
     {total>0 && <Meter label={translate("Sätze")} value={completed} total={total}/>}
