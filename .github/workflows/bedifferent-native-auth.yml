@@ -7,19 +7,31 @@ permissions:
   contents: read
   actions: read
 jobs:
+  android-evidence:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Require the successful Android job on identical reviewed code
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          prior=1afab49197bb9123c8d0f785d2f261806602156a
+          git diff --exit-code "$prior" HEAD -- . ':!docs/BE_DIFFERENT_PROGRESS.md' ':!.github/workflows/bedifferent-native-auth.yml'
+          gh api "repos/$GITHUB_REPOSITORY/actions/jobs/162592852484" |
+            jq -e --arg sha "$prior" '.head_sha==$sha and .run_id==52550953328 and .conclusion=="success" and (.name|contains("android"))'
   exercise:
     strategy:
       fail-fast: false
       matrix:
         include:
           - platform: ios
-            os: macos-15-intel
+            os: macos-15
             run: 51846295170
             artifact: 17877224505
-          - platform: android
-            os: ubuntu-latest
-            run: 52523532852
-            artifact: 18145193989
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     env:
@@ -108,15 +120,6 @@ jobs:
           node scripts/qa-fixture.mjs
       - if: matrix.platform == 'ios'
         run: bash scripts/native-review/auth-run.sh ios
-      - if: matrix.platform == 'android'
-        run: sudo chmod a+rw /dev/kvm
-      - if: matrix.platform == 'android'
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 35
-          arch: x86_64
-          profile: pixel_6
-          script: bash scripts/native-review/auth-run.sh android
       - uses: actions/upload-artifact@v4
         if: always()
         with:
