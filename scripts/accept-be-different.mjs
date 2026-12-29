@@ -296,7 +296,9 @@ try{
   await page.getByText("Profilbild entfernen",{exact:true}).click();
   await expect(page.getByAltText("Profilbild")).toHaveCount(0);
   assert.equal(await db.profilePhoto.count({where:{userId}}),0);
-  assert.equal((await pro("/api/profile/photo")).photo,null);
+  const avatarAfterRemoval=await page.request.get("/api/profile/photo");
+  assert.equal(avatarAfterRemoval.status(),200);
+  assert.equal((await avatarAfterRemoval.json()).photo,null);
   console.log("PASS authenticated browser profile display and removal");
   console.log("Review findings",issues);
   assert.deepEqual(issues,[]);

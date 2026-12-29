@@ -32,7 +32,7 @@ Target baseline: released 1.3.12 (33), main `384070cd6d90cb961bd1c18eb59841b41fd
 | 22 | 6,8–9 | Automatic duration visible | T | F: browser timer not zero; G server uses acknowledged/reconnect times for offline start/complete, not a fake physical duration. |
 | 23 | 6 | Clearly mark bodyweight not 0 kg | S | A: `test-ashkan-native-workout.mjs`, bodyweight/native and web label. |
 | 24 | 20 | Previously downloaded plan and logged sets accessible offline | P | Native owner-scoped training/cache and media preloading verified in mock; web current open workout retains entered sets. Cold offline PWA navigation to a previously downloaded plan not proven/implemented equivalently; no authenticated real-device cold-start. |
-| 25 | 6,20 | Offline set/finish persists, ordered replay distinguishes pending vs confirmed | S | G: native/web FIFO tests, authenticated offline-finish browser case added, latest execution pending. Legacy global outbox retained without unsafe replay. |
+| 25 | 6,20 | Offline set/finish persists, ordered replay distinguishes pending vs confirmed | T | G/H: native/web FIFO tests; H real browser logged PASS for pending finish until DB confirmation after reconnect. Legacy global outbox retained without unsafe replay. Native airplane-mode pending. |
 | 26 | 9,18 | One central Performance hub including Digital Twin | T | E/F: authenticated navigation and radar; native redirects and embedded panel. |
 | 27 | 9–11 | Twin, Development and Body subareas | S | E: native tabs, web sections; source/route checks; comprehensive device transitions pending. |
 | 28 | 9,18 | Shared timeline with filters: tests, history, measurements, training | T | E/F: authenticated browser category filters and actual full test metrics. |
@@ -60,17 +60,17 @@ Target baseline: released 1.3.12 (33), main `384070cd6d90cb961bd1c18eb59841b41fd
 | 50 | 14–15,20 | Coach communication loads, messages and replies verified | T | F: authenticated message/retry deduplication and reply; native live message screen final test pending. |
 | 51 | 14–15,21 | Feedback tied to completed workout | T | F: rejected active workout association, completed feedback and browser evidence. |
 | 52 | 14–15 | Coach appointments and video-call entry | P | F: appointment display/registration and links; real video-call joining/AV behavior not verified. |
-| 53 | 14–16 | Personal data and actual private profile photo retained | S | H: normalized encrypted owner photo, removal/export; runtime API/browser test added, pending. |
+| 53 | 14–16 | Personal data and actual private profile photo retained | T | H real API passed normalized encrypted JPEG, invalid bytes, isolation, export. Browser verified rendering and DB removal, but final assertion used the already-revoked bearer; corrected to browser cookie. Full rerun pending. |
 | 54 | 14–16,18–19 | Membership/language/notifications/privacy/devices/sign-out retained, other features moved | T | E/F: profile navigation, logout and device token invalidation; existing membership unchanged; owner settings source. |
 | 55 | 17,21 | Unified visual system, button hierarchy, spacing and type | P | Shared web tokens and native theme/FieldKit, layout source guard. All actual screens and enlarged text not visually reverified; example colors not contractual. |
 | 56 | 17,20–21 | OFFEN wrapping, consistent date/copy, actionable errors, minimum touch targets | P | F: six browser sizes and no overflow; locale/copy checks and native layout guard. Final device QA at 320/360/375/430 dp + accessibility enlarged text and global error survey pending. |
 | 57 | 20–22 | Journey available or accurate empty/error state; sync/missing/error distinction | P | Journey-specific CI and source checks, pending offline messages/recovery and end-to-end authenticated journey/native account scenarios. No claim that every prior screenshot error has disappeared in production. |
 
-## Coverage at checkpoint I (no production change)
+## Coverage at checkpoint J (no production change)
 
 - Functional/source coverage: 48/57 = 84.2%; no partial credit.
-- Related authenticated web/API evidence: 27/57 = 47.4% (earlier identified revisions, **not** final-head native or final-release certification).
-- Source-only or local tests: 21/57 = 36.8%.
+- Related authenticated web/API evidence: 29/57 = 50.9% (earlier identified revisions, **not** final-head native or final-release certification).
+- Source-only or local tests: 19/57 = 33.3%.
 - Partial/unresolved: 9/57 = 15.8%.
 - Final production coverage for A–I is not asserted; deployed release 33 was explicitly left unchanged.
 
