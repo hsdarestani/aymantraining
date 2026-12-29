@@ -75,7 +75,8 @@ jobs:
         run: gradle -p mobile/wearos :app:assembleDebug --no-daemon
 
   ios-companions:
-    runs-on: macos-15
+    # Match the Publisher Mac pool. The shared ARM pool cancelled this release before assigning a runner.
+    runs-on: macos-26-intel
     defaults:
       run:
         working-directory: mobile

@@ -23,6 +23,8 @@ const account=(name,role="ATHLETE",subscriptionTier="PRO")=>db.user.create({data
 }});
 const athlete=await account("Alex"),coach=await account("Kim","COACH"),other=await account("Sam","ATHLETE","FREE");
 const userId=athlete.id;
+// Mobile refreshes membership on launch. Persist the grant in the disposable fixture.
+await db.subscription.create({data:{userId,tier:"PRO",provider:"qa",status:"active"}});
 await db.celebrationPreference.create({data:{userId,enabled:false}});
 await db.coachAssignment.create({data:{athleteId:userId,coachId:coach.id}});
 const planId="starter-bodyweight";
@@ -60,6 +62,7 @@ async function mobile(user){
 
 const pro=await mobile(athlete),trainer=await mobile(coach),free=await mobile(other);
 assert.equal((await pro("/api/mobile/dashboard")).user.id,userId);
+assert.equal((await pro("/api/subscription/sync",{})).tier,"PRO");
 assert.equal((await pro("/api/recovery")).steps,null);
 assert.equal((await free("/api/mobile/dashboard")).score,null);
 await free("/api/digital-twin",undefined,403);
@@ -180,6 +183,16 @@ try{
   await page.locator(".set-grid input[name=reps]").first().blur();
   await expect(page.locator(".set-done")).toHaveCount(1);
   await expect(page.locator(".rest-timer")).toBeVisible();
+  const rpe=page.locator(".set-grid input[name=rpe]").first();
+  for(const width of [320,390]){
+    await page.setViewportSize({width,height:844});
+    await expect(rpe).toBeVisible();
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  }
+  await rpe.fill("7");
+  await rpe.blur();
+  await expect.poll(async()=>(await db.setLog.findFirst({where:{workoutId:active.id,setNumber:1}}))?.rpe).toBe(7);
+  console.log("PASS visible RPE at 320 and 390 px and first set saved with RPE 7");
   await ctx.setOffline(true);
   await page.locator(".set-grid input[name=reps]").last().fill("12");
   await page.locator(".set-grid input[name=reps]").last().blur();
@@ -192,8 +205,10 @@ try{
   await page.waitForTimeout(1200);
   if(await page.locator(".session-progress-bar strong").innerText()==="0:00")issues.push("Duration stayed zero on first start");
   await page.locator(".rest-timer button").click();
-  await page.locator(".session-progress-bar").evaluate(e=>e.scrollIntoView({block:"center"}));
+  await page.locator(".session-progress-bar").evaluate(e=>scrollTo({top:scrollY+e.getBoundingClientRect().top-80,behavior:"instant"}));
   await capture("session-390");
+  await page.locator(".set-grid").evaluate(e=>scrollTo({top:scrollY+e.getBoundingClientRect().top-80,behavior:"instant"}));
+  await capture("sets-390");
   page.once("dialog", dialog=>dialog.accept("7"));
   await page.locator(".finish-workout").click();
   await expect.poll(async()=>!!(await db.workout.findUnique({where:{id:active.id}})).completedAt).toBe(true);

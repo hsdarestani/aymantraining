@@ -85,7 +85,8 @@ jobs:
           retention-days: 14
   ios:
     name: iOS simulator candidate with accessibility and watch companions
-    runs-on: macos-15
+    # Match the Publisher Mac pool. The shared ARM pool cancelled this release before assigning a runner.
+    runs-on: macos-26-intel
     timeout-minutes: 120
     defaults:
       run:

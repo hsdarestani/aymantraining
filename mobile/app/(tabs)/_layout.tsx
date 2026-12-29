@@ -38,8 +38,8 @@ export default function TabsLayout() {
       headerShown: false, tabBarHideOnKeyboard: true, tabBarLabelPosition: "below-icon",
       tabBarActiveTintColor: F.signal, tabBarInactiveTintColor: F.muted,
       tabBarStyle: {height: 54 + bottom + Math.round(14 * Math.min(1.5, fontScale)), backgroundColor: F.bg, borderTopColor: F.line, paddingTop: 7, paddingBottom: bottom + 5},
-      tabBarLabel: ({color, children}) => <Text maxFontSizeMultiplier={1.4} numberOfLines={2}
-        style={{color, fontFamily: "ManropeSemiBold", fontSize: compact ? 12 : 13, textAlign: "center"}}>
+      tabBarLabel: ({color, children}) => <Text maxFontSizeMultiplier={1.4} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78}
+        style={{color, fontFamily: "ManropeSemiBold", fontSize: compact ? 12 : 13, textAlign: "center", width: Math.floor(width / 5) - 2}}>
         {translate(children)}
       </Text>,
       tabBarItemStyle: {paddingHorizontal: 0},
