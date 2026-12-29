@@ -1,0 +1,126 @@
+name: BE DIFFERENT isolated 1.3.12 authenticated native review
+on:
+  push:
+    branches: [qa/bedifferent-1312-authenticated]
+    paths: ['scripts/native-review/auth-*','.github/workflows/bedifferent-native-auth.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  exercise:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: ios
+            os: macos-15
+            run: 52503559130
+            artifact: 18139723336
+          - platform: android
+            os: ubuntu-latest
+            run: 51868018063
+            artifact: 17881233428
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    env:
+      CI: 1
+      DATABASE_URL: postgresql://bdtest@127.0.0.1:55439/bedifferent_test?schema=public
+      APP_URL: http://127.0.0.1:3391
+      NEXT_PUBLIC_APP_URL: http://127.0.0.1:3391
+      BD_BUILD_SHA: 2b4ea1ffabca3119419e94a68061647970294036
+      WOMEN_DASHBOARD_ENABLED: "true"
+      CYCLE_JOURNAL_ENABLED: "true"
+      MILESTONES_ENABLED: "true"
+      CELEBRATIONS_ENABLED: "true"
+      JOURNEY_ONBOARDING_ENABLED: "true"
+      JOURNEY_OVERVIEW_ENABLED: "true"
+      JOURNEY_DAILY_ENABLED: "true"
+      JOURNEY_TESTS_ENABLED: "true"
+      JOURNEY_EDITOR_ENABLED: "true"
+      NEXT_PUBLIC_JOURNEY_ONBOARDING_ENABLED: "true"
+      NEXT_PUBLIC_JOURNEY_OVERVIEW_ENABLED: "true"
+      NEXT_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: |
+          git diff --exit-code "$BD_BUILD_SHA" HEAD -- app mobile lib prisma scripts/accept-be-different.mjs
+          git diff --exit-code 01508ef187ed0a2c8ef492ddc6cd9008a27a31ff HEAD -- mobile/package.json mobile/package-lock.json mobile/plugins mobile/app.config.ts mobile/firebase
+          node scripts/test-step15-release-request.mjs --enabled
+      - uses: actions/download-artifact@v5
+        with:
+          # Unchanged native dependencies. Install current JS only in disposable CI copies.
+          run-id: ${{ matrix.run }}
+          artifact-ids: ${{ matrix.artifact }}
+          merge-multiple: true
+          github-token: ${{ github.token }}
+          path: shell
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            mobile/package-lock.json
+      - name: Create loopback-only test database and media store
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ $RUNNER_OS == macOS ]]; then
+            for v in 17 16 15 14; do
+              bin="$(brew --prefix)/opt/postgresql@$v/bin"
+              if test -x "$bin/initdb"; then break; fi
+            done
+            if ! test -x "$bin/initdb"; then
+              HOMEBREW_NO_AUTO_UPDATE=1 brew install postgresql@17
+              bin="$(brew --prefix postgresql@17)/bin"
+            fi
+          else
+            bin="$(pg_config --bindir)"
+          fi
+          export PATH="$bin:$PATH"
+          initdb -D "$RUNNER_TEMP/pg" -U bdtest -A trust --encoding=UTF8 --locale=C
+          pg_ctl -D "$RUNNER_TEMP/pg" -l "$RUNNER_TEMP/pg.log" -o "-h 127.0.0.1 -p 55439 -k /tmp" -w start
+          createdb -h 127.0.0.1 -p 55439 -U bdtest bedifferent_test
+          echo "DATA_DIR=$RUNNER_TEMP/media" >> "$GITHUB_ENV"
+          echo "CRON_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+      - name: Build exact API and initialize synthetic accounts
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm ci --no-audit --no-fund
+          npx prisma db push
+          npm run db:seed
+          npm run build
+          node_modules/.bin/next start -H 127.0.0.1 -p 3391 > "$RUNNER_TEMP/app.log" 2>&1 &
+          for _ in {1..45}; do curl -fsS "$APP_URL/api/ready" > /dev/null && break; sleep 2; done
+          curl -fsS "$APP_URL/api/ready" | jq -e --arg sha "$BD_BUILD_SHA" '.ok and .release==$sha'
+          npm ci --prefix mobile --no-audit --no-fund
+          python3 scripts/native-review/auth-prepare.py ${{ matrix.platform }}
+          sed '/^const browser=await chromium.launch/,$d' scripts/accept-be-different.mjs > scripts/qa-fixture.mjs
+          cat >> scripts/qa-fixture.mjs <<'JS'
+          const {writeFile}=await import("node:fs/promises");
+          await writeFile("auth-copy/auth.json",JSON.stringify({email:athlete.email,password}),{mode:0o600});
+          await db.$disconnect();
+          JS
+          node scripts/qa-fixture.mjs
+      - if: matrix.platform == 'ios'
+        run: bash scripts/native-review/auth-run.sh ios
+      - if: matrix.platform == 'android'
+        run: sudo chmod a+rw /dev/kvm
+      - if: matrix.platform == 'android'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_6
+          script: bash scripts/native-review/auth-run.sh android
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: authenticated-${{ matrix.platform }}-1312
+          path: screens/*.png
+          retention-days: 7
+          if-no-files-found: warn
