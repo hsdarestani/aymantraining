@@ -1,0 +1,15 @@
+import fs from 'node:fs/promises';
+import assert from 'node:assert/strict';
+import ts from 'typescript';
+const web=await fs.readFile('lib/training-calendar.ts','utf8');
+assert.equal(web,await fs.readFile('mobile/lib/training-calendar.ts','utf8'));
+const {trainingDay,trainingWeek,trainingWeeks,selectNextTraining}=await import('data:text/javascript;base64,'+Buffer.from(ts.transpileModule(web,{compilerOptions:{module:ts.ModuleKind.ES2022,target:ts.ScriptTarget.ES2022}}).outputText).toString('base64'));
+const tz='Europe/Berlin',now=new Date('2026-12-30T00:15:00Z');
+const rows=[{id:'stale',scheduledAt:'2026-12-28T10:00Z',startedAt:'2026-12-28T10:15Z'},{id:'tomorrow',scheduledAt:'2026-12-30T23:30Z'},{id:'today',scheduledAt:'2026-12-29T23:30Z'},{id:'ongoing',scheduledAt:null,startedAt:'2026-12-29T23:45Z'},{id:'done',scheduledAt:'2026-12-28T10:00Z',completedAt:'2026-12-28T12:00Z'}];
+assert.equal(trainingDay(rows[2].scheduledAt,tz),'2026-12-30');
+assert.equal(trainingWeek('2027-01-03T23:15Z',tz),'2027-01-04');
+assert.equal(selectNextTraining(rows,now,tz).id,'ongoing');
+assert.equal(selectNextTraining(rows.filter(w=>w.id!=='ongoing'),now,tz).id,'today');
+assert.equal(selectNextTraining(rows.filter(w=>['stale','done'].includes(w.id)),now,tz),undefined);
+assert.equal(trainingWeeks(rows,now,tz)[0][1].length,4);
+console.log('PASS: shared local calendar, stale exclusion, ongoing priority, completed and missed grouped, midnight and week boundary');
