@@ -253,3 +253,10 @@ Read-only 52590415806 job 162730157798 decoded the AAB protobuf package com.smar
 - Rechecked the latest 50 Publisher Actions runs and current `main`. There are no newer BE DIFFERENT runs or duplicate Release 100 jobs: the only active BE DIFFERENT run remains 52590626030; diagnostics run 52591552144 is complete.
 - Publisher `main` advanced to `a82a813cc5382413d75a6c2d8525b8d0e26bef76` because a separate NūrScreen release 99 recovery task is active. The BE DIFFERENT workflow file on current main is unchanged in substance (blob `050dc8604ec50f5082ef5ad5803d1befda41993d`); the active run remains pinned to workflow commit `41e90a38604f32d5a82debafe401650136ebb1e1`.
 - Several unrelated NūrScreen / other Publisher workflows are failing on those later commits. Do not modify, cancel, or otherwise interfere with those unrelated workflows. No new BE DIFFERENT build or store submission was initiated.
+
+
+### Second fresh Publisher status check · 29 December 2026 · 19:46 UTC
+
+- Re-ran only the read-only verification job again (diagnostic job `162762236712` in run 52591552144). It successfully connected to Publisher and confirms job 1929 / build 184 is still `running`, with no new fatal error in its stored logs.
+- The same query independently revalidated Android build 185 and submission 129 as `in_review`; the AAB checksum, signing certificate and package/version/build remain exact.
+- The GitHub macOS log snapshot has not advanced beyond 19:34 UTC (last observed action was Xcode `ScanDependencies` for `React-RCTAppDelegate-dummy.o`), while the Publisher job remains running at 19:46 UTC. No duplicate job was started and no cancellation was issued. Keep the existing 90-minute workflow timeout in force; if it fails/times out, inspect Publisher job 1929 and reuse release 100 rather than creating another release.
