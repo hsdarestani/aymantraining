@@ -160,3 +160,7 @@ Run 52565902455 succeeded for both platforms. Unexpired iOS simulator artifact 1
 ### Native App Check recovered, all nine required gates green
 
 Run 52565902390 attempt 2 succeeded at 18:23:50 UTC including iOS job 162662373778. The clean retry resolved the generated file error without changing app code, build settings or release gates. Verified all nine mandatory push checks plus Android cold-start smoke succeeded on unchanged main 384070c. Host #106 still clean at reviewed head. Publisher remains failed pending production verification.
+
+### Merge reviewed host PR 106
+
+Host merge f4306eda32ceb2e8a58cd50a194b91a1fac5a1f5 accepted with expected head SHA enforced. Monitor [production workflow](https://github.com/hsdarestani/a_esthetic/actions/runs/52585292739). Merge alone does not establish live deployment.
