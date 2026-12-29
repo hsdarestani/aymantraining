@@ -60,7 +60,7 @@ replace("app/_layout.tsx","  const segments=useSegments();",'''  const segments=
         phase="score";
         if(twin.quality.projectionAllowed||twin.target.projected!==null||twin.current.total!==73)throw Error("score");
         await notify("auth");
-        for(const [name,path] of [["today","(tabs)"],["training","(tabs)/training"],["performance","(tabs)/progress"],["recovery","(tabs)/recovery"],["coach","(tabs)/coach"],["profile","(tabs)/athlete"]]){
+        for(const [name,path] of [["today","(tabs)"],["training","(tabs)/training"],["performance","(tabs)/progress"],["recovery","(tabs)/recovery"],["coach","(tabs)/coach"],["profile","profile"]]){
           phase=name;
           if(name!=="today")router.replace("/"+path);
           await checkRoute(name==="profile"?"profile":path);
