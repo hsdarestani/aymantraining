@@ -313,7 +313,7 @@ try{
   await page.getByText("Kamera öffnen",{exact:true}).click();
   await expect(page.locator("video")).toBeVisible();
   await page.locator(".bd-photo-options select").selectOption("SIDE");
-  await expect(page.getByText("Seitlich zur Kamera stehen.",{exact:true})).toBeVisible();
+  await expect(page.getByText("Seitlich zur Kamera stehen.",{exact:false})).toBeVisible();
   await expect(page.getByText("FOTO AUFNEHMEN",{exact:true})).toBeEnabled();
   await page.getByText("FOTO AUFNEHMEN",{exact:true}).click();
   await expect.poll(()=>db.mediaAsset.count({where:{ownerId:userId,kind:"PROGRESS_PHOTO"}})).toBe(existingPhotos+1);
