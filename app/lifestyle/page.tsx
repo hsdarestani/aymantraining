@@ -15,11 +15,12 @@ export default async function Lifestyle(){
   const advanced=await hasFeature(user.subscriptionTier,"sleep_advanced");
   const since30=new Date(Date.now()-30*86400000);
   const since7=new Date(Date.now()-7*86400000);
-  const [wearables,checks,nextWorkout,score]=await Promise.all([
+  const [wearables,checks,nextWorkout,score,context]=await Promise.all([
     prisma.wearableDaily.findMany({where:{userId:user.id,date:{gte:since30}},orderBy:{date:"desc"}}),
     prisma.dailyCheck.findMany({where:{userId:user.id,date:{gte:since30}},orderBy:{date:"desc"}}),
     prisma.workout.findFirst({where:{userId:user.id,completedAt:null,scheduledAt:{gte:new Date()}},orderBy:{scheduledAt:"asc"}}),
-    prisma.scoreSnapshot.findFirst({where:{userId:user.id},orderBy:{date:"desc"}})
+    prisma.scoreSnapshot.findFirst({where:{userId:user.id},orderBy:{date:"desc"}}),
+    prisma.athleteContext.findUnique({where:{userId:user.id},select:{stepTarget:true}})
   ]);
   const latest=wearables[0];
   const stageObject=latest?.sleepStages&&typeof latest.sleepStages==="object"&&!Array.isArray(latest.sleepStages)?latest.sleepStages as Record<string,unknown>:null;
@@ -30,14 +31,15 @@ export default async function Lifestyle(){
   const sleep30=wearables.map(x=>x.sleepMinutes).filter((v):v is number=>v!=null).map(v=>v/60);
   const s7=avg(sleep7),s30=avg(sleep30);
   const sleepScore=s7==null?null:Math.max(0,Math.min(100,Math.round(s7/8*100)));
-  const steps=latest?.steps??checks[0]?.steps??0;
-  const stepPct=Math.min(100,Math.round(steps/10000*100));
+  const steps=latest?.steps??checks[0]?.steps??null;
+  const stepTarget=context?.stepTarget??10000;
+  const stepPct=steps==null?0:Math.min(100,Math.round(steps/stepTarget*100));
   const sleepText=latest?.sleepMinutes
     ? Math.floor(latest.sleepMinutes/60)+":"+String(latest.sleepMinutes%60).padStart(2,"0")
     : checks[0]?.sleepHours
       ? String(checks[0].sleepHours)+" h"
       : "—";
-  const line=(score?.recovery??100)<60
+  const line=score?.recovery!=null&&score.recovery<60
     ? "Regeneration gehört zum Training. Erhole dich bewusst."
     : nextWorkout
       ? "Den Plan für heute erfüllen. Das macht den Unterschied."
@@ -69,11 +71,11 @@ export default async function Lifestyle(){
       </article>
       <article className="panel active-card">
         <span className="eyebrow"><Copy text={"AKTIVITÄT"}/></span><h2><Copy text={"Heute bewegen."}/></h2>
-        <div className="activity-ring" style={{background:ringBackground}}><div><strong><LocalizedValue value={steps} format="toLocaleString"/></strong><small><Copy text={"SCHRITTE"}/></small></div></div>
-        <div className="body-stats"><div><span><Copy text={"AKTIVE KCAL"}/></span><strong>{Math.round(latest?.activeCalories??0)||"—"}</strong></div><div><span>VO2MAX</span><strong>{advanced?latest?.vo2max??"—":"PRO"}</strong></div></div>
+        <div className="activity-ring" style={{background:ringBackground}}><div><strong>{steps==null?<Copy text="Keine Messung"/>:<LocalizedValue value={steps} format="toLocaleString"/>}</strong><small><Copy text={"SCHRITTE"}/></small></div></div>
+        <div className="body-stats"><div><span><Copy text={"AKTIVE KCAL"}/></span><strong>{latest?.activeCalories==null?<Copy text="Keine Messung"/>:Math.round(latest.activeCalories)}</strong></div><div><span>VO2MAX</span><strong>{advanced?latest?.vo2max??<Copy text="Keine Messung"/>:"PRO"}</strong></div></div>
       </article>
       <LifestyleClient/>
-      <article className="panel different-line"><span className="eyebrow"><Copy text={"TAGESIMPULS"}/></span><blockquote>“{line}”</blockquote><Link className="secondary" href="/settings"><Copy text={"TAGESCHECK"}/></Link></article>
+      <article className="panel different-line"><span className="eyebrow"><Copy text={"TAGESIMPULS"}/></span><blockquote>“{line}”</blockquote><Link className="secondary" href="/daily-check"><Copy text={"TAGESCHECK"}/></Link></article>
     </section>
   </main>;
 }

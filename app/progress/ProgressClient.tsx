@@ -1,5 +1,6 @@
 "use client";
 import {Copy,LocalizedElement} from "../components/Locale";
+import Link from "next/link";
 
 import {FormEvent,useState} from "react";
 export default function ProgressClient(){
@@ -20,7 +21,7 @@ export default function ProgressClient(){
   }
   return <div className="progress-actions">
     <form className="panel mini-form" onSubmit={metric}><span className="eyebrow"><Copy text={"KÖRPERWERTE"}/></span><h2><Copy text={"Maße eintragen"}/></h2><label className="brand-field"><span><Copy text={"Gewicht kg"}/></span><LocalizedElement as="input" name="weightKg" type="number" step=".1" placeholder="Gewicht kg"/></label><label className="brand-field"><span><Copy text={"Taille cm"}/></span><LocalizedElement as="input" name="waistCm" type="number" step=".1" placeholder="Taille cm"/></label><label className="brand-field"><span><Copy text={"Brust cm"}/></span><LocalizedElement as="input" name="chestCm" type="number" step=".1" placeholder="Brust cm"/></label><button className="secondary"><Copy text={"SPEICHERN"}/></button></form>
-    <form className="panel mini-form" onSubmit={photo}><span className="eyebrow"><Copy text={"PRIVATES FOTO"}/></span><h2><Copy text={"Fortschrittsbild"}/></h2><input name="file" type="file" accept="image/jpeg,image/png,image/webp" required/><label className="consent-line"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/><Copy text={"Ich stimme der privaten Verarbeitung dieses Fortschrittsbildes für Betreuung und Fortschrittsvergleich zu."}/></label><button className="secondary"><Copy text={"HOCHLADEN"}/></button></form>
+    <form className="panel mini-form" onSubmit={photo}><span className="eyebrow"><Copy text={"PRIVATES FOTO"}/></span><h2><Copy text={"Fortschrittsbild"}/></h2><Link className="bd-text-link" href="/performance/body/photos"><Copy text="Geführte Aufnahme öffnen"/></Link><label className="brand-field"><span><Copy text="Perspektive"/></span><select name="captureOrientation" defaultValue="FRONT"><option value="FRONT">Vorne</option><option value="SIDE">Seite</option><option value="BACK">Hinten</option></select></label><input name="file" type="file" accept="image/jpeg,image/png,image/webp" required/><label className="consent-line"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/><Copy text={"Ich stimme der privaten Verarbeitung dieses Fortschrittsbildes zu."}/></label><label className="consent-line"><input name="coachVisible" value="true" type="checkbox"/><Copy text={"Für meinen Coach freigeben"}/></label><button className="secondary"><Copy text={"HOCHLADEN"}/></button></form>
     {status&&<div className="save-toast"><Copy text={status}/></div>}
   </div>
 }

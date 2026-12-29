@@ -1,4 +1,5 @@
 export type DayWorkout = {id: string; title: string; scheduledAt: string | null; completed?: boolean};
+export type TrainingProgram = {id: string; name: string; weekNumber: number} | null;
 export type RhythmDay = {offset: number; date: string; workouts: DayWorkout[]};
 
 export type Dashboard = {
@@ -22,10 +23,11 @@ export type Dashboard = {
   cycleJournalEnabled?: boolean;
   cycle?: {day: number; approximate: true} | null;
   womenTraining?: {guidance: string | null; journalEnergy: number | null} | null;
-  activity?: {steps: number | null; proteinG: number | null; sleepHours: number | null};
+  activity?: {steps: number | null; stepTarget: number; proteinG: number | null; sleepHours: number | null};
   wearable?: {date: string; source?: string; steps: number | null; sleepMinutes: number | null; hrv?: number | null} | null;
   differentLine?: string;
   recommendations?: {title: string; action: string; severity: string}[];
+  planning?: {nextMatchAt: string | null; travelModeUntil: string | null};
 };
 
 export type ChapterPreview = {
@@ -51,7 +53,7 @@ export type DailyCoach = {
   coach: {
     assigned: boolean; name?: string | null; brief: CoachBrief | null; openVideos: number;
     adjustments: {title: string; action: string; date: string}[];
-    feedback: {id: string; coachNote: string; reviewedAt: string | null; nextSession: {focus?: string; advice?: string} | null}[];
+    feedback: {id: string; workoutTitle?:string|null; coachNote: string; reviewedAt: string | null; nextSession: {focus?: string; advice?: string} | null}[];
   };
 };
 

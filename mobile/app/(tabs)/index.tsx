@@ -1,7 +1,7 @@
 import { useCallback,useRef,useState } from "react";
-import { RefreshControl,StyleSheet,Text,View } from "react-native";
+import { Pressable,RefreshControl,StyleSheet,Text,View } from "react-native";
 import { router,useFocusEffect } from "expo-router";
-import { Activity,CalendarDays,Target,Radio } from "lucide-react-native";
+import { Activity,CalendarDays,Target,Radio,CheckCircle2,Footprints,HeartPulse } from "lucide-react-native";
 import Animated from "react-native-reanimated";
 import { Row,Fold,Meter,reveal } from "../../components/Flow";
 import { FieldAction,FieldLink,FieldMast,FieldPage,FieldState,dateLabel,useFieldLocale } from "../../components/FieldKit";
@@ -73,6 +73,7 @@ export default function Home() {
   }
 
   const today = dashboard?.dailyProfile;
+  const score = today?.profile?.value;
   const days = dashboard?.dayStrip ?? [];
   const chosen = days.find(day => day.offset === selected);
   const workouts = chosen?.workouts ?? [];
@@ -86,35 +87,48 @@ export default function Home() {
   const checkNeeded = selected === 0 && !today?.today.hasCheckIn;
   const check = () => router.push({pathname: "/focus", params: {check:"1"}});
   const workout = (id: string) => router.push({pathname: "/workout/[id]", params: {id}});
+  const matchToday = Boolean(today?.date && dashboard?.planning?.nextMatchAt && new Date(dashboard.planning.nextMatchAt).toISOString().slice(0,10) === today.date);
   const action = next ? next.completed || selected !== 0 ? "Einheit ansehen" : "Einheit starten"
-    : checkNeeded ? "Tagescheck öffnen" : "Trainingsplan öffnen";
+    : checkNeeded ? "Tagescheck öffnen" : matchToday ? "Vorbereitung öffnen" : "Recovery öffnen";
   const plan = today?.plan;
   const info = [today?.today.energy != null && today.today.energy + " / 10",
     today?.today.sleepHours != null && today.today.sleepHours.toLocaleString(locale) + " h"].filter(Boolean).join(" · ");
   const women = dashboard?.dashboardPreference?.enabled && dashboard.dashboardPreference.mode === "WOMEN";
   return <FieldPage refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={F.signal}/>}>
     <MilestoneCelebration/>
-    <FieldMast section="START" language/>
+    <FieldMast section="HEUTE"/>
     <FieldState loading={loading} error={error} retry={() => void load()}/>
     {dashboard && <View style={s.page}>
       <Text style={s.hello}><Copy text="Hi,"/> {name || <Copy text="willkommen"/>}</Text>
       <RhythmHorizon days={days} selected={selected} onSelect={setSelected}/>
+      {selected === 0 && <Pressable accessibilityRole="button" style={s.scoreBar} onPress={() => router.navigate("/(tabs)/progress")}>
+        <Text style={field.type}><Copy text="BD SCORE"/></Text>
+        <Text style={s.signal}>{score == null ? "—" : Math.round(score) + " / 100"}</Text>
+        {score != null && (today?.profile?.completeness ?? 0) < 100 &&
+          <Text style={field.sub}><Copy text="Vorläufiger BD Score"/></Text>}
+      </Pressable>}
       <Animated.View entering={reveal} key={selected} style={s.session} accessibilityLiveRegion="polite">
         <Text style={s.signal}><Copy text={next?.completed ? "Abgeschlossen" : next ? "Training" : "Ruhetag"}/>
           {next?.scheduledAt ? "   " + dateLabel(next.scheduledAt,locale,{hour:"2-digit",minute:"2-digit"},today?.timeZone) : ""}
         </Text>
-        <Text accessibilityRole="header" style={s.sessionName}><Copy text={next?.title ?? (checkNeeded ? "Wie fühlst du dich?" : "Keine Einheit geplant")}/></Text>
+        <Text accessibilityRole="header" style={s.sessionName}><Copy text={next?.title ?? (checkNeeded ? "Wie fühlst du dich?" : matchToday ? "Wettkampfvorbereitung" : "Heute steht Regeneration an")}/></Text>
         {!next && selected === 0 && dashboard.nextWorkout?.scheduledAt &&
           <Text style={field.sub}><Copy text="Nächster Termin"/> · {dateLabel(dashboard.nextWorkout.scheduledAt,locale,{weekday:"short",day:"numeric",month:"short"},today?.timeZone)}</Text>}
         {selected === 0 && !!plan?.scheduled && <>
           <Text style={field.sub}><Copy text={`Training ${plan.completed} von ${plan.scheduled}`}/></Text>
           <Meter label="Training" value={plan.completed} total={plan.scheduled}/>
         </>}
-        <FieldAction label={action} onPress={() => next ? workout(next.id) : checkNeeded ? check() : router.navigate("/(tabs)/training")}/>
+        <FieldAction label={action} onPress={() => next ? workout(next.id) : checkNeeded ? check() : matchToday ? router.navigate("/(tabs)/training") : router.navigate("/(tabs)/recovery")}/>
       </Animated.View>
+      {selected === 0 && <View style={s.dailyGoals}>
+        <Text style={field.type}><Copy text="TAGESZIELE"/></Text>
+        <Text style={s.goalHeading}><Copy text="Was heute noch zählt"/></Text>
+        <Row icon={today?.today.hasCheckIn ? CheckCircle2 : Activity} title="Tagescheck" detail={today?.today.hasCheckIn ? ["Erfasst",info].filter(Boolean).join(" · ") : "Noch offen"} onPress={check}/>
+        <Row icon={(dashboard.activity?.steps ?? 0) >= (dashboard.activity?.stepTarget ?? 10000) ? CheckCircle2 : Footprints} title="Bewegungsziel" detail={dashboard.activity?.steps == null ? "Keine Messung verfügbar" : dashboard.activity.steps.toLocaleString(locale) + " / " + (dashboard.activity.stepTarget ?? 10000).toLocaleString(locale) + " Schritte"} onPress={() => router.navigate("/(tabs)/recovery")}/>
+        <Row icon={HeartPulse} title="Aktive Regeneration" detail="Noch kein Eintrag" onPress={() => router.navigate("/(tabs)/recovery")}/>
+      </View>}
       {workouts.filter(w => w.id !== next?.id).map(w => <Row key={w.id} title={w.title} detail={w.completed ? "Abgeschlossen" : undefined} onPress={() => workout(w.id)}/>)}
       <View>
-        {(next || !checkNeeded) && selected === 0 && <Row icon={Activity} title="Tagescheck" detail={info} onPress={check}/>}
         {women && dashboard.cycleJournalEnabled && <Row icon={CalendarDays} title="Privater Zykluskalender" onPress={() => router.push("/cycle")}/>}
         {selected === 0 && (brief || priority || (women && dashboard.womenTraining?.guidance)) &&
           <Fold title={brief?.title || priority?.title || "Trainerhinweise"} icon={Radio} initial={priority?.severity === "critical"}>
@@ -134,7 +148,10 @@ export default function Home() {
 const getStyles = themedStyles(({C}) => StyleSheet.create({
   page: {paddingHorizontal:20,paddingTop:20,gap:16},
   hello: {fontFamily:"Archivo",fontSize:31,letterSpacing:-1,color:C.ink},
+  scoreBar: {flexDirection:"row",alignItems:"center",flexWrap:"wrap",gap:10,minHeight:48,paddingHorizontal:14,paddingVertical:10,backgroundColor:C.panel,borderRadius:16},
   session: {backgroundColor:C.panel,borderRadius:20,padding:20,gap:14},
   signal: {fontFamily:"ManropeSemiBold",fontSize:15,color:C.volt},
   sessionName: {fontFamily:"Archivo",fontSize:32,letterSpacing:-1,color:C.ink},
+  dailyGoals:{backgroundColor:C.panel,borderRadius:18,padding:16,gap:3},
+  goalHeading:{fontFamily:"Archivo",fontSize:22,color:C.ink,marginBottom:2},
 }));

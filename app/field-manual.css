@@ -377,3 +377,50 @@ body:has(.bd-field) .app-desktop-top nav a.active { color: var(--field-ink); }
 @media (prefers-reduced-motion: reduce) {
   .bd-field *, .bd-field *::before, .bd-field *::after { transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* The profile action remains distinct from the five training areas. */
+.app-mobile-top .mobile-profile {
+  display: grid; place-items: center; margin-inline-start: auto; width: 44px; height: 44px;
+  color: var(--volt); flex-shrink: 0;
+}
+.mobile-profile .profile-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.bd-coach-services { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 14px; margin: 22px 0; }
+.bd-coach-services a {
+  display: grid; align-content: start; gap: 7px; padding: 18px; border: 1px solid var(--field-line);
+  border-radius: 12px; background: var(--field-selected); text-decoration: none;
+}
+.bd-coach-services a:is(:hover,:focus-visible) { border-color: var(--volt); }
+.bd-coach-services .bd-kicker { color: var(--volt); }
+.bd-coach-services small, .bd-feedback-session { color: var(--field-muted); }
+.bd-cockpit-rail .bd-today-score dd { display: flex; align-items: baseline; gap: 5px; flex-wrap: wrap; }
+.bd-cockpit-rail .bd-today-score dd a { font: 800 2rem/1 Archivo,system-ui,sans-serif; text-decoration: none; }
+.bd-scoreboard-value .bd-score-quality { justify-self: start; }
+.bd-account-facts dt { flex-shrink: 0; }
+@media (min-width: 981px) and (max-width: 1240px) {
+  .app-desktop-inner { padding-inline: 16px; }
+  .app-desktop-inner .desktop-profile span, .app-desktop-inner .desktop-menu span { display: none; }
+  .app-desktop-inner:has(.desktop-back) .desktop-back { display: none; }
+  .app-desktop-top .app-desktop-inner:has(.desktop-back) { grid-template-columns: auto minmax(0,1fr) auto auto; }
+}
+@media (max-width: 760px) {
+  .bd-coach-services { grid-template-columns: 1fr; gap: 10px; }
+  .bd-scoreboard-value { grid-template-columns: minmax(0,1fr); align-items: start; }
+  .bd-daily-goals header { flex-direction: column; gap: 6px; }
+  .bd-daily-goals .bd-kicker { white-space: nowrap; }
+  .bd-account-facts div { flex-direction: column; gap: 4px; }
+  .bd-account-facts dd { text-align: left; }
+}
+.bd-progress-wall :is(#koerper,#entwicklung) { scroll-margin-top: 96px; }
+.bd-events-head { display: grid; gap: 12px; padding-block: 24px; }
+.bd-events-head .bd-text-link { justify-self: start; }
+.bd-events-list { display: grid; gap: 16px; }
+.bd-events-list .panel { padding: clamp(18px,3vw,32px); }
+.bd-event-card { display: grid; gap: 14px; }
+.bd-event-card header { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
+.bd-event-card time { color: var(--field-muted); }
+.bd-event-card :is(a,button) { justify-self: start; }
+.bd-photo-compare-controls { display: flex; flex-wrap: wrap; gap: 12px; margin-block: 14px; }
+.bd-photo-compare-controls label { display: grid; flex: 1 1 140px; min-width: 0; gap: 6px; }
+.bd-photo-compare-controls select { min-width: 0; min-height: 44px; padding-inline: 8px; }
+.bd-progress-wall .bd-pillar-list summary { min-height: 44px; padding-block: 10px; font-size: .8rem; }
+.bd-progress-wall .bd-pillar-list details p { font-size: .85rem; }

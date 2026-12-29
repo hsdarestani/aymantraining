@@ -189,6 +189,7 @@ model Workout {
   trainingPlan   TrainingPlan?     @relation(fields: [trainingPlanId], references: [id])
   sets           SetLog[]
   exercises      WorkoutExercise[]
+  videoFeedback  VideoFeedback[]
 
   @@index([userId, scheduledAt])
 }
@@ -417,10 +418,12 @@ model VideoFeedback {
   athleteId   String
   coachId     String
   mediaId     String
+  workoutId   String?
   annotations Json?
   status      String   @default("OPEN")
   createdAt   DateTime @default(now())
   reviewedAt  DateTime?
+  workout     Workout? @relation(fields: [workoutId], references: [id], onDelete: SetNull)
 
   @@index([athleteId, createdAt])
 }
@@ -435,6 +438,8 @@ model MediaAsset {
   originalName  String
   mimeType      String
   sizeBytes     Int
+  coachVisible  Boolean   @default(false)
+  captureOrientation String?
   createdAt     DateTime  @default(now())
 
   @@index([ownerId, createdAt])

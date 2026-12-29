@@ -44,7 +44,7 @@ export default function WomenDashboard(props: Props) {
           <div><dt><Copy text="Energie"/></dt><dd>{props.energy == null ? <Copy text="Keine Angabe"/> : props.energy + " / 10"}</dd></div>
           <div><dt><Copy text="Schlaf"/></dt><dd>{props.sleep == null ? <Copy text="Keine Angabe"/> : <><LocalizedValue value={props.sleep}/> h</>}</dd></div>
         </dl>}
-        <Link className="bd-text-link" href="/lifestyle"><Copy text="Tagescheck öffnen"/></Link>
+        <Link className="bd-text-link" href="/daily-check"><Copy text="Tagescheck öffnen"/></Link>
       </section>
       {props.cycleEnabled && <section className="bd-women-card rhythm-link">
         <h2><Copy text="Privater Zykluskalender"/></h2>
@@ -59,12 +59,12 @@ export default function WomenDashboard(props: Props) {
           ? <ul className="bd-women-goals">{props.goals.map(goal => <li key={goal}><Copy text={goal}/></li>)}</ul>
           : <Link className="bd-text-link" href="/settings"><Copy text="Ziel festlegen"/></Link>}
         <p><Copy text="Bestätigte Stufe"/> · <Copy text={props.level ?? "Einstufung offen"}/></p>
-        <Link className="bd-text-link" href="/progress"><Copy text="Fortschritt ansehen"/></Link>
+        <Link className="bd-text-link" href="/performance"><Copy text="Fortschritt ansehen"/></Link>
       </section>
       {props.coaching}
     </div>
     <footer className="bd-field-links">
-      <Link href="/athlete"><Copy text="Digital Twin"/></Link>
+      <Link href="/performance"><Copy text="Digital Twin"/></Link>
       <Link href="/focus"><Copy text="BE FOCUSED"/></Link>
       <Link href="/community"><Copy text="Gemeinschaft"/></Link>
       {process.env.MILESTONES_ENABLED === "true" && <Link href="/milestones"><Copy text="Meilensteine"/></Link>}

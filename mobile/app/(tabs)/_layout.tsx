@@ -3,7 +3,7 @@ import { Redirect,Tabs,useFocusEffect } from "expo-router";
 import { useCallback,useState } from "react";
 import { Platform,Text,View,useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Activity,House,Dumbbell,MessageCircle,UserRound } from "lucide-react-native";
+import { Activity,House,Dumbbell,MessageCircle,HeartPulse } from "lucide-react-native";
 import type { LucideIcon } from "lucide-react-native";
 import { getSession } from "../../lib/session";
 import { translate,useLocale } from "../../lib/i18n/locale";
@@ -38,18 +38,19 @@ export default function TabsLayout() {
       headerShown: false, tabBarHideOnKeyboard: true, tabBarLabelPosition: "below-icon",
       tabBarActiveTintColor: F.signal, tabBarInactiveTintColor: F.muted,
       tabBarStyle: {height: 54 + bottom + Math.round(14 * Math.min(1.5, fontScale)), backgroundColor: F.bg, borderTopColor: F.line, paddingTop: 7, paddingBottom: bottom + 5},
-      tabBarLabel: ({color, children}) => <Text maxFontSizeMultiplier={1.4} numberOfLines={2}
-        style={{color, fontFamily: "ManropeSemiBold", fontSize: compact ? 12 : 13, textAlign: "center"}}>
+      tabBarLabel: ({color, children}) => <Text maxFontSizeMultiplier={1.4} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78}
+        style={{color, fontFamily: "ManropeSemiBold", fontSize: compact ? 12 : 13, textAlign: "center", width: Math.floor(width / 5) - 2}}>
         {translate(children)}
       </Text>,
       tabBarItemStyle: {paddingHorizontal: 0},
       tabBarAllowFontScaling: true,
     }}>
-      <Tabs.Screen name="index" options={{title: locale === "en" ? "Home" : "Start", tabBarIcon: icon(House, F.signal)}}/>
+      <Tabs.Screen name="index" options={{title: locale === "en" ? "Today" : "Heute", tabBarIcon: icon(House, F.signal)}}/>
       <Tabs.Screen name="training" options={{title: "Training", tabBarIcon: icon(Dumbbell, F.signal)}}/>
-      <Tabs.Screen name="progress" options={{title: locale === "en" ? "Progress" : compact ? "Verlauf" : "Fortschritt", tabBarAccessibilityLabel: locale === "en" ? "Progress" : "Fortschritt", tabBarIcon: icon(Activity, F.signal)}}/>
-      <Tabs.Screen name="athlete" options={{title: locale === "en" ? "Profile" : "Profil", tabBarIcon: icon(UserRound, F.signal)}}/>
+      <Tabs.Screen name="progress" options={{title: locale === "en" ? "Performance" : "Performance", tabBarAccessibilityLabel: locale === "en" ? "Performance" : "Performance", tabBarIcon: icon(Activity, F.signal)}}/>
+      <Tabs.Screen name="recovery" options={{title: "Recovery", tabBarIcon: icon(HeartPulse, F.signal)}}/>
       <Tabs.Screen name="coach" options={{title: "Coach", tabBarIcon: icon(MessageCircle, F.signal)}}/>
+      <Tabs.Screen name="athlete" options={{href: null}}/>
     </Tabs>
   );
 }

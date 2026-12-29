@@ -23,13 +23,15 @@ const dayLabels = ["GESTERN", "HEUTE", "MORGEN"];
 
 export default async function Dashboard() {
   const user = await requireUser();
-  const [daily, preference, cycle, goals, assignment, brief] = await Promise.all([
+  const [daily, preference, cycle, goals, assignment, brief, context, wearable] = await Promise.all([
     getDailyProfile(user.id),
     getDashboardPreference(user.id),
     privateCycle(user.id, {includeEntries: false}),
     prisma.goal.findMany({where: {userId: user.id, active: true}, select: {type: true}, orderBy: {createdAt: "asc"}, take: 12}),
     currentCoach(user.id),
     publishedCoachBrief(user.subscriptionTier),
+    prisma.athleteContext.findUnique({where:{userId:user.id},select:{nextMatchAt:true,travelModeUntil:true,stepTarget:true}}),
+    prisma.wearableDaily.findFirst({where:{userId:user.id},orderBy:{date:"desc"},select:{date:true,steps:true}}),
   ]);
   const today = new Date(daily.date + "T00:00:00Z");
   const [scheduled, next, ongoing, recommendation] = await Promise.all([
@@ -66,7 +68,10 @@ export default async function Dashboard() {
   const coach = assignment?.coach.name;
   const goal = goals[0]?.type;
   const goalLabel = JOURNEY_ONBOARDING_GOALS.find(item => item.slug === goal)?.label ?? goal;
-  const dayPlan = process.env.JOURNEY_DAILY_ENABLED === "true" && user.role === "ATHLETE" ? "/journey/today" : "/training";
+  const matchToday = context?.nextMatchAt ? localDateKey(context.nextMatchAt,daily.timeZone) === daily.date : false;
+  const stepsToday = wearable?.date && localDateKey(wearable.date,daily.timeZone) === daily.date ? wearable.steps : null;
+  const stepTarget = context?.stepTarget ?? 10000;
+  const dayPlan = matchToday ? "/training" : workout ? (process.env.JOURNEY_DAILY_ENABLED === "true" && user.role === "ATHLETE" ? "/journey/today" : "/training") : "/recovery";
   const timeline = dayLabels.map((label, index) => {
     const date = new Date(+today + (index - 1) * dayMs);
     return {
@@ -85,7 +90,7 @@ export default async function Dashboard() {
         {!recommendation && !brief && <p><Copy text="Halte fest, wie du dich fühlst. Dein Tagescheck hilft bei der nächsten Einheit."/></p>}
         <div className="bd-signal-actions">
           <Link prefetch={false} className="bd-text-link" href="/coach"><Copy text="Zum Coach"/></Link>
-          {!(preference.enabled && preference.mode === "WOMEN" && !daily.today.hasCheckIn) && <Link prefetch={false} className="bd-text-link" href={daily.today.hasCheckIn ? dayPlan : "/lifestyle"}><Copy text={daily.today.hasCheckIn ? "Tagesplan" : "Tagescheck"}/></Link>}
+          {!(preference.enabled && preference.mode === "WOMEN" && !daily.today.hasCheckIn) && <Link prefetch={false} className="bd-text-link" href={daily.today.hasCheckIn ? dayPlan : "/daily-check"}><Copy text={daily.today.hasCheckIn ? "Tagesplan" : "Tagescheck"}/></Link>}
         </div>
       </aside>;
 
@@ -122,21 +127,29 @@ export default async function Dashboard() {
         </div>
         <p className="bd-cockpit-name">{user.name || <Copy text="Athlet"/>}</p>
         <span className="bd-kicker bd-cockpit-next"><Copy text={workout ? (workout.startedAt ? "LAUFENDE EINHEIT" : "NÄCHSTE EINHEIT") : "DEIN NÄCHSTER SCHRITT"}/></span>
-        <h1><Copy text={workout ? displayWorkoutTitle(workout.title) : (daily.plan.status === "DONE" ? "Training erledigt." : "Plane dein Training.")}/></h1>
+        <h1><Copy text={workout ? displayWorkoutTitle(workout.title) : matchToday ? "Wettkampfvorbereitung." : (daily.plan.status === "DONE" ? "Training erledigt." : "Heute steht Regeneration an.")}/></h1>
         {workout && <p className="bd-cockpit-meta">
           {workout.scheduledAt && <LocalizedValue value={workout.scheduledAt} options={{weekday:"short", hour:"2-digit", minute:"2-digit", timeZone:daily.timeZone}}/>}
-          {workout.scheduledAt && " · "}{workout._count.exercises} <Copy text="Übungen"/>
+          {workout.scheduledAt && " · "}{workout._count.exercises} <Copy text={workout._count.exercises===1?"Übung":"Übungen"}/>
         </p>}
         <Link prefetch={false} className="bd-action" href={workout ? "/training/" + workout.id : dayPlan}>
-          <Copy text={workout ? (workout.startedAt ? "Training fortsetzen" : "Einheit öffnen") : "Zum Trainingsplan"}/>
+          <Copy text={workout ? (workout.startedAt ? "Training fortsetzen" : "Einheit öffnen") : matchToday ? "Vorbereitung öffnen" : "Recovery öffnen"}/>
           <span className="bd-action-mark" aria-hidden="true"/>
         </Link>
       </div>
       <dl className="bd-cockpit-rail">
+        <div className="bd-today-score"><dt><Copy text="BD SCORE"/></dt><dd><Link prefetch={false} href="/performance">{daily.profile.value ?? "—"}</Link><small>/ 100</small></dd><span><Copy text={daily.profile.quality === "PRELIMINARY" ? "Vorläufig · Daten unvollständig" : daily.profile.value == null ? "Noch keine Messdaten" : "Leistungsprofil"}/></span></div>
         <div><dt><Copy text="ZIEL"/></dt><dd><Copy text={goalLabel ?? "Offen"}/></dd></div>
         <div><dt><Copy text="BESTÄTIGTE STUFE"/></dt><dd>{daily.journey.confirmedLevel ? displayJourneyLevel(daily.journey.confirmedLevel) : <Copy text="Einstufung offen"/>}</dd></div>
-        <div><dt><Copy text="BD SCORE"/></dt><dd><Link prefetch={false} href="/progress">{daily.profile.value ?? "—"}</Link></dd></div>
       </dl>
+    </section>
+    <section className="bd-daily-goals" aria-label="Tagesziele">
+      <header><span className="bd-kicker"><Copy text="TAGESZIELE"/></span><strong><Copy text="Was heute noch zählt"/></strong></header>
+      <ol>
+        <li className={daily.today.hasCheckIn ? "done" : ""}><span aria-hidden="true">{daily.today.hasCheckIn ? "✓" : "○"}</span><div><strong><Copy text="Tagescheck"/></strong><small><Copy text={daily.today.hasCheckIn ? "Erfasst" : "Noch offen"}/></small></div><Link href="/daily-check"><Copy text={daily.today.hasCheckIn ? "Ansehen" : "Starten"}/></Link></li>
+        <li className={stepsToday != null && stepsToday >= stepTarget ? "done" : ""}><span aria-hidden="true">{stepsToday != null && stepsToday >= stepTarget ? "✓" : "○"}</span><div><strong><Copy text="Bewegungsziel"/></strong><small>{stepsToday == null ? <Copy text="Keine Messung verfügbar"/> : <><LocalizedValue value={stepsToday}/> / <LocalizedValue value={stepTarget}/> <Copy text="Schritte"/></>}</small></div><Link href="/recovery"><Copy text="Recovery"/></Link></li>
+        <li><span aria-hidden="true">○</span><div><strong><Copy text="Aktive Regeneration"/></strong><small><Copy text="Noch kein Eintrag"/></small></div><Link href="/recovery"><Copy text="Öffnen"/></Link></li>
+      </ol>
     </section>
 
     <div className="bd-start-below">
@@ -146,7 +159,7 @@ export default async function Dashboard() {
 
 
     <footer className="bd-field-links">
-      <Link prefetch={false} href="/athlete"><Copy text="Digital Twin"/></Link>
+      <Link prefetch={false} href="/performance"><Copy text="Performance"/></Link>
       <Link prefetch={false} href="/focus"><Copy text="BE FOCUSED"/></Link>
       <Link prefetch={false} href="/community"><Copy text="Gemeinschaft"/></Link>
       {process.env.MILESTONES_ENABLED === "true" && <Link prefetch={false} href="/milestones"><Copy text="Meilensteine"/></Link>}

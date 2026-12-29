@@ -40,6 +40,21 @@ const nativeErrors=[];
 if(!rootLayout.includes("<NativeChrome"))nativeErrors.push("mobile/app/_layout.tsx lädt NativeChrome nicht.");
 if(!tabsLayout.includes("<Tabs"))nativeErrors.push("mobile/app/(tabs)/_layout.tsx enthält keine Hauptnavigation.");
 
+const canonicalRoutes=[
+  ["app/performance/page.tsx","app/progress/page.tsx","/performance"],
+  ["app/training/context/page.tsx","app/context/page.tsx","/training/context"],
+  ["app/coach/events/page.tsx","app/events/page.tsx","/coach/events"],
+  ["app/performance/page.tsx","app/athlete/page.tsx","/performance"],
+  ["app/performance/body/photos/page.tsx","app/athlete/photos/page.tsx","/performance/body/photos"],
+];
+for(const [canonical,legacy,target] of canonicalRoutes){
+  if(!fs.existsSync(canonical))nativeErrors.push(`Kanonische Route fehlt: ${canonical}`);
+  const legacySource=fs.existsSync(legacy)?fs.readFileSync(legacy,"utf8"):"";
+  if(!legacySource.includes(`redirect("${target}")`))nativeErrors.push(`Legacy Route leitet nicht auf ${target} weiter: ${legacy}`);
+}
+const nativeLegacy=fs.readFileSync("mobile/app/(tabs)/athlete.tsx","utf8");
+if(!nativeLegacy.includes('<Redirect href="/profile"/>'))nativeErrors.push("Die alte native Profilroute leitet nicht auf /profile weiter.");
+
 if(missing.length||nativeErrors.length){
   console.error("Navigation ist nicht vollständig:");
   for(const page of missing)console.error("  Member Seite ohne MemberGuard: "+page);

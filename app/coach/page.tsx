@@ -17,7 +17,7 @@ export default async function CoachPage() {
     publishedCoachBrief(user.subscriptionTier),
     prisma.videoFeedback.findFirst({
       where:{athleteId:user.id,status:"REVIEWED",reviewedAt:{not:null}},
-      orderBy:{reviewedAt:"desc"},select:{reviewedAt:true,annotations:true},
+      orderBy:{reviewedAt:"desc"},select:{reviewedAt:true,annotations:true,workout:{select:{title:true,completedAt:true}}},
     }),
   ]);
   const canWrite = user.role === "ATHLETE";
@@ -53,6 +53,7 @@ export default async function CoachPage() {
           {feedback?.coachNote && <blockquote>{feedback.coachNote}</blockquote>}
           {feedback?.nextSession?.focus && <strong>{feedback.nextSession.focus}</strong>}
           {feedback?.nextSession?.advice && <p>{feedback.nextSession.advice}</p>}
+          {review?.workout && <p className="bd-feedback-session"><Copy text="Verknüpft mit"/> · {review.workout.title} · <LocalizedValue value={review.workout.completedAt} format="toLocaleDateString"/></p>}
           {canSeeDay && <Link prefetch={false} href="/journey/today" className="bd-text-link"><Copy text="Tagesplan ansehen"/></Link>}
         </> : brief ? <>
           <div className="bd-letter-kicker"><span className="bd-kicker"><Copy text="VOM COACH"/></span>
@@ -79,6 +80,7 @@ export default async function CoachPage() {
         </details>}
       </aside>
     </div>
+    <section className="bd-coach-services"><Link href="/coach/events"><span className="bd-kicker"><Copy text="TERMINE"/></span><strong><Copy text="Coaching-Termine"/></strong><small><Copy text="Treffen und Videoanrufe"/></small></Link><Link href="#coach-dialogue"><span className="bd-kicker"><Copy text="NACHRICHTEN"/></span><strong><Copy text="Persönliche Kommunikation"/></strong><small><Copy text="Direkt mit deinem Coach"/></small></Link><Link href="/training#verlauf"><span className="bd-kicker"><Copy text="TRAININGSFEEDBACK"/></span><strong><Copy text="Rückmeldungen zu Einheiten"/></strong><small><Copy text="Feedback bleibt bei deinem Training"/></small></Link></section>
     {allowed ? <CoachClient userId={user.id} initial={messages} initialCursor={recent.length > 40 ? messages[0].id : null} canWrite={canWrite} initialVideoConsent={consent?.granted??false}/> :
       <section className="bd-coach-locked" id="coach-dialogue">
         <div><span className="bd-kicker">PRO</span><h2><Copy text="Persönlicher Austausch"/></h2><p><Copy text="Schick deinem Coach eine Frage, eine Sprachnachricht oder ein Technikvideo."/></p></div>

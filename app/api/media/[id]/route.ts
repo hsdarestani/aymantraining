@@ -1,8 +1,9 @@
 import {inspectJourneyMediaAccess} from "../../../../lib/journey-service";
 import {canReadLegacyExerciseVideo} from "../../../../lib/legacy-media-access";
 import {canCoachAccess} from "../../../../lib/coach-access";
+import {NextResponse} from "next/server";
 import {prisma} from "../../../../lib/db";
-import {errorJson,requireApiUser} from "../../../../lib/http";
+import {errorJson,isSameOrigin,requireApiUser} from "../../../../lib/http";
 import {getPrivateObject,InvalidMediaRange} from "../../../../lib/storage";
 
 export async function GET(request:Request,{params}:{params:Promise<{id:string}>}){
@@ -41,7 +42,8 @@ export async function GET(request:Request,{params}:{params:Promise<{id:string}>}
     }))return errorJson("Video benötigt PRO und eine gültige Trainingszuordnung.",403);
   }else if(!publicExercise){
     const user=await requireApiUser();if(!user)return errorJson("Nicht angemeldet.",401);
-    let allowed=asset.ownerId===user.id||asset.relatedUserId===user.id||user.role==="ADMIN"||(user.role==="COACH"&&await canCoachAccess(user,asset.relatedUserId||asset.ownerId));
+    let allowed=asset.ownerId===user.id||asset.relatedUserId===user.id||user.role==="ADMIN"||(user.role==="COACH"&&asset.kind!=="PROGRESS_PHOTO"&&await canCoachAccess(user,asset.relatedUserId||asset.ownerId));
+    if(user.role==="COACH"&&asset.kind==="PROGRESS_PHOTO"&&asset.coachVisible&&await canCoachAccess(user,asset.relatedUserId||asset.ownerId))allowed=true;
     if(!allowed&&asset.kind==="VOICE_MESSAGE"){
       const brief=await prisma.coachBrief.findFirst({where:{mediaId:asset.id,publishAt:{lte:new Date()},OR:[{expiresAt:null},{expiresAt:{gt:new Date()}}]},orderBy:{publishAt:"desc"}});
       const rank:Record<string,number>={FREE:0,PRO:1,ELITE:2};
@@ -71,4 +73,17 @@ export async function GET(request:Request,{params}:{params:Promise<{id:string}>}
     if(error instanceof InvalidMediaRange)return new Response(null,{status:416,headers:{"content-range":`bytes */${error.size}`,"accept-ranges":"bytes"}});
     return errorJson("Datei nicht verfügbar.",404);
   }
+}
+
+export async function PATCH(request:Request,{params}:{params:Promise<{id:string}>}){
+  if(!isSameOrigin(request))return errorJson("Ungültige Anfrage.",403);
+  const user=await requireApiUser();if(!user)return errorJson("Nicht angemeldet.",401);
+  const {id}=await params;
+  const asset=await prisma.mediaAsset.findUnique({where:{id},select:{id:true,ownerId:true,relatedUserId:true,kind:true}});
+  if(!asset)return errorJson("Datei nicht gefunden.",404);
+  if(user.role!=="ATHLETE"||asset.kind!=="PROGRESS_PHOTO"||asset.ownerId!==user.id)return errorJson("Keine Berechtigung.",403);
+  const body=await request.json().catch(()=>null);
+  if(typeof body?.coachVisible!=="boolean")return errorJson("Ungültige Sichtbarkeit.",422);
+  const updated=await prisma.mediaAsset.update({where:{id},data:{coachVisible:body.coachVisible}});
+  return NextResponse.json({ok:true,coachVisible:updated.coachVisible});
 }

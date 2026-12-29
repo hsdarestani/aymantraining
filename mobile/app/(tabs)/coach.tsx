@@ -240,8 +240,10 @@ export default function Coach() {
           <Text style={s.dispatchCopy}><Copy text={guidance || "Halte im Tagescheck fest, wie du dich fühlst und was du im Training brauchst."}/></Text>
           {hasPersonalFeedback && latest?.coachNote && latest.coachNote !== guidance &&
             <Text style={s.dispatchCopy}>{latest.coachNote}</Text>}
+          {latest?.workoutTitle && <Text style={field.sub}><Copy text="Verknüpft mit"/> · {latest.workoutTitle}</Text>}
         </View>
         <View style={s.links}>
+          <Row title="Termine und Videoanrufe" onPress={()=>router.push("/events")}/>
           {daily && !daily.coach.assigned && <Text style={field.sub}><Copy text="Noch kein Coach zugewiesen"/></Text>}
           {daily?.recovery?.needsCheckIn !== false && <FieldAction label="Tagescheck starten" onPress={() => router.push({pathname:"/focus",params:{check:"1"}})}/>}
           {note && (hasPersonalFeedback || note.mediaId) && <FieldLink label="Coachbriefing öffnen" onPress={() => router.push("/coach-brief")}/>}
