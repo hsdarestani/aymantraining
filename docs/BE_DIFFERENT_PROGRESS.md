@@ -230,3 +230,10 @@ Read-only 52590415806 job 162730157798 decoded the AAB protobuf package com.smar
 
 - Cross-checked the observed `Native Store 63TW4TCZ2D` profile suffix against Publisher's dedicated `ensure_be_different_ios_signing_bundle` implementation. It is the prefix of the managed Apple Distribution certificate resource ID, not a conflicting Team ID.
 - The special BE DIFFERENT signing function creates four certificate-scoped App Store profiles for `BEDIFFERENT`, `widget`, `watch`, and `watchwidget`; it enables HealthKit and Push Notifications on the main app bundle. This matches the targets and profile names appearing in the active build log. No signing credential/profile change is indicated.
+
+
+### iOS native release script validated · 29 December 2026
+
+- Verified the active Publisher job runs the exact app-owned command `bash mobile/scripts/build-ios.sh` after checking out source commit `384070cd6d90cb961bd1c18eb59841b41fd744b5`.
+- Reviewed `mobile/scripts/build-ios.sh`: it explicitly sets `APPLE_PUSH_ENV=production`, maps `IOS_TEAM_ID` to `APPLE_TEAM_ID`, consumes the job-scoped `IOS_TARGET_PROFILES_JSON` to assign Manual Distribution signing per Xcode target, and writes App Store Connect ExportOptions using `IOS_BUNDLE_PROFILES_JSON`. It archives for `generic/platform=iOS`, exports the signed IPA, and fails if no IPA is produced.
+- This confirms the manual adapter's environment variables are consumed by the app's native release script; the production APNs entitlement and per-target provisioning are not relying on the default development configuration. No app or signing change is needed.
