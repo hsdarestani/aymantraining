@@ -148,3 +148,7 @@ Publisher 52565902377 job 162644960512 stopped at 16:57:40 UTC on Native App Che
 ### Isolate Native App Check attempt 1 failure
 
 [Job 162644960630](https://github.com/hsdarestani/aymantraining/actions/runs/52565902390/job/162644960630) failed at 16:56:51 UTC linking watch.debug.dylib for Debug-watchsimulator x86_64. Xcode 16.4 reported `watch_dependency_info.dat: empty operand` in generated DerivedData. Attempt 2 on 384070cd6d90cb961bd1c18eb59841b41fd744b5 is already rebuilding with fresh DerivedData on a separate runner. Keep all companion checks. Publisher attempt 1 never reached the queue step.
+
+### Verify linker collision and host pins before rollout
+
+The two x86_64 clang link commands for watch.debug.dylib and __preview.dylib both write the same watch_dependency_info.dat. This is consistent with a concurrent write. Attempt 2 is past the original failure time and still compiling. Host PR 106 remains open and clean at 6a3f99c0334f2f07111a74b7655eabb71be09d4d, only .github/workflows/bedifferent-1.3.12-b33-release.yml changed. Host django 52556293947 and QA 52555720194 passed with the pinned SHAs. Main tree matches 9e718a9b3c12354b1925f4ce0e379e9b18ee3d15. The workflow checks backup, schema, authenticated sessions and sibling services, still pending execution. Wait for both remaining main gates before merge.
