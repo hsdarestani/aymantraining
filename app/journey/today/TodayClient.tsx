@@ -38,7 +38,7 @@ export default function TodayClient(){
    <span className="eyebrow"><Copy text="ERHOLUNG & TAGESFORM"/></span><h2><Copy text="Deine aktuelle Rückmeldung"/></h2>
    <p><Copy text={"Energie: "}/><Copy text={day.actual.energy??"Noch nicht eingetragen"}/><Copy text={" · Muskelgefühl: "}/><Copy text={day.actual.soreness??"Noch nicht eingetragen"}/></p>
    <p><Copy text={"Schlaf: "}/>{day.actual.sleepMinutes==null?<Copy text="Keine verfügbaren Messwerte"/>:<>{Math.round(day.actual.sleepMinutes/6)/10} <Copy text="Stunden"/></>}</p>
-   <p><Copy text={day.recovery.note}/></p><Link href="/checkin" style={{color:"#d4ff00"}}><Copy text={"TAGESCHECK ÖFFNEN →"}/></Link>
+   <p><Copy text={day.recovery.note}/></p><Link href="/daily-check" style={{color:"#d4ff00"}}><Copy text={"TAGESCHECK ÖFFNEN"}/></Link>
   </section>
   <section className="panel" style={{padding:25}}>
    <span className="eyebrow"><Copy text="DIREKT VOM TRAINER"/></span><h2><Copy text="Was du als Nächstes beachten sollst"/></h2>

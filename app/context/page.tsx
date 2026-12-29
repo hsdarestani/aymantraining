@@ -1,6 +1,3 @@
-import Link from "next/link";
-import {requireUser} from "../../lib/auth";
-import {Copy} from "../components/Locale";
-import ContextClient from "./ContextClient";
+import {redirect} from "next/navigation";
 export const dynamic="force-dynamic";
-export default async function ContextPage(){await requireUser();return <main className="bd-field bd-context"><header className="bd-context-head"><span className="bd-kicker"><Copy text="TRAINING"/></span><h1><Copy text="Planung, die zu deinem Alltag passt."/></h1><p><Copy text="Spieltag und Reisemodus beeinflussen dein Training, wenn du sie hier einträgst."/></p><Link className="bd-text-link" href="/training"><Copy text="← Zurück zu Training"/></Link></header><ContextClient/></main>}
+export default function ContextAlias(){redirect("/training/context")}

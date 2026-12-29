@@ -75,7 +75,7 @@ export default async function Lifestyle(){
         <div className="body-stats"><div><span><Copy text={"AKTIVE KCAL"}/></span><strong>{latest?.activeCalories==null?<Copy text="Keine Messung"/>:Math.round(latest.activeCalories)}</strong></div><div><span>VO2MAX</span><strong>{advanced?latest?.vo2max??<Copy text="Keine Messung"/>:"PRO"}</strong></div></div>
       </article>
       <LifestyleClient/>
-      <article className="panel different-line"><span className="eyebrow"><Copy text={"TAGESIMPULS"}/></span><blockquote>“{line}”</blockquote><Link className="secondary" href="/checkin"><Copy text={"TAGESCHECK"}/></Link></article>
+      <article className="panel different-line"><span className="eyebrow"><Copy text={"TAGESIMPULS"}/></span><blockquote>“{line}”</blockquote><Link className="secondary" href="/daily-check"><Copy text={"TAGESCHECK"}/></Link></article>
     </section>
   </main>;
 }

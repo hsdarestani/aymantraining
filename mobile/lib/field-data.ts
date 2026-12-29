@@ -1,4 +1,5 @@
 export type DayWorkout = {id: string; title: string; scheduledAt: string | null; completed?: boolean};
+export type TrainingProgram = {id: string; name: string; weekNumber: number} | null;
 export type RhythmDay = {offset: number; date: string; workouts: DayWorkout[]};
 
 export type Dashboard = {

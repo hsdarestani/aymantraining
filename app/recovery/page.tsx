@@ -23,7 +23,7 @@ export default async function RecoveryPage() {
     <header className="bd-recovery-head"><span className="bd-kicker"><Copy text="RECOVERY"/></span><h1><Copy text="Dein Körper. Deine Regeneration."/></h1><p><Copy text="Trainingsbereitschaft entsteht aus deinem Befinden, deiner Belastung und den Daten, die tatsächlich verfügbar sind."/></p></header>
     <section className="bd-recovery-check panel">
       <div><span className="eyebrow"><Copy text={daily.today.hasCheckIn ? "TAGESCHECK ERFASST" : "TAGESCHECK AUSSTEHEND"}/></span><h2><Copy text={daily.today.hasCheckIn ? "Dein Check-in ist gespeichert." : "Erfasse dein Wohlbefinden."}/></h2></div>
-      <Link href="/checkin" className="bd-action"><Copy text={daily.today.hasCheckIn ? "CHECK-IN ANSEHEN" : "CHECK-IN STARTEN"}/><span className="bd-action-mark" aria-hidden="true"/></Link>
+      <Link href="/daily-check" className="bd-action"><Copy text={daily.today.hasCheckIn ? "CHECK-IN ANSEHEN" : "CHECK-IN STARTEN"}/><span className="bd-action-mark" aria-hidden="true"/></Link>
     </section>
     <section className="bd-recovery-metrics" aria-label="Gesundheitsdaten">
       <div><span><Copy text="SCHLAF"/></span><strong>{value(sleep," h")}</strong><small><Copy text="letzte verfügbare Nacht"/></small></div>

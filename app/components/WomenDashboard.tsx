@@ -44,7 +44,7 @@ export default function WomenDashboard(props: Props) {
           <div><dt><Copy text="Energie"/></dt><dd>{props.energy == null ? <Copy text="Keine Angabe"/> : props.energy + " / 10"}</dd></div>
           <div><dt><Copy text="Schlaf"/></dt><dd>{props.sleep == null ? <Copy text="Keine Angabe"/> : <><LocalizedValue value={props.sleep}/> h</>}</dd></div>
         </dl>}
-        <Link className="bd-text-link" href="/checkin"><Copy text="Tagescheck öffnen"/></Link>
+        <Link className="bd-text-link" href="/daily-check"><Copy text="Tagescheck öffnen"/></Link>
       </section>
       {props.cycleEnabled && <section className="bd-women-card rhythm-link">
         <h2><Copy text="Privater Zykluskalender"/></h2>

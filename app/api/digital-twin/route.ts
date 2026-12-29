@@ -48,6 +48,8 @@ export async function GET(){
   recommendations,
   disclaimer:quality.projectionAllowed
     ? "Die Prognose ist eine Trenddarstellung und keine medizinische Vorhersage."
-    : "Für eine Trendprojektion fehlen noch vergleichbare Messpunkte an unterschiedlichen Tagen."
+    : quality.projectionPolicy === "UNAPPROVED"
+      ? "Eine Prognoseregel ist für dieses Produkt noch nicht freigegeben."
+      : "Für eine Trendprojektion fehlen noch vergleichbare Messpunkte an unterschiedlichen Tagen."
  });
 }

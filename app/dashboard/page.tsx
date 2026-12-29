@@ -90,7 +90,7 @@ export default async function Dashboard() {
         {!recommendation && !brief && <p><Copy text="Halte fest, wie du dich fühlst. Dein Tagescheck hilft bei der nächsten Einheit."/></p>}
         <div className="bd-signal-actions">
           <Link prefetch={false} className="bd-text-link" href="/coach"><Copy text="Zum Coach"/></Link>
-          {!(preference.enabled && preference.mode === "WOMEN" && !daily.today.hasCheckIn) && <Link prefetch={false} className="bd-text-link" href={daily.today.hasCheckIn ? dayPlan : "/checkin"}><Copy text={daily.today.hasCheckIn ? "Tagesplan" : "Tagescheck"}/></Link>}
+          {!(preference.enabled && preference.mode === "WOMEN" && !daily.today.hasCheckIn) && <Link prefetch={false} className="bd-text-link" href={daily.today.hasCheckIn ? dayPlan : "/daily-check"}><Copy text={daily.today.hasCheckIn ? "Tagesplan" : "Tagescheck"}/></Link>}
         </div>
       </aside>;
 
@@ -146,7 +146,7 @@ export default async function Dashboard() {
     <section className="bd-daily-goals" aria-label="Tagesziele">
       <header><span className="bd-kicker"><Copy text="TAGESZIELE"/></span><strong><Copy text="Was heute noch zählt"/></strong></header>
       <ol>
-        <li className={daily.today.hasCheckIn ? "done" : ""}><span aria-hidden="true">{daily.today.hasCheckIn ? "✓" : "○"}</span><div><strong><Copy text="Tagescheck"/></strong><small><Copy text={daily.today.hasCheckIn ? "Erfasst" : "Noch offen"}/></small></div><Link href="/checkin"><Copy text={daily.today.hasCheckIn ? "Ansehen" : "Starten"}/></Link></li>
+        <li className={daily.today.hasCheckIn ? "done" : ""}><span aria-hidden="true">{daily.today.hasCheckIn ? "✓" : "○"}</span><div><strong><Copy text="Tagescheck"/></strong><small><Copy text={daily.today.hasCheckIn ? "Erfasst" : "Noch offen"}/></small></div><Link href="/daily-check"><Copy text={daily.today.hasCheckIn ? "Ansehen" : "Starten"}/></Link></li>
         <li className={stepsToday != null && stepsToday >= stepTarget ? "done" : ""}><span aria-hidden="true">{stepsToday != null && stepsToday >= stepTarget ? "✓" : "○"}</span><div><strong><Copy text="Bewegungsziel"/></strong><small>{stepsToday == null ? <Copy text="Keine Messung verfügbar"/> : <><LocalizedValue value={stepsToday}/> / <LocalizedValue value={stepTarget}/> <Copy text="Schritte"/></>}</small></div><Link href="/recovery"><Copy text="Recovery"/></Link></li>
         <li><span aria-hidden="true">○</span><div><strong><Copy text="Aktive Regeneration"/></strong><small><Copy text="Noch kein Eintrag"/></small></div><Link href="/recovery"><Copy text="Öffnen"/></Link></li>
       </ol>

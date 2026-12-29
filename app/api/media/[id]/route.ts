@@ -81,7 +81,7 @@ export async function PATCH(request:Request,{params}:{params:Promise<{id:string}
   const {id}=await params;
   const asset=await prisma.mediaAsset.findUnique({where:{id},select:{id:true,ownerId:true,relatedUserId:true,kind:true}});
   if(!asset)return errorJson("Datei nicht gefunden.",404);
-  if(asset.kind!=="PROGRESS_PHOTO"||asset.ownerId!==user.id&&asset.relatedUserId!==user.id)return errorJson("Keine Berechtigung.",403);
+  if(user.role!=="ATHLETE"||asset.kind!=="PROGRESS_PHOTO"||asset.ownerId!==user.id)return errorJson("Keine Berechtigung.",403);
   const body=await request.json().catch(()=>null);
   if(typeof body?.coachVisible!=="boolean")return errorJson("Ungültige Sichtbarkeit.",422);
   const updated=await prisma.mediaAsset.update({where:{id},data:{coachVisible:body.coachVisible}});

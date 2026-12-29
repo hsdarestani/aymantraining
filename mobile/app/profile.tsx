@@ -45,7 +45,10 @@ export default function Profile(){
   try{await signOut()}
   finally{setBusy(false)}
  }
- const entries=[{label:"MEIN ZUGANG",detail:"Mitgliedschaft und Kontostatus",route:"/membership"}];
+ const entries=[
+  {label:"MEIN ZUGANG",detail:"Mitgliedschaft und Kontostatus",route:"/membership"},
+  {label:"EINSTELLUNGEN",detail:"Sprache, Mitteilungen, Datenschutz und Geräte",route:"/settings"},
+ ];
  return <Screen>
   {loading&&!user?<ActivityIndicator color={C.volt}/>:null}
   {user?<View style={s.identity}>

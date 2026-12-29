@@ -7,11 +7,11 @@ import { Check,Circle,LockKeyhole } from "lucide-react-native";
 import { FieldAction,FieldLink,FieldMast,FieldPage,FieldState,dateLabel,useFieldLocale } from "../../components/FieldKit";
 import { Copy } from "../../components/Locale";
 import { api } from "../../lib/api";
-import type { ChapterPreview,DayWorkout,JourneyOverview,LevelPreview } from "../../lib/field-data";
+import type { ChapterPreview,DayWorkout,JourneyOverview,LevelPreview,TrainingProgram } from "../../lib/field-data";
 import { levelLabel } from "../../lib/field-data";
 import { preloadCurrentPlanMedia } from "../../lib/media-cache";
 
-type Workout = DayWorkout & {completedAt: string | null; exercises: unknown[]; rpe: number | null};
+type Workout = DayWorkout & {completedAt: string | null; exercises: unknown[]; rpe: number | null; trainingPlan?: {id:string;name:string}|null};
 const levelCodes = ["READY", "AWAKE", "DIFFERENT", "BE_DIFFERENT", "TRULY_DIFFERENT"];
 const levelNotes = [
   "Grundlagen und Trainingsroutine.", "Technik und Struktur.", "Gezielt an deinen Zielen arbeiten.",
@@ -51,6 +51,7 @@ export default function Training() {
   const compact = width < 380;
   const [overview, setOverview] = useState<JourneyOverview | null>(null);
   const [workouts, setWorkouts] = useState<Workout[] | null>(null);
+  const [program, setProgram] = useState<TrainingProgram>(null);
   const [selection, setSelection] = useState<string | null>(null);
   const [enrollmentSelection, setEnrollmentSelection] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -59,9 +60,10 @@ export default function Training() {
   const [workoutError, setWorkoutError] = useState("");
   const enabled = process.env.EXPO_PUBLIC_JOURNEY_OVERVIEW_ENABLED !== "false";
   const load = useCallback(async (isActive: () => boolean = () => true) => {
-    const workoutsTask = api<{workouts: Workout[]}>("/api/workouts?history=1").then(value => {
+    const workoutsTask = api<{workouts: Workout[];program: TrainingProgram}>("/api/workouts?history=1").then(value => {
       if (!isActive()) return;
       setWorkouts(value.workouts);
+      setProgram(value.program);
       setWorkoutError("");
       void preloadCurrentPlanMedia().catch(() => undefined);
     }).catch(() => { if (isActive()) setWorkoutError("Dein Trainingsplan konnte nicht geladen werden."); });
@@ -87,6 +89,16 @@ export default function Training() {
   const available = (workouts ?? []).filter(workout => !workout.completedAt).reverse();
   const completed = (workouts ?? []).filter(workout => workout.completedAt);
   const nextWorkout = available[0];
+  const activeProgram = program ?? (nextWorkout?.trainingPlan ? {id:nextWorkout.trainingPlan.id,name:nextWorkout.trainingPlan.name,weekNumber:1} : null);
+  const weekStart = (date: Date) => { const value = new Date(date); value.setHours(0,0,0,0); value.setDate(value.getDate()-((value.getDay()+6)%7)); return value.toISOString().slice(0,10); };
+  const currentWeek = weekStart(new Date());
+  const weekGroups = Array.from((workouts ?? []).filter(workout => workout.scheduledAt).reduce((groups,workout) => {
+    const key=weekStart(new Date(workout.scheduledAt!));
+    const group=groups.get(key) ?? [];
+    group.push(workout);
+    groups.set(key,group);
+    return groups;
+  },new Map<string,Workout[]>())).sort(([a],[b]) => a.localeCompare(b)).slice(0,8);
   const testsEnabled = overview?.testsEnabled && process.env.EXPO_PUBLIC_JOURNEY_TESTS_ENABLED !== "false";
   const needsPlacement = enrollment?.state === "PENDING" && testsEnabled;
   const chapterReadyForTest = Boolean(testsEnabled && nextChapter?.testAvailable && nextChapter.mandatoryTotal != null &&
@@ -120,6 +132,22 @@ export default function Training() {
           <Text numberOfLines={1} style={s.nextWeek}>{weekTitle[2]}</Text>
         </View> : <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={[s.nextTitle, compact && s.nextTitleCompact]}><Copy text={title}/></Text>}
         <FieldAction label={nextLabel} onPress={openNext} />
+      </View>
+      <View style={s.programHero}>
+        <Text style={s.programKicker}><Copy text="AKTIVES PROGRAMM"/></Text>
+        <Text style={s.programTitle}><Copy text={activeProgram?.name ?? "Dein Trainingsprogramm"}/></Text>
+        <Text style={field.sub}>{activeProgram ? <><Copy text={`Woche ${activeProgram.weekNumber}`}/> · <Copy text="strukturierter Wochenplan"/></> : <Copy text="Ordne deine Einheiten nach Programmen und Wochen."/>}</Text>
+      </View>
+      <View style={s.weekSection}>
+        <Text style={s.sectionKicker}><Copy text="WOCHENPLAN"/></Text>
+        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={s.sectionTitle}><Copy text="Deine Einheiten nach Woche"/></Text>
+        {weekGroups.length ? weekGroups.map(([key,items],index) => <View key={key} style={s.weekCard}>
+          <View style={s.weekHead}><Text style={s.weekTitle}><Copy text={activeProgram && key===currentWeek ? `Woche ${activeProgram.weekNumber}` : `Woche ${index+1}`}/></Text><Text style={field.sub}>{items.length} <Copy text="Einheiten"/></Text></View>
+          {items.map(item => <Pressable key={item.id} accessibilityRole="button" onPress={() => router.push({pathname:"/workout/[id]",params:{id:item.id}})} style={s.weekRow}>
+            <View style={s.flex}><Text style={s.chapterTitle}><Copy text={item.title}/></Text><Text style={field.sub}>{item.scheduledAt ? dateLabel(item.scheduledAt,locale,{weekday:"short",day:"numeric",month:"short"}) : <Copy text="Ohne Termin"/>}</Text></View>
+            <Text style={[s.weekStatus,item.completedAt && s.weekStatusDone]}><Copy text={item.completedAt ? "Abgeschlossen" : item.id===nextWorkout?.id ? "Nächste Einheit" : "Geplant"}/></Text>
+          </Pressable>)}
+        </View>) : <Text style={field.sub}><Copy text="Sobald Einheiten geplant sind, erscheinen sie hier nach Wochen."/></Text>}
       </View>
       {enrollments.length > 1 && <View style={s.enrollment}>
         {enrollments.map(item => <Pressable key={item.id} accessibilityRole="button" accessibilityState={{selected: item.id === enrollment?.id}}
@@ -199,6 +227,18 @@ const getStyles = themedStyles((appearance) => {
   nextTitleCompact: {fontSize: 23, lineHeight: 27},
   nextHeading: {alignItems: "flex-start", gap: 3},
   nextWeek: {color: F.ink, fontFamily: "ManropeSemiBold", fontSize: 14, lineHeight: 20, backgroundColor: C.volt, paddingVertical: 3, paddingHorizontal: 8},
+  programHero: {marginHorizontal:20,marginTop:16,padding:18,borderRadius:18,backgroundColor:C.panel,borderWidth:1,borderColor:F.line,gap:6},
+  programKicker: {...field.type,color:F.signal},
+  programTitle: {fontFamily:"Archivo",fontSize:24,lineHeight:29,color:C.ink},
+  weekSection: {marginHorizontal:20,marginTop:24,gap:8},
+  sectionKicker: {...field.type,color:F.signal},
+  sectionTitle: {fontFamily:"Archivo",fontSize:23,lineHeight:27,color:F.chalk},
+  weekCard: {backgroundColor:C.panel,borderRadius:16,borderWidth:1,borderColor:F.line,overflow:"hidden"},
+  weekHead: {padding:14,flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:10,borderBottomWidth:1,borderColor:F.line},
+  weekTitle: {fontFamily:"ManropeSemiBold",fontSize:15,color:C.ink},
+  weekRow: {minHeight:58,paddingHorizontal:14,paddingVertical:9,flexDirection:"row",alignItems:"center",gap:10,borderBottomWidth:1,borderColor:F.line},
+  weekStatus: {color:F.signal,fontFamily:"ManropeSemiBold",fontSize:11,maxWidth:"36%",textAlign:"right"},
+  weekStatusDone: {color:F.muted},
   enrollment: {paddingHorizontal: 20, marginTop: 16, flexDirection: "row", flexWrap: "wrap", gap: 10},
   enrollmentChoice: {minHeight: 44, borderBottomWidth: 1, borderColor: F.line, justifyContent: "center"},
   track: {marginTop: 4, position: "relative"},

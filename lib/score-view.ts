@@ -11,6 +11,7 @@ export type ScoreQuality = {
   missingPillars: ScorePillar[];
   comparableHistory: boolean;
   projectionAllowed: boolean;
+  projectionPolicy: "UNAPPROVED" | "APPROVED";
   reason: string;
 };
 
@@ -30,14 +31,18 @@ export function scoreQuality(score: Pick<ScoreSnapshot, "completeness" | ScorePi
     sharedPillars = SCORE_PILLARS.filter(pillar => first[pillar] != null && last[pillar] != null).length;
   }
   const comparableHistory = dated.length >= 2 && sharedPillars >= 2;
-  const projectionAllowed = comparableHistory && completeness >= 60;
+  // The brief requires sufficient, comparable evidence but does not define a
+  // numeric threshold or an approved projection policy. Keep projections off
+  // until the product owner explicitly configures that policy in release.
+  const projectionPolicy = process.env.BD_SCORE_PROJECTION_POLICY === "approved" ? "APPROVED" : "UNAPPROVED";
+  const projectionAllowed = projectionPolicy === "APPROVED" && comparableHistory;
   const status = !score || completeness <= 0 ? "MISSING" : completeness < 100 ? "PRELIMINARY" : "COMPLETE";
   const reason = status === "MISSING"
     ? "Für einen BD Score fehlen noch Messdaten."
     : status === "PRELIMINARY"
       ? `${missingPillars.length} Leistungsbereiche sind noch nicht erfasst.`
       : "Alle Leistungsbereiche sind erfasst.";
-  return {status, completeness, missingPillars, comparableHistory, projectionAllowed, reason};
+  return {status, completeness, missingPillars, comparableHistory, projectionAllowed, projectionPolicy, reason};
 }
 
 // Keep the legacy `level` response key for older native clients, but it may

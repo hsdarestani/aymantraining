@@ -1,2 +1,4 @@
-export {default} from "../progress/page";
+import PerformanceHub from "../progress/PerformanceHub";
+
+export default PerformanceHub;
 export const dynamic = "force-dynamic";

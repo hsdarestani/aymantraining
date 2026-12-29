@@ -30,7 +30,9 @@ export async function POST(request:Request){
   const form=await request.formData();const file=form.get("file");
   const kind=String(form.get("kind")||"") as keyof typeof allowed;
   const relatedUserId=form.get("relatedUserId")?String(form.get("relatedUserId")):user.id;
-  const captureOrientation=form.get("captureOrientation")?String(form.get("captureOrientation")):null;
+  const rawOrientation=form.get("captureOrientation")?String(form.get("captureOrientation")):null;
+  const captureOrientation=rawOrientation&&["FRONT","SIDE","BACK"].includes(rawOrientation)?rawOrientation:null;
+  if(kind==="PROGRESS_PHOTO"&&rawOrientation&&!captureOrientation)return errorJson("Ungültige Foto Perspektive.",422);
   const coachVisible=kind==="PROGRESS_PHOTO"&&user.role==="ATHLETE"&&String(form.get("coachVisible"))==="true";
   const journeyUpload=form.get("scope")==="JOURNEY";
   if(!(file instanceof File)||!allowed[kind])return errorJson("Datei oder Typ ungültig.",422);

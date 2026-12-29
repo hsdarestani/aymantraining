@@ -14,24 +14,24 @@ Last updated: 2026-12-29
 
 | PDF section | Requirement | Status at this checkpoint | Implementation / evidence |
 |---|---|---|---|
-| 01 | Preserve BE DIFFERENT identity and improve the app as a system | In progress | Black/neon-yellow logo and typography remain. Unified product CSS layer is extended without rebuilding the app. |
+| 01 | Preserve BE DIFFERENT identity and improve the app as a system | Implemented in source; visual evidence pending | Black/neon-yellow logo and typography remain. Unified product CSS layer is extended without rebuilding the app. |
 | 02 | Main navigation Heute, Training, Performance, Recovery, Coach. Profile upper right | Implemented | `app/components/AppNav.tsx`, `app/profile/page.tsx`, mobile tabs and global mobile profile button. |
 | 03 | Dynamic Today overview with current state, next task, BD Score, daily goals | Implemented in source | Existing Today data is retained. BD Score quality is visible. Training days open training, rest days open Recovery, and match-day context opens preparation. Web and native Today now expose a single daily-goals block with check-in, measured movement target and Recovery actions. |
-| 04 | Program/week-oriented training instead of a flat list | Implemented on web, mobile review pending | Active program and week hero plus grouped week plan in `app/training/page.tsx`. Existing journey/program functionality is preserved. |
+| 04 | Program/week-oriented training instead of a flat list | Implemented in source; checks pass | Active program and week hero plus grouped week plan in `app/training/page.tsx` and the native Training tab. Existing journey/program functionality is preserved. |
 | 05 | Active session: checkmark completion, autosave, offline save/sync, rest timer, RPE explanation, technique media, previous values, unfinished-set confirmation, duration, Eigengewicht | Implemented on web; native regression checks pass | `app/training/[id]/WorkoutSession.tsx` and existing native session flow. Server completion still refuses incomplete required sets. |
 | 06 | Unify Performance and Digital Twin, tests, measurements, history, body, photos | Implemented on web and canonicalized | `/performance` is the canonical hub. `/athlete` redirects to it. Tests, measurements, timeline, records and body evidence are shown together. |
-| 07 | BD Score 0–100, missing data separate from poor performance, preliminary label, transparent dimensions, no unsupported projection/demo data | Implemented in source | `lib/score-view.ts`, `app/api/digital-twin/route.ts`, web Performance page and mobile Digital Twin. Projection is withheld until comparable history and 60% completeness. Each web dimension now has a clickable explanation tied to the existing scoring data sources. This threshold is an implementation policy and is documented for review. |
+| 07 | BD Score 0–100, missing data separate from poor performance, preliminary label, transparent dimensions, no unsupported projection/demo data | Implemented with release decision documented | `lib/score-view.ts`, `app/api/digital-twin/route.ts`, web Performance page and mobile Digital Twin. Projection is withheld by default because the brief defines no numeric sufficiency threshold or approved projection policy. It can only be enabled by an explicit release setting after owner approval. Each web dimension has a clickable explanation tied to existing scoring data sources. |
 | 08 | Recovery center with health data, routines, nutrition/fluid goals, check-in, no single readiness algorithm | Implemented | `app/recovery/page.tsx`, `app/api/recovery/route.ts`, mobile Recovery tab. Missing values remain `—`. |
-| 09 | Resolve Training Context into Performance goal, Training match/travel, Today daily goals, Training program | Implemented | `/context` now exposes goal, date, match day, travel mode and daily targets. Existing `contextualWorkout` adjusts match/travel sessions where supported. |
-| 10 | Guided progress photos, front/side/back, date comparison and interval, protected archive, coach visibility choice, only Performance → Body | Partially implemented | Mobile silhouette capture and perspective selector, web guided upload link, protected media, coach visibility field, and free two-date before/after selector with interval. Existing legacy photo entry remains available and needs final routing cleanup. |
-| 11 | Coach hub with messages, session-linked feedback, appointments and video calls | Partially implemented | Coach services cards and `/events` appointment/video-call page added. `VideoFeedback.workoutId` links feedback to completed sessions through journey submission and admin API. The coach inbox now lets a trainer select a completed unit when saving feedback. Existing message polling remains and needs authenticated live acceptance. |
-| 12 | Simplify Profile and move functions to the correct areas | Partially implemented | `/profile` is a compact identity/membership/settings hub. Recovery, Coach and Training links are explicit. Existing legacy profile surface still needs a final removal/redirect review. |
-| 13 | Unified design system, spacing, typography, cards, buttons, touch targets, terminology | In progress | Product CSS adds the specified dark/neon system, consistent card/button states, focus states, 20px margins and mobile touch sizing. Final screenshot comparison remains. |
-| 14 | Remove duplicate locations and define one primary location | In progress | Canonical Performance route, new five-area nav and context redistribution are in place. Remaining legacy links are being audited. |
-| 15 | Target architecture mapping | Partially implemented | Web and native routes now map to the five primary areas. Coach events and Profile routes are available. Full route inventory is being checked against the brief. |
-| 16 | Resolve technical observations from screenshots | Partially implemented | Score projection/data quality, old next workout selection, date labels, missing-data states, media visibility and offline paths were addressed. Authenticated message loading and production offline verification remain. |
-| 17 | Four-priority roadmap | In progress | Priorities 1 and 2 have broad implementation coverage. Priority 3 is in implementation. Priority 4 extensions are implemented where existing backend support exists. |
-| 18 | Position as Athlete Performance System, BD Score as the heart | In progress | Today, Training, Performance, Recovery and Coach now form the primary product structure. Final copy and release validation remain. |
+| 09 | Resolve Training Context into Performance goal, Training match/travel, Today daily goals, Training program | Implemented in source; authenticated acceptance pending | `/training/context` is the canonical editor for goals, dates, match day, travel mode and daily targets. `/context` remains a redirect for old links. Existing `contextualWorkout` adjusts match/travel sessions where supported. |
+| 10 | Guided progress photos, front/side/back, date comparison and interval, protected archive, coach visibility choice, only Performance → Body | Implemented in source; authenticated media acceptance pending | Mobile silhouette capture and perspective selector, canonical web route `/performance/body/photos`, protected media, coach visibility choice, and free two-date before/after selector with interval. The legacy photo route redirects to the canonical Performance → Body location. |
+| 11 | Coach hub with messages, session-linked feedback, appointments and video calls | Implemented in source; authenticated acceptance pending | Coach services cards and canonical `/coach/events` appointment/video-call page are backed by existing event APIs. `VideoFeedback.workoutId` links feedback to completed sessions through journey submission and admin API. The coach inbox lets a trainer select a completed unit when saving feedback. |
+| 12 | Simplify Profile and move functions to the correct areas | Implemented in source; authenticated acceptance pending | `/profile` is a compact identity, membership and settings hub. Web and native legacy profile surfaces no longer expose context, routines, health overview, appointments or community as a second profile location. Recovery, Coach and Training links remain in their primary areas. |
+| 13 | Unified design system, spacing, typography, cards, buttons, touch targets, terminology | Implemented in source; screenshot comparison pending | Product CSS and native styles use the specified dark/neon system, consistent card/button states, focus states, 20px web margins and mobile touch sizing. Language coverage now validates 1,351 fixed web labels and 425 native copy literals. |
+| 14 | Remove duplicate locations and define one primary location | Implemented in source; route audit passes | Performance, Training context, Coach events and guided photos each have one canonical route. Legacy web routes redirect, the old native profile route redirects to `/profile`, and `scripts/check-navigation.mjs` verifies these mappings. |
+| 15 | Target architecture mapping | Implemented in source; route checks pass | Web and native routes map to Heute, Training, Performance, Recovery and Coach. Profile remains an upper-right/global action. Canonical route mappings are checked by the navigation audit. |
+| 16 | Resolve technical observations from screenshots | Implemented in source; production verification pending | Score projection/data quality, old next-workout selection, date labels, missing-data states, media visibility, daily-check routing, offline paths and migration safety were addressed. Authenticated message loading, device synchronization and production offline verification remain blocked by missing access. |
+| 17 | Four-priority roadmap | Implemented in source; release gates pending | Priorities 1 and 2 are covered by the navigation, score, offline, weekly-training and autosave work. Priority 3 is covered by the unified design and copy checks. Priority 4 extensions are implemented where existing backend support exists. |
+| 18 | Position as Athlete Performance System, BD Score as the heart | Implemented in source; live release evidence pending | Today, Training, Performance, Recovery and Coach form the primary product structure, with BD Score and its data quality state at the center of Performance. Production and store evidence remain pending protected release gates. |
 
 ## Completed in the current checkpoint
 
@@ -52,69 +52,75 @@ Last updated: 2026-12-29
 - Added web Coach events/video-call hub backed by existing event APIs.
 - Added native Recovery route and updated native layout contract to the five primary tabs.
 - Added clickable BD Score dimension explanations and consolidated the native Today daily check into the daily-goals block.
+- Added canonical daily-check route and corrected all general Today/Recovery links away from the weekly Coach check.
+- Added native program/week grouping with active-program and current-week context in Training.
+- Consolidated legacy Performance, context, events, guided-photo and native profile routes behind canonical locations.
+- Added a non-destructive schema preflight to the protected migrator before `prisma db push`.
+- Added route-audit assertions for legacy redirects and completed fixed-copy catalog coverage for the new surfaces.
 
 ## Verification completed
 
 - Web `DATABASE_URL=postgresql://user:pass@localhost:5432/bedifferent npm run check` passed.
 - Remote Step 11 browser acceptance passed after verifying the FREE component-score boundary and the single PRO upgrade CTA.
-- Web production `npm run build` passed with existing autoprefixer warnings only.
+- Web production `DATABASE_URL=postgresql://user:pass@localhost:5432/bedifferent npm run build` passed with existing autoprefixer warnings only.
 - Mobile `npm run typecheck` passed.
 - Mobile `npm run check:layout` passed.
 - Mobile `npm run check:journeys` passed.
 - Mobile `npm run check:audio` passed.
-- `node scripts/check-navigation.mjs` passed with 70 guarded web pages and the native main navigation.
-- `node scripts/check-visible-copy.mjs` passed for 237 surface files.
-- `node scripts/test-workout-regressions.mjs` passed.
-- `node scripts/test-media-ranges.mjs` passed.
-- `node scripts/test-feature-contracts.mjs` passed with 20 feature and Terra contract assertions.
-- `node scripts/test-native-outbox.mjs` passed.
+- `node scripts/check-navigation.mjs` passed with 74 guarded web pages, canonical legacy redirects and the native main navigation.
+- `node scripts/check-visible-copy.mjs` passed for 246 surface files.
+- `node scripts/test-languages.mjs` passed with 3,321 catalog entries, 425 native literals and 1,351 fixed web labels.
+- `node scripts/test-feature-contracts.mjs` passed all 20 feature and Terra contract assertions.
+- `node scripts/test-media-ranges.mjs`, `test-workout-regressions.mjs`, `test-native-outbox.mjs` and `test-health-values.mjs` passed.
+- `node scripts/test-step15-release-request.mjs` passed the protected release contract.
 - `git diff --check` passed.
 
 ## Known limitations and genuine blockers
 
 - The execution environment has no production database, authenticated user session or device farm. Authenticated end-to-end workflows, real synchronization timing, coach message loading and production media access cannot be honestly marked verified here.
-- No production deployment has been performed. The schema adds nullable `VideoFeedback.workoutId` and defaulted `MediaAsset.coachVisible`/`captureOrientation`, so the protected deployment migration must run through the repository's existing release workflow.
+- No production deployment has been performed. The schema adds nullable `VideoFeedback.workoutId` and defaulted `MediaAsset.coachVisible`/`captureOrientation`. The migrator now generates a live `prisma migrate diff`, rejects destructive table/column/type operations before `prisma db push`, and then applies the additive schema through the existing protected deployment workflow.
 - Visual before/after screenshots of the live application require an authenticated browser/device session. The PDF screenshot contact sheet is retained outside the repository as the design reference.
-- The score projection rule (`>=2` shared pillars and `>=60%` completeness) is a conservative implementation policy because the brief forbids unsupported predictions. It should be confirmed against the product owner's scoring policy before release.
+- Score projection is intentionally disabled by default. The brief requires sufficient, comparable data but defines no numeric threshold or approved prediction rule. `BD_SCORE_PROJECTION_POLICY=approved` is an explicit release decision and must remain unset until the product owner approves the rule. No unsupported prediction is shown in the current build.
+- The latest native candidate run's Android job passed, while its iOS job was cancelled while waiting for the unavailable `macos-15` runner. The source workflow builds an iOS simulator candidate and does not constitute a Store submission.
 
 ## Exact next steps
 
-1. Poll the queued Actions runs and record final conclusions, diagnosing any failure without rerunning unrelated work.
-2. Add/update route and requirement tests for media visibility, linked feedback and no-projection responses.
-3. Complete the remaining Profile and legacy-link audit, then run authenticated acceptance if credentials are available.
-4. Capture responsive screenshots at web and native target widths when a valid authenticated surface is available.
-5. Prepare the protected deployment only after CI and migration review. Do not claim production release without live health verification.
+1. Push this checkpoint and poll the new PR Actions runs, inspecting only actual failures.
+2. Obtain an owner-provided authenticated browser/device session for athlete and coach acceptance, protected media, offline synchronization and responsive screenshots.
+3. Keep `BD_SCORE_PROJECTION_POLICY` unset unless the owner approves an explicit scoring rule.
+4. Run the existing protected migration and deployment workflow after owner approval, then verify the live domain and record the evidence.
+5. Investigate or restore the macOS runner and rerun only the cancelled iOS candidate job when the runner is available. Do not claim an iOS Store submission from the simulator candidate workflow.
 
 ## Release record
 
-- Local implementation head: `9c52205e37182a4df99530dc9b0d41dc941ee2d7`
-- Latest pushed remote source head: `184d8a930a125b35bbb0b7c331ac8daf09031bbd`
+- Local implementation head before this milestone: `8aad64db802db8e488fbf9e9eda1f0f32dc2fa7b`
+- Latest pushed remote source head: update immediately after this milestone commit.
 - Branch: `feature/be-different-optimization`
 - Pull request: [#55](https://github.com/hsdarestani/aymantraining/pull/55)
 - PR state: open, mergeable, not merged.
 - GitHub status API: no commit-status rows reported. The applicable Actions runs below were queried from the PR event for the latest pushed source head.
 
-### GitHub Actions for `184d8a930a125b35bbb0b7c331ac8daf09031bbd`
+### GitHub Actions for `8aad64db802db8e488fbf9e9eda1f0f32dc2fa7b`
 
 | Workflow | Run | State at checkpoint |
 |---|---:|---|
-| Step 03 Journey Integrity | [52414559818](https://github.com/hsdarestani/aymantraining/actions/runs/52414559818) | success |
-| Step 04 Onboarding Acceptance | [52414559889](https://github.com/hsdarestani/aymantraining/actions/runs/52414559889) | success |
-| Step 05 Coach Curriculum QA | [52414559969](https://github.com/hsdarestani/aymantraining/actions/runs/52414559969) | success |
-| Step 07 Chapter Journey QA | [52414559864](https://github.com/hsdarestani/aymantraining/actions/runs/52414559864) | success |
-| Step 08 Security and Activation Gate | [52414559767](https://github.com/hsdarestani/aymantraining/actions/runs/52414559767) | success |
-| Step 09 Daily Coach QA | [52414559794](https://github.com/hsdarestani/aymantraining/actions/runs/52414559794) | success |
-| Step 10 Score and Daily Profile QA | [52414559881](https://github.com/hsdarestani/aymantraining/actions/runs/52414559881) | success |
-| Step 11 Women Dashboard QA | [52414559894](https://github.com/hsdarestani/aymantraining/actions/runs/52414559894) | success |
-| Step 12 Private Cycle Journal QA | [52414559900](https://github.com/hsdarestani/aymantraining/actions/runs/52414559900) | success |
-| Step 12 Private Cycle QA | [52414559822](https://github.com/hsdarestani/aymantraining/actions/runs/52414559822) | success |
-| Step 13 Verified Streak and Milestones QA | [52414559774](https://github.com/hsdarestani/aymantraining/actions/runs/52414559774) | success |
-| Step 14 Accessible Celebrations QA | [52414559735](https://github.com/hsdarestani/aymantraining/actions/runs/52414559735) | success |
-| Step 15 Release Acceptance | [52414559895](https://github.com/hsdarestani/aymantraining/actions/runs/52414559895) | success |
-| Step 15 Native Store Candidates | [52414559809](https://github.com/hsdarestani/aymantraining/actions/runs/52414559809) | in progress — Android candidate build, iOS companion job queued |
-| Athlete experience checks | [52414559802](https://github.com/hsdarestani/aymantraining/actions/runs/52414559802) | success |
-| iOS review purchase path regression | [52414559887](https://github.com/hsdarestani/aymantraining/actions/runs/52414559887) | success |
-| Native phone review | [52414559772](https://github.com/hsdarestani/aymantraining/actions/runs/52414559772) | skipped by workflow conditions |
-| Native screen pairs | [52414559773](https://github.com/hsdarestani/aymantraining/actions/runs/52414559773) | skipped by workflow conditions |
+| Step 03 Journey Integrity | [52474778081](https://github.com/hsdarestani/aymantraining/actions/runs/52474778081) | success |
+| Step 04 Onboarding Acceptance | [52474778192](https://github.com/hsdarestani/aymantraining/actions/runs/52474778192) | success |
+| Step 05 Coach Curriculum QA | [52474777953](https://github.com/hsdarestani/aymantraining/actions/runs/52474777953) | success |
+| Step 07 Chapter Journey QA | [52474778149](https://github.com/hsdarestani/aymantraining/actions/runs/52474778149) | success |
+| Step 08 Security and Activation Gate | [52474777946](https://github.com/hsdarestani/aymantraining/actions/runs/52474777946) | success |
+| Step 09 Daily Coach QA | [52474778018](https://github.com/hsdarestani/aymantraining/actions/runs/52474778018) | success |
+| Step 10 Score and Daily Profile QA | [52474777987](https://github.com/hsdarestani/aymantraining/actions/runs/52474777987) | success |
+| Step 11 Women Dashboard QA | [52474778231](https://github.com/hsdarestani/aymantraining/actions/runs/52474778231) | success |
+| Step 12 Private Cycle Journal QA | [52474777835](https://github.com/hsdarestani/aymantraining/actions/runs/52474777835) | success |
+| Step 12 Private Cycle QA | [52474777950](https://github.com/hsdarestani/aymantraining/actions/runs/52474777950) | success |
+| Step 13 Verified Streak and Milestones QA | [52474778150](https://github.com/hsdarestani/aymantraining/actions/runs/52474778150) | success |
+| Step 14 Accessible Celebrations QA | [52474777822](https://github.com/hsdarestani/aymantraining/actions/runs/52474777822) | success |
+| Step 15 Release Acceptance | [52474778202](https://github.com/hsdarestani/aymantraining/actions/runs/52474778202) | success |
+| Step 15 Native Store Candidates | [52474777980](https://github.com/hsdarestani/aymantraining/actions/runs/52474777980) | failure because the iOS job was cancelled waiting for `macos-15`; Android passed |
+| Athlete experience checks | [52474778164](https://github.com/hsdarestani/aymantraining/actions/runs/52474778164) | success |
+| iOS review purchase path regression | [52474778249](https://github.com/hsdarestani/aymantraining/actions/runs/52474778249) | success |
+| Native phone review | [52474777991](https://github.com/hsdarestani/aymantraining/actions/runs/52474777991) | skipped by workflow conditions |
+| Native screen pairs | [52474778295](https://github.com/hsdarestani/aymantraining/actions/runs/52474778295) | skipped by workflow conditions |
 
-The next worker should poll run `52414559809` before changing source. If it completes successfully, update this table and the release record without creating another implementation commit. If it fails, inspect the failing job logs and make only the minimum source or workflow correction. No production deployment has been run from this branch.
+The latest verified checkpoint runs for `8aad64db802db8e488fbf9e9eda1f0f32dc2fa7b` are recorded below. No production deployment or store submission has been run from this branch.
