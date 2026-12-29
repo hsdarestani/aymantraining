@@ -7,20 +7,11 @@ import {Copy, LocalizedValue} from "../components/Locale";
 import ProgressClient from "./ProgressClient";
 import BeforeAfter from "./BeforeAfter";
 import ScoreTrace from "./ScoreTrace";
+import {pillarGuidance} from "../../lib/score-pillars";
 import {scoreQuality} from "../../lib/score-view";
 import {getPersonalRecords} from "../../lib/personal-records";
 
 export const dynamic = "force-dynamic";
-
-const pillarExplanations = {
-  strength: "Leistungstests, Referenznormen und mehrwöchige Trainingsdaten.",
-  endurance: "Leistungstests, Referenznormen und mehrwöchige Trainingsdaten.",
-  athleticism: "Leistungstests, Referenznormen und mehrwöchige Trainingsdaten.",
-  mobility: "Leistungstests, Referenznormen und mehrwöchige Trainingsdaten.",
-  recovery: "Schlaf, persönliche HRV- und Ruhepuls-Trends sowie dein Befinden.",
-  fuel: "Erfasste Ernährung, Protein- und Trinkmengen.",
-  consistency: "Planerfüllung und Tageschecks der letzten sieben Tage.",
-} as const;
 
 export default async function PerformanceHub() {
   const user = await requireUser();
@@ -83,7 +74,7 @@ export default async function PerformanceHub() {
       <header><span className="eyebrow"><Copy text="DIGITAL TWIN · BD SCORE"/></span><h2><Copy text="Dein Leistungsprofil"/></h2><p><Copy text="Fehlende Messwerte bleiben sichtbar. Ein Bereich ohne Messgrundlage wird nicht als schlechte Leistung bewertet."/></p></header>
       {details ? <>
         <div className="bd-pillar-list">
-          {([['strength','Kraft'],['endurance','Ausdauer'],['athleticism','Athletik'],['mobility','Beweglichkeit'],['recovery','Recovery'],['fuel','Ernährung'],['consistency','Konstanz']] as const).map(([key,label])=>{const n=latestScore?.[key]??null;return <div key={key}><span><Copy text={label}/></span><strong>{n == null ? "—" : n}</strong><small>{n == null ? <Copy text="Noch nicht erfasst"/> : <Copy text="Punkte · Berechnung aus deinen Daten"/>}</small><details><summary><Copy text="Berechnung verstehen"/></summary><p><Copy text={pillarExplanations[key]}/></p><p><Copy text="Fehlende Daten bleiben leer und werden nicht als schlechte Leistung bewertet."/></p></details></div>})}
+          {([['strength','Kraft'],['endurance','Ausdauer'],['athleticism','Athletik'],['mobility','Beweglichkeit'],['recovery','Recovery'],['fuel','Ernährung'],['consistency','Konstanz']] as const).map(([key,label])=>{const n=latestScore?.[key]??null;return <div key={key}><span><Copy text={label}/></span><strong>{n == null ? "—" : n}</strong><small>{n == null ? <Copy text="Noch nicht erfasst"/> : <Copy text="Punkte · Berechnung aus deinen Daten"/>}</small><details><summary><Copy text="Berechnung verstehen"/></summary><p><Copy text={pillarGuidance[key].basis}/></p><p><Copy text={pillarGuidance[key].action}/></p><p><Copy text="Fehlende Daten bleiben leer und werden nicht als schlechte Leistung bewertet."/></p></details></div>})}
         </div>
         <div className="bd-performance-explanation"><strong><Copy text="Prognose"/></strong>{quality.projectionAllowed ? <p><Copy text="Eine Trendprojektion ist mit den vorhandenen, vergleichbaren Messpunkten verfügbar."/></p> : <p><Copy text={quality.projectionPolicy === "UNAPPROVED" ? "Noch keine Prognose. Die Produktregel für ausreichende Daten ist noch nicht freigegeben." : "Noch keine Prognose. Dafür braucht es vergleichbare Messpunkte an unterschiedlichen Tagen."}/></p>}</div>
       </> : <div className="bd-performance-explanation"><strong><Copy text="Einzelwerte und Erklärungen sind PRO."/></strong><p><Copy text="FREE zeigt deinen aktuellen Gesamtwert. PRO zeigt alle Leistungsbereiche, deren Verlauf und die Erklärungen dahinter."/></p></div>}

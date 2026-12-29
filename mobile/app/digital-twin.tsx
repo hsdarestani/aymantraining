@@ -10,17 +10,22 @@ import { router } from "expo-router";
 import { Card,Eyebrow,SectionTitle } from "../components/Card";
 import { api } from "../lib/api";
 import { radius,themedStyles,useAppearance } from "../theme";
+import {radarPoints} from "../lib/radar-data";
 import AthleteTwin,{type TwinFocus} from "../components/AthleteTwin";
 
 const labels=[["strength","KRAFT"],["endurance","AUSDAUER"],["athleticism","ATHLETIK"],["mobility","BEWEGLICHKEIT"],["recovery","RECOVERY"],["fuel","FUEL"],["consistency","KONSTANZ"]] as const;
 const signal=(v:number,C:ReturnType<typeof useAppearance>["C"])=>v<60?{color:C.red,label:"ROT"}:v<80?{color:C.amber,label:"GELB"}:{color:C.green,label:"GRÜN"};
-function points(values:Record<string,number|null>,radius:number,cx=150,cy=150){return labels.map(([key],i)=>{const a=-Math.PI/2+i*2*Math.PI/labels.length;const r=radius*Math.max(0,Math.min(100,values[key]||0))/100;return `${cx+Math.cos(a)*r},${cy+Math.sin(a)*r}`}).join(" ")}
+function RadarSeries({values,color,forecast=false}:{values:Record<string,number|null>;color:string;forecast?:boolean}){
+ const points=radarPoints(labels.map(([key])=>key),values);
+ const complete=points.every(p=>p!==null);
+ return <>{complete?<Polygon points={points.map(p=>`${p!.x},${p!.y}`).join(" ")} fill={color+(forecast?"10":"25")} stroke={color} strokeWidth="2" strokeDasharray={forecast?"5 5":undefined}/>:points.map((p,i)=>{const next=points[(i+1)%points.length];return p&&next?<Line key={i} x1={p.x} y1={p.y} x2={next.x} y2={next.y} stroke={color} strokeWidth="2" strokeDasharray={forecast?"5 5":undefined}/>:null;})}{points.map((p,i)=>p?<Circle key={"point-"+i} cx={p.x} cy={p.y} r={3.5} fill={color}/>:null)}</>;
+}
 function Radar({current,target}:{current:Record<string,number|null>;target?:Record<string,number|null>|null}){useLocale();const {C}=useAppearance();
  return <Svg width="100%" height={330} viewBox="0 0 300 330">
   {[25,50,75,100].map(p=><Circle key={p} cx="150" cy="150" r={1.12*p} fill="none" stroke={C.line} strokeWidth="1"/>)}
   {labels.map(([_,label],i)=>{const a=-Math.PI/2+i*2*Math.PI/labels.length;const x=150+Math.cos(a)*112,y=150+Math.sin(a)*112;const tx=150+Math.cos(a)*145,ty=150+Math.sin(a)*145;return <Line key={"l"+i} x1="150" y1="150" x2={x} y2={y} stroke={C.line} strokeWidth="1"/>})}
-  {target&&<Polygon points={points(target,112)} fill={C.volt+"10"} stroke={C.volt+"66"} strokeWidth="2" strokeDasharray="5 5"/>}
-  <Polygon points={points(current,112)} fill={C.volt+"25"} stroke={C.volt} strokeWidth="3"/>
+  {target&&<RadarSeries values={target} color={C.dim} forecast/>}
+  <RadarSeries values={current} color={C.volt}/>
   {labels.map(([_,label],i)=>{const a=-Math.PI/2+i*2*Math.PI/labels.length;const tx=150+Math.cos(a)*142,ty=150+Math.sin(a)*142;return <SvgText key={label} x={tx} y={ty} fill={C.dim} fontSize="7" fontWeight="800" textAnchor="middle">{translate(label)}</SvgText>})}
  </Svg>;
 }
@@ -28,10 +33,11 @@ export default function DigitalTwin(){
   const appearance = useAppearance();
   const {C} = appearance;
   const s = getStyles(appearance);
+ const [expanded,setExpanded]=useState<string|null>(null);
  const [focus,setFocus]=useState<TwinFocus>("athleticism");
  const [d,setD]=useState<any>(null),[error,setError]=useState("");
  useEffect(()=>{api("/api/digital-twin").then(setD).catch(e=>setError(e.message||"Nicht verfügbar"))},[]);
- const trend=useMemo(()=>{if(!d?.history?.length)return 0;return d.history.at(-1).total-d.history[0].total},[d]);
+ const trend=useMemo(()=>{if(!d?.quality?.comparableHistory||d?.history?.length<2)return null;return d.history.at(-1).total-d.history[0].total},[d]);
  if(error)return <View style={s.safe}><ScrollView automaticallyAdjustKeyboardInsets keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}>
 
   <View style={s.animatedTwin}><AthleteTwin/><Text style={s.twinInfo}><Copy text="ANIMIERTE ILLUSTRATION · KEIN KÖRPERSCAN"/></Text></View>
@@ -46,8 +52,8 @@ export default function DigitalTwin(){
  </ScrollView></View>;
  return <View style={s.safe}><ScrollView automaticallyAdjustKeyboardInsets keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}>
 
-  <Card><View style={s.scoreRow}><View><Text style={s.score}>{d.current.total} <Text style={s.scale}>/ 100</Text></Text><Text style={[s.level,{color:signal(d.current.total,C).color}]}><Copy text={d.quality?.status === "PRELIMINARY" ? "VORLÄUFIG · " : ""}/><Copy text={d.current.level??"Noch nicht bestätigt"}/></Text><Text style={s.small}>{d.quality?.completeness ?? 0}% <Copy text="Daten erfasst"/></Text></View><View style={s.target}>{d.target?.score != null && <><Text style={s.targetLabel}><Copy text={"ZIEL"}/></Text><Text style={s.targetValue}>{d.target.score}</Text>{d.target.date&&<Text style={s.date}><LocalizedValue value={new Date(d.target.date)} format="toLocaleDateString"/></Text>}</>}</View></View><Radar current={d.current.pillars} target={d.target?.pillars}/><View style={s.signalList}>{labels.map(([key,label])=>{const raw=d.current.pillars[key],value=typeof raw==="number"?raw:null,state=value==null?{color:C.dim,label:"FEHLT"}:signal(value,C);return <View style={s.signalRow} key={key}><View style={[s.signalDot,{backgroundColor:state.color}]}/><Text style={s.signalName}><Copy text={label}/></Text><Text style={s.signalValue}>{value==null?"—":value}</Text><Text style={[s.signalState,{color:state.color}]}><Copy text={state.label}/></Text></View>})}</View><Text style={s.signalGuide}><Copy text="Fehlende Messwerte werden nicht als schlechte Leistung gewertet. Tippe auf einen Bereich, um die Berechnungsgrundlage zu verstehen."/></Text></Card>
-  <View style={s.grid}><Card style={s.half}><Eyebrow><Copy text={"ENTWICKLUNG"}/></Eyebrow><Text style={trend>=0?s.good:s.bad}>{trend>=0?"+":""}{trend}</Text><Text style={s.small}><Copy text={"PUNKTE SEIT ERSTEM MESSPUNKT"}/></Text></Card><Card style={s.half}><Eyebrow><Copy text={"PROGNOSE"}/></Eyebrow>{d.target?.projected != null ? <><Text style={s.projected}>{d.target.projected}</Text><Text style={s.small}><Copy text={"NUR BEI VERGLEICHBAREN DATEN"}/></Text></> : <><Text style={s.noProjection}>—</Text><Text style={s.small}><Copy text={d.quality?.reason || "Noch nicht genügend vergleichbare Daten"}/></Text></>}</Card></View>
+  <Card><View style={s.scoreRow}><View><Text style={s.score}>{d.current.total} <Text style={s.scale}>/ 100</Text></Text><Text style={[s.level,{color:signal(d.current.total,C).color}]}><Copy text={d.quality?.status === "PRELIMINARY" ? "VORLÄUFIG · " : ""}/><Copy text={d.current.level??"Noch nicht bestätigt"}/></Text><Text style={s.small}>{d.quality?.completeness ?? 0}% <Copy text="Daten erfasst"/></Text></View><View style={s.target}>{d.target?.score != null && <><Text style={s.targetLabel}><Copy text={"ZIEL"}/></Text><Text style={s.targetValue}>{d.target.score}</Text>{d.target.date&&<Text style={s.date}><LocalizedValue value={new Date(d.target.date)} format="toLocaleDateString"/></Text>}</>}</View></View><Radar current={d.current.pillars} target={d.target?.pillars}/><View style={s.signalList}>{labels.map(([key,label])=>{const raw=d.current.pillars[key],value=typeof raw==="number"?raw:null,state=value==null?{color:C.dim,label:"FEHLT"}:signal(value,C);return <View key={key}><Pressable accessibilityRole="button" accessibilityState={{expanded:expanded===key}} style={[s.signalRow,{minHeight:44}]} onPress={()=>setExpanded(expanded===key?null:key)}><View style={[s.signalDot,{backgroundColor:state.color}]}/><Text style={s.signalName}><Copy text={label}/></Text><Text style={s.signalValue}>{value==null?"—":value}</Text><Text style={[s.signalState,{color:state.color}]}><Copy text={state.label}/></Text></Pressable>{expanded===key&&<View style={{padding:10,gap:5,backgroundColor:C.panel2}}><Text style={s.copy}><Copy text={d.pillarGuidance?.[key]?.basis??"Berechnungsgrundlage derzeit nicht verfügbar."}/></Text><Text style={s.copy}><Copy text={d.pillarGuidance?.[key]?.action??""}/></Text>{value==null&&<Text style={s.copy}><Copy text="Noch nicht erfasst"/></Text>}</View>}</View>})}</View><Text style={s.signalGuide}><Copy text="Fehlende Messwerte werden nicht als schlechte Leistung gewertet. Tippe auf einen Bereich, um die Berechnungsgrundlage zu verstehen."/></Text></Card>
+  <View style={s.grid}><Card style={s.half}><Eyebrow><Copy text={"ENTWICKLUNG"}/></Eyebrow><Text style={trend==null?s.noProjection:trend>=0?s.good:s.bad}>{trend==null?<Copy text="Keine Angabe"/>:(trend>=0?"+":"")+trend}</Text><Text style={s.small}><Copy text={"PUNKTE SEIT ERSTEM MESSPUNKT"}/></Text></Card><Card style={s.half}><Eyebrow><Copy text={"PROGNOSE"}/></Eyebrow>{d.target?.projected != null ? <><Text style={s.projected}>{d.target.projected}</Text><Text style={s.small}><Copy text={"NUR BEI VERGLEICHBAREN DATEN"}/></Text></> : <><Text style={s.noProjection}>—</Text><Text style={s.small}><Copy text={d.quality?.reason || "Noch nicht genügend vergleichbare Daten"}/></Text></>}</Card></View>
   <Fold title="Körperprofil"><View style={s.body}><AthleteTwin compact light={appearance.light} focus={focus}/></View>
    <View accessibilityRole="tablist" style={{flexDirection:"row",flexWrap:"wrap",gap:6}}>
     {(["strength","athleticism","recovery"] as const).map(key=>

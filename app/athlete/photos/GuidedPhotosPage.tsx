@@ -2,6 +2,7 @@ import Link from "next/link";
 import {Copy} from "../../components/Locale";
 import {requireUser} from "../../../lib/auth";
 import {prisma} from "../../../lib/db";
+import PhotoVisibility from "./PhotoVisibility";
 import PhotoUploader from "./PhotoUploader";
 export const dynamic="force-dynamic";
 
@@ -15,7 +16,7 @@ export default async function GuidedPhotosPage(){
   <section className="panel" style={{marginTop:16}}>
    <span className="eyebrow"><Copy text="GALERIE"/></span>
    <div className="bd-private-photo-grid">
-    {items.length?items.map(x=><figure key={x.id}><img src={"/api/media/"+x.id} alt="" loading="lazy"/><figcaption>{x.captureOrientation==="SIDE"?"Seite":x.captureOrientation==="BACK"?"Hinten":"Vorne"} · {x.coachVisible?<Copy text="Coach freigegeben"/>:<Copy text="Privat"/>}</figcaption></figure>):<p className="muted"><Copy text="Noch keine privaten Fortschrittsbilder hochgeladen."/></p>}
+    {items.length?items.map(x=><figure key={x.id}><img src={"/api/media/"+x.id} alt="" loading="lazy"/><figcaption><Copy text={x.captureOrientation==="SIDE"?"Seite":x.captureOrientation==="BACK"?"Hinten":x.captureOrientation==="FRONT"?"Vorne":"Perspektive unbekannt"}/> · {x.ownerId===user.id?<PhotoVisibility id={x.id} initial={x.coachVisible}/>:<Copy text={x.coachVisible?"Coach freigegeben":"Privat"}/>}</figcaption></figure>):<p className="muted"><Copy text="Noch keine privaten Fortschrittsbilder hochgeladen."/></p>}
    </div>
   </section>
  </main>;
