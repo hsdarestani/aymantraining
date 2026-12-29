@@ -1,4 +1,4 @@
-export type DayWorkout = {id: string; title: string; scheduledAt: string | null; completed?: boolean};
+export type DayWorkout = {id: string; title: string; scheduledAt: string | null; startedAt?:string|null; completed?: boolean};
 export type TrainingProgram = {id: string; name: string; weekNumber: number} | null;
 export type RhythmDay = {offset: number; date: string; workouts: DayWorkout[]};
 
@@ -27,7 +27,7 @@ export type Dashboard = {
   wearable?: {date: string; source?: string; steps: number | null; sleepMinutes: number | null; hrv?: number | null} | null;
   differentLine?: string;
   recommendations?: {title: string; action: string; severity: string}[];
-  planning?: {nextMatchAt: string | null; travelModeUntil: string | null};
+  planning?: {nextMatchDate?:string|null;nextMatchAt: string | null; travelModeUntil: string | null};
 };
 
 export type ChapterPreview = {

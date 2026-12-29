@@ -113,7 +113,7 @@ export default function Progress() {
       value: measurement.weightKg!.toLocaleString(locale) + " kg"}] : []),
   ].sort((a, b) => Date.parse(b.date) - Date.parse(a.date)).slice(0, 8);
   return <FieldPage>
-    <FieldMast section="PERFORMANCE"/>
+    <FieldMast section="PERFORMANCE"/><FieldLink label="Zielwert und Zieldatum" onPress={()=>router.push("/performance-goals")}/>
     <FieldState loading={loading} error={error} retry={() => void load()}/>
     {!loading && <>
       {dash && <View style={s.wall}>

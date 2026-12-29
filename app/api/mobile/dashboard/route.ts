@@ -30,7 +30,7 @@ export async function GET(){
   prisma.scoreSnapshot.findFirst({where:{userId:user.id},orderBy:{date:"desc"}}),
   prisma.dailyCheck.findUnique({where:{userId_date:{userId:user.id,date:today}}}),
   prisma.wearableDaily.findFirst({where:{userId:user.id},orderBy:{date:"desc"}}),
-  prisma.workout.findFirst({where:{userId:user.id,completedAt:null,scheduledAt:{gte:new Date(Date.now()-43200000)}},include:{exercises:{include:{exercise:true},orderBy:{orderIndex:"asc"}}},orderBy:{scheduledAt:"asc"}}),
+  prisma.workout.findFirst({where:{userId:user.id,completedAt:null,scheduledAt:{gte:new Date()}},include:{exercises:{include:{exercise:true},orderBy:{orderIndex:"asc"}}},orderBy:{scheduledAt:"asc"}}),
   prisma.recommendation.findMany({where:{userId:user.id,date:today,sourceRule:{not:"cycle_context"}},orderBy:{createdAt:"desc"},take:3}),
   prisma.nutritionDaily.findUnique({where:{userId_date:{userId:user.id,date:today}}}),
   hasFeature(user.subscriptionTier,"coach_radar_full"),
@@ -38,8 +38,8 @@ export async function GET(){
   hasFeature(user.subscriptionTier,"wearable_advanced"),
   prisma.athleteContext.findUnique({where:{userId:user.id}}),
   prisma.workout.findMany({
-   where:{userId:user.id,scheduledAt:{gte:timelineStart,lt:timelineEnd}},
-   select:{id:true,title:true,scheduledAt:true,completedAt:true},
+   where:{userId:user.id,OR:[{scheduledAt:{gte:timelineStart,lt:timelineEnd}},{scheduledAt:null,startedAt:{gte:timelineStart,lt:timelineEnd}}]},
+   select:{id:true,title:true,scheduledAt:true,startedAt:true,completedAt:true},
    orderBy:{scheduledAt:"asc"}
   }),
   prisma.systemSetting.findUnique({where:{key:"different_lines"}}),
@@ -50,7 +50,7 @@ export async function GET(){
  const line=String(lines[Math.floor(Date.now()/dayMs)%Math.max(1,lines.length)]||"Heute zählt die nächste saubere Entscheidung.");
  const dayStrip=[-1,0,1].map(offset=>{
   const date=new Date(today.getTime()+offset*dayMs),key=date.toISOString().slice(0,10);
-  const workouts=timelineWorkouts.filter(w=>w.scheduledAt&&localDateKey(w.scheduledAt,dailyProfile.timeZone)===key).map(w=>({id:w.id,title:w.title,scheduledAt:w.scheduledAt,completed:Boolean(w.completedAt)}));
+  const workouts=timelineWorkouts.filter(w=>(w.scheduledAt??w.startedAt)&&localDateKey((w.scheduledAt??w.startedAt)!,dailyProfile.timeZone)===key).map(w=>({id:w.id,title:w.title,scheduledAt:w.scheduledAt,startedAt:w.startedAt,completed:Boolean(w.completedAt)}));
   return {offset,date:key,workouts};
  });
  return NextResponse.json({
@@ -82,6 +82,6 @@ export async function GET(){
    proteinTargetG:context?.proteinTargetG??130,
    sleepHours:dailyProfile.today.sleepHours
   },
-  planning:{nextMatchAt:context?.nextMatchAt??null,travelModeUntil:context?.travelModeUntil??null}
+  planning:{nextMatchAt:context?.nextMatchAt??null,nextMatchDate:context?.nextMatchAt?localDateKey(context.nextMatchAt,dailyProfile.timeZone):null,travelModeUntil:context?.travelModeUntil??null}
  },{headers:{"cache-control":"private, no-store"}});
 }

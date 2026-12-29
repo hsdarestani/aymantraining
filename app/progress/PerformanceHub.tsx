@@ -48,7 +48,7 @@ export default async function PerformanceHub() {
     <section className="bd-performance-board">
       <header>
         <span className="bd-kicker"><Copy text="ATHLETENPROFIL"/></span>
-        <h1><Copy text="Deine Entwicklung"/></h1>
+        <h1><Copy text="Deine Entwicklung"/></h1><Link className="bd-text-link" href="/performance/goals"><Copy text="Zielwert und Zieldatum"/></Link>
       </header>
       <div className="bd-scoreboard">
         <div className="bd-scoreboard-value">

@@ -4,6 +4,7 @@ import {prisma} from "../../lib/db";
 import {displayWorkoutTitle} from "../../lib/workout-title";
 import {currentCoach, publishedCoachBrief} from "../../lib/coach-context";
 import {getDailyProfile} from "../../lib/daily-profile-service";
+import {selectTodayWorkout} from "../../lib/today-workout";
 import {localDateKey} from "../../lib/daily-profile";
 import {displayJourneyLevel, JOURNEY_ONBOARDING_GOALS} from "../../lib/journey-onboarding";
 import {getDashboardPreference} from "../../lib/women-dashboard";
@@ -37,17 +38,17 @@ export default async function Dashboard() {
   const [scheduled, next, ongoing, recommendation] = await Promise.all([
     prisma.workout.findMany({
       where: {userId: user.id, scheduledAt: {gte: new Date(+today - dayMs - 14 * offsetHour), lt: new Date(+today + 2 * dayMs + 14 * offsetHour)}},
-      select: {id: true, title: true, scheduledAt: true, completedAt: true},
+      select: {id: true, title: true, scheduledAt: true, completedAt: true, startedAt:true, _count:{select:{exercises:true}}},
       orderBy: {scheduledAt: "asc"},
     }),
     prisma.workout.findFirst({
       where: {userId: user.id, completedAt: null, scheduledAt: {gte: new Date()}},
-      select: {id: true, title: true, scheduledAt: true, startedAt: true, _count: {select: {exercises: true}}},
+      select: {id: true, title: true, scheduledAt: true, startedAt: true, completedAt:true, _count: {select: {exercises: true}}},
       orderBy: {scheduledAt: "asc"},
     }),
     prisma.workout.findFirst({
-      where: {userId: user.id, completedAt: null, startedAt: {not: null}},
-      select: {id: true, title: true, scheduledAt: true, startedAt: true, _count: {select: {exercises: true}}},
+      where: {userId: user.id, completedAt: null, scheduledAt:null,startedAt: {gte:new Date(+today-14*offsetHour),lt:new Date(+today+dayMs+14*offsetHour)}},
+      select: {id: true, title: true, scheduledAt: true, startedAt: true, completedAt:true, _count: {select: {exercises: true}}},
       orderBy: {startedAt: "desc"},
     }),
     prisma.recommendation.findFirst({
@@ -56,22 +57,15 @@ export default async function Dashboard() {
       select: {title: true, action: true, sourceRule: true},
     }),
   ]);
-  // A session scheduled earlier today is still available, even after its start time.
-  const remainingToday = scheduled.find(w => !w.completedAt && w.scheduledAt && localDateKey(w.scheduledAt, daily.timeZone) === daily.date);
-  const todayWorkout = remainingToday && remainingToday.id !== next?.id && remainingToday.id !== ongoing?.id
-    ? await prisma.workout.findUnique({
-      where: {id: remainingToday.id},
-      select: {id: true, title: true, scheduledAt: true, startedAt: true, _count: {select: {exercises: true}}},
-    })
-    : null;
-  const workout = ongoing ?? todayWorkout ?? next;
+  // Today's action never promotes a stale session or future booking.
+  const workout = selectTodayWorkout([...scheduled,...(ongoing?[ongoing]:[])],daily.date,daily.timeZone);
   const coach = assignment?.coach.name;
   const goal = goals[0]?.type;
   const goalLabel = JOURNEY_ONBOARDING_GOALS.find(item => item.slug === goal)?.label ?? goal;
   const matchToday = context?.nextMatchAt ? localDateKey(context.nextMatchAt,daily.timeZone) === daily.date : false;
-  const stepsToday = wearable?.date && localDateKey(wearable.date,daily.timeZone) === daily.date ? wearable.steps : null;
+  const stepsToday = wearable?.date && wearable.date.toISOString().slice(0,10) === daily.date ? wearable.steps : null;
   const stepTarget = context?.stepTarget ?? 10000;
-  const dayPlan = matchToday ? "/training" : workout ? (process.env.JOURNEY_DAILY_ENABLED === "true" && user.role === "ATHLETE" ? "/journey/today" : "/training") : "/recovery";
+  const dayPlan = workout ? (process.env.JOURNEY_DAILY_ENABLED === "true" && user.role === "ATHLETE" ? "/journey/today" : "/training") : matchToday ? "/training" : "/recovery";
   const timeline = dayLabels.map((label, index) => {
     const date = new Date(+today + (index - 1) * dayMs);
     return {
@@ -132,6 +126,7 @@ export default async function Dashboard() {
           {workout.scheduledAt && <LocalizedValue value={workout.scheduledAt} options={{weekday:"short", hour:"2-digit", minute:"2-digit", timeZone:daily.timeZone}}/>}
           {workout.scheduledAt && " · "}{workout._count.exercises} <Copy text={workout._count.exercises===1?"Übung":"Übungen"}/>
         </p>}
+        {!workout&&next?.scheduledAt&&<Link className="bd-text-link" href={"/training/"+next.id}><Copy text="Nächster Termin"/> · <LocalizedValue value={next.scheduledAt} options={{weekday:"short",day:"numeric",month:"short",timeZone:daily.timeZone}}/></Link>}
         <Link prefetch={false} className="bd-action" href={workout ? "/training/" + workout.id : dayPlan}>
           <Copy text={workout ? (workout.startedAt ? "Training fortsetzen" : "Einheit öffnen") : matchToday ? "Vorbereitung öffnen" : "Recovery öffnen"}/>
           <span className="bd-action-mark" aria-hidden="true"/>
@@ -144,7 +139,7 @@ export default async function Dashboard() {
       </dl>
     </section>
     <section className="bd-daily-goals" aria-label="Tagesziele">
-      <header><span className="bd-kicker"><Copy text="TAGESZIELE"/></span><strong><Copy text="Was heute noch zählt"/></strong></header>
+      <header><span className="bd-kicker"><Copy text="TAGESZIELE"/></span><strong><Copy text="Was heute noch zählt"/></strong><Link href="/dashboard/goals" className="bd-text-link"><Copy text="Tagesziele bearbeiten"/></Link></header>
       <ol>
         <li className={daily.today.hasCheckIn ? "done" : ""}><span aria-hidden="true">{daily.today.hasCheckIn ? "✓" : "○"}</span><div><strong><Copy text="Tagescheck"/></strong><small><Copy text={daily.today.hasCheckIn ? "Erfasst" : "Noch offen"}/></small></div><Link href="/daily-check"><Copy text={daily.today.hasCheckIn ? "Ansehen" : "Starten"}/></Link></li>
         <li className={stepsToday != null && stepsToday >= stepTarget ? "done" : ""}><span aria-hidden="true">{stepsToday != null && stepsToday >= stepTarget ? "✓" : "○"}</span><div><strong><Copy text="Bewegungsziel"/></strong><small>{stepsToday == null ? <Copy text="Keine Messung verfügbar"/> : <><LocalizedValue value={stepsToday}/> / <LocalizedValue value={stepTarget}/> <Copy text="Schritte"/></>}</small></div><Link href="/recovery"><Copy text="Recovery"/></Link></li>

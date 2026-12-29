@@ -63,7 +63,7 @@ export default function DigitalTwin(){
        <Text style={s.copy}>{d.current.pillars[key]==null?<Copy text="Keine Angabe"/>:d.current.pillars[key]+" / 100"}</Text>
       </Pressable>)}
    </View><Text style={s.copy}><Copy text={"Gewicht"}/>{d.body?.weightKg??<Copy text="Keine Angabe"/>}<Copy text={"kg · Taille"}/>{d.body?.waistCm??<Copy text="Keine Angabe"/>}<Copy text={"cm · Körperfett"}/><Copy text={d.body?.bodyFat??"Keine Angabe"}/></Text></Fold>
-  <Pressable style={s.secondary} onPress={()=>router.push("/context")}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={s.secondaryText}><Copy text={"ZIEL UND KONTEXT ANPASSEN"}/></Text></Pressable>
+  <Pressable style={s.secondary} onPress={()=>router.push("/performance-goals")}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={s.secondaryText}><Copy text={"Zielwert und Zieldatum"}/></Text></Pressable>
   <Text style={s.disclaimer}><Copy text={d.disclaimer}/></Text>
  </ScrollView></View>;
 }
