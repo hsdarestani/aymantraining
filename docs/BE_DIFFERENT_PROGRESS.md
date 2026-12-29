@@ -274,3 +274,10 @@ Read-only 52590415806 job 162730157798 decoded the AAB protobuf package com.smar
 - Publisher's persisted build log now contains warnings from React Native Reanimated (`REAScreensHelper.m`, incomplete implementation warnings), after the earlier RNSVG compilation. These are compiler warnings, not fatal errors. The previous GitHub Actions log snapshot was stale; Publisher's own job log shows newer compilation output.
 - Android build 185 and submission 129 remain succeeded / `in_review`; exact artifact checksum, signing certificate and version identity still match.
 - No IPA, App Store Connect upload, or Apple submission exists yet. Keep the existing run 52590626030 active and continue monitoring.
+
+
+### iOS signing evidence and Swift build progress · 29 December 2026 · 19:51 UTC
+
+- Latest GitHub Actions log for job 162733988491 has progressed through native Reanimated framework compilation/signing and into the large `ExpoModulesCore` Swift compilation batch. This is further progress beyond RNSVG.
+- Xcode signed `RNReanimated.framework` with the existing temporary Publisher signing keychain and Apple Distribution certificate fingerprint (SHA-1) `8904F46466F7F292A81A6BD172F87D9DE59883EB`; the log shows `codesign` completing and the framework execution-policy registration succeeding.
+- Publisher job 1929 / build 184 remains `running`. The current log has only non-fatal React Native warnings; archive, IPA export and artifact upload are not yet confirmed.
