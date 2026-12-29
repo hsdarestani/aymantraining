@@ -260,3 +260,9 @@ Read-only 52590415806 job 162730157798 decoded the AAB protobuf package com.smar
 - Re-ran only the read-only verification job again (diagnostic job `162762236712` in run 52591552144). It successfully connected to Publisher and confirms job 1929 / build 184 is still `running`, with no new fatal error in its stored logs.
 - The same query independently revalidated Android build 185 and submission 129 as `in_review`; the AAB checksum, signing certificate and package/version/build remain exact.
 - The GitHub macOS log snapshot has not advanced beyond 19:34 UTC (last observed action was Xcode `ScanDependencies` for `React-RCTAppDelegate-dummy.o`), while the Publisher job remains running at 19:46 UTC. No duplicate job was started and no cancellation was issued. Keep the existing 90-minute workflow timeout in force; if it fails/times out, inspect Publisher job 1929 and reuse release 100 rather than creating another release.
+
+
+### iOS build resumed in log stream · 29 December 2026 · 19:47 UTC
+
+- A fresh Actions log fetch advanced beyond the earlier 19:34 snapshot: at 19:46:49 UTC Xcode was compiling the native `RNSVGClipPath.mm` target. This confirms the build had continued; the previous apparent pause was a stale log snapshot, not evidence that the runner was hung.
+- Publisher job 1929 / build 184 remains `running`; no fatal compiler or signing error is present in the latest observed output. Continue the existing run 52590626030; do not cancel or duplicate it.
