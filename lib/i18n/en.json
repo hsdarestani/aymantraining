@@ -3360,5 +3360,10 @@
   "Bitte mindestens einen Körperwert eintragen.": "Enter at least one body measurement.",
   "Körperfett": "Body fat",
   "BD Score": "BD Score",
-  "Körperwerte": "Body measurements"
+  "Körperwerte": "Body measurements",
+  "Abschluss wartet auf Synchronisierung.": "Completion awaiting sync.",
+  "Abschluss zurücknehmen": "Cancel queued completion",
+  "Synchronisierung fehlgeschlagen.": "Sync failed.",
+  "Offline-Speicher konnte nicht gelesen werden.": "Offline storage could not be read.",
+  "Wird geladen…": "Loading…"
 }

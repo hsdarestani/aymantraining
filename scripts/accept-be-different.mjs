@@ -256,10 +256,15 @@ try{
   await capture("session-390");
   await page.locator(".set-grid").evaluate(e=>scrollTo({top:scrollY+e.getBoundingClientRect().top-80,behavior:"instant"}));
   await capture("sets-390");
+  await ctx.setOffline(true);
   page.once("dialog", dialog=>dialog.accept("7"));
   await page.locator(".finish-workout").click();
+  await expect(page.getByText("Abschluss wartet auf Synchronisierung.",{exact:true})).toBeVisible();
+  assert.equal((await db.workout.findUnique({where:{id:active.id}})).completedAt,null);
+  await ctx.setOffline(false);
   await expect.poll(async()=>!!(await db.workout.findUnique({where:{id:active.id}})).completedAt).toBe(true);
-  await page.waitForFunction(()=>location.pathname==="/dashboard"||[...document.querySelectorAll("main h2")].some(h=>h.textContent.includes("Abwärmen")));
+  await expect(page.locator(".finish-workout")).toHaveText("ABGESCHLOSSEN");
+  console.log("PASS offline finish remains pending until authenticated server confirmation");
   await visit("/coach/events");
   await expect(page.getByText("Technikbesprechung",{exact:true}).first()).toBeVisible();
   await capture("events-390");
