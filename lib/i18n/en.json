@@ -3374,5 +3374,17 @@
   "Profilbild ist zu groß.": "Profile photo is too large.",
   "Bitte wähle ein Bild bis 5 MB.": "Choose an image up to 5 MB.",
   "Bitte wähle ein JPEG-, PNG- oder WebP-Bild.": "Choose a JPEG, PNG or WebP image.",
-  "Profilbild konnte nicht gelesen werden.": "Profile photo could not be read."
+  "Profilbild konnte nicht gelesen werden.": "Profile photo could not be read.",
+  "Kamera nicht verfügbar.": "Camera unavailable.",
+  "Kamera nicht verfügbar. Du kannst ein Bild auswählen.": "Camera unavailable. You can choose an image.",
+  "Kamera schließen": "Close camera",
+  "Kamera öffnen": "Open camera",
+  "Blick zur Kamera.": "Face the camera.",
+  "Seitlich zur Kamera stehen.": "Stand sideways to the camera.",
+  "Rücken zur Kamera.": "Face away from the camera.",
+  "Für vergleichbare Fortschritte fotografiere dich in derselben Position.": "For comparable progress, photograph yourself in the same position.",
+  "Vorne": "Front",
+  "Seite": "Side",
+  "Hinten": "Back",
+  "Silhouette ausrichten und möglichst gleich beleuchten.": "Align with the silhouette and keep the lighting as consistent as possible."
 }

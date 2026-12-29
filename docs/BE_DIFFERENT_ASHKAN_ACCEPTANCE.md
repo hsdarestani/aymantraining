@@ -53,7 +53,7 @@ Target baseline: released 1.3.12 (33), main `384070cd6d90cb961bd1c18eb59841b41fd
 | 43 | 12,18 | Goal/date at Performance, match/travel at Training, daily goals Today | S | C dedicated editors, regression ensures independent PATCH fields, no unrelated travel expiry changed. |
 | 44 | 12,21 | Match day influences planning when supported | S | Existing server `contextual-workout.ts` reduces sets/RPE; G web uses effective sets, I exposes reason. Live synthetic match-day session not yet tested. |
 | 45 | 12,21 | Travel availability affects plan where supported | P | Travel context and equipment-free preference; I handles explicit no-equipment names. No automatic alternative workout substitution because no safe coach-approved choice/contract. |
-| 46 | 14,21 | Guided silhouette and front/side/back capture | P | Native camera guide and orientation present; no physical camera capture review or distinct side/back silhouettes proven. Web file upload is not guided camera capture. |
+| 46 | 14,21 | Guided silhouette and front/side/back capture | S | K: browser camera guide and explicit three perspective instructions, native side guide and 44dp selectors, optional private upload. Browser synthetic camera test added; physical camera remains unverified. |
 | 47 | 14 | Free choice of two dates, interval, slider, same orientation | S | B: web/native arbitrary dates, matching perspectives, slider; actual interactive/native photo comparison retest not completed. |
 | 48 | 14 | Protected photo archive and per-photo coach permission | T | E/F: owner/private media, foreign denial, grant/revoke with actual API. |
 | 49 | 14,18 | Photo archive primary location Performance → Body | T | F: old archive route redirected; new canonical link. |
@@ -66,12 +66,12 @@ Target baseline: released 1.3.12 (33), main `384070cd6d90cb961bd1c18eb59841b41fd
 | 56 | 17,20–21 | OFFEN wrapping, consistent date/copy, actionable errors, minimum touch targets | P | F: six browser sizes and no overflow; locale/copy checks and native layout guard. Final device QA at 320/360/375/430 dp + accessibility enlarged text and global error survey pending. |
 | 57 | 20–22 | Journey available or accurate empty/error state; sync/missing/error distinction | P | Journey-specific CI and source checks, pending offline messages/recovery and end-to-end authenticated journey/native account scenarios. No claim that every prior screenshot error has disappeared in production. |
 
-## Coverage at checkpoint J (no production change)
+## Coverage at checkpoint K (no production change)
 
-- Functional/source coverage: 48/57 = 84.2%; no partial credit.
+- Functional/source coverage: 49/57 = 86.0%; no partial credit.
 - Related authenticated web/API evidence: 29/57 = 50.9% (earlier identified revisions, **not** final-head native or final-release certification).
-- Source-only or local tests: 19/57 = 33.3%.
-- Partial/unresolved: 9/57 = 15.8%.
+- Source-only or local tests: 20/57 = 35.1%.
+- Partial/unresolved: 8/57 = 14.0%.
 - Final production coverage for A–I is not asserted; deployed release 33 was explicitly left unchanged.
 
 ## Release safety and next worker
@@ -79,4 +79,4 @@ Target baseline: released 1.3.12 (33), main `384070cd6d90cb961bd1c18eb59841b41fd
 - A–I checkpoint trail: see [BE_DIFFERENT_PROGRESS.md](BE_DIFFERENT_PROGRESS.md). No merge, service restart, schema apply outside disposable workflow, version change, publication or store submission.
 - Verify latest PR head/tree and run list first. In-flight runs canceled by newer checkpoints are not failures and not passes. Work packages G–I changed runtime, so rerun isolated authenticated acceptance and native candidate gates on the final head.
 - Do not use prior release 33 simulator screenshots to certify new A–I changes. Native physical device coverage (airplane-mode cold boot/reconnect, camera, media playback, coach/video link, wearables, font scaling) is not established by transpile/source tests. Complete on isolated fixtures or authorized QA accounts only.
-- Review remaining P items: strict required set policy vs PDF override; PWA offline downloaded plans; product-approved travel alternatives; guided side/back capture; live video call; global demo/copy/design and authenticated journey review. Forecast policy remains unset—not a defect to fill with invented metrics. If Ashkan approves scope/policy, implement minimal explicit changes and tests in this branch.
+- Review remaining P items: strict required set policy vs PDF override; PWA offline downloaded plans; product-approved travel alternatives; physical guided capture QA; live video call; global demo/copy/design and authenticated journey review. Forecast policy remains unset—not a defect to fill with invented metrics. If Ashkan approves scope/policy, implement minimal explicit changes and tests in this branch.
