@@ -237,3 +237,12 @@ Read-only 52590415806 job 162730157798 decoded the AAB protobuf package com.smar
 - Verified the active Publisher job runs the exact app-owned command `bash mobile/scripts/build-ios.sh` after checking out source commit `384070cd6d90cb961bd1c18eb59841b41fd744b5`.
 - Reviewed `mobile/scripts/build-ios.sh`: it explicitly sets `APPLE_PUSH_ENV=production`, maps `IOS_TEAM_ID` to `APPLE_TEAM_ID`, consumes the job-scoped `IOS_TARGET_PROFILES_JSON` to assign Manual Distribution signing per Xcode target, and writes App Store Connect ExportOptions using `IOS_BUNDLE_PROFILES_JSON`. It archives for `generic/platform=iOS`, exports the signed IPA, and fails if no IPA is produced.
 - This confirms the manual adapter's environment variables are consumed by the app's native release script; the production APNs entitlement and per-target provisioning are not relying on the default development configuration. No app or signing change is needed.
+
+
+### Fresh Publisher database verification · diagnostic attempt 2 · 29 December 2026 · 19:39 UTC
+
+- Re-ran only the read-only `verify` job from diagnostic workflow run 52591552144 (attempt 2); new GitHub job `162758002543` completed its SSH inspection of the live Publisher database. The separate `retire-incompatible-run` job was not rerun.
+- Fresh database result: release 100 `auto_submit=true`; iOS job 1929 is still `running` on build 184; Android build job 1925 and Google submission job 1928 remain `succeeded`; legacy iOS job 1924 remains failed solely for the known XcodeGen `project.yml` error.
+- The fresh filtered iOS log contains one compiler warning from React renderer CSS (unused template parameter) and no fatal build error. Publisher still reports no successful iOS artifact at this point.
+- Android verification remains unchanged: artifact 185, SHA-256 matches Publisher checksum, exact package/version/build, signing certificate fingerprint verified; Submission 129 is `in_review`.
+- Active macOS workflow 52590626030 / GitHub job 162733988491 remains `in_progress`; its last Actions log snapshot is 19:34 UTC. Continue monitoring; do not start a duplicate iOS job while Publisher job 1929 is running.
