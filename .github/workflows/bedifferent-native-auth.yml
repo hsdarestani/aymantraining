@@ -13,9 +13,9 @@ jobs:
       matrix:
         include:
           - platform: ios
-            os: macos-15
-            run: 52503559130
-            artifact: 18139723336
+            os: macos-15-intel
+            run: 51846295170
+            artifact: 17877224505
           - platform: android
             os: ubuntu-latest
             run: 52523532852
@@ -27,7 +27,7 @@ jobs:
       DATABASE_URL: postgresql://bdtest@127.0.0.1:55439/bedifferent_test?schema=public
       APP_URL: http://127.0.0.1:3391
       NEXT_PUBLIC_APP_URL: http://127.0.0.1:3391
-      BD_BUILD_SHA: d866c35bf7bb81cc972e7b69f67db9ee5cb7fbce
+      BD_BUILD_SHA: 8b3df0f5efb08a8af0e0513245bac510b23d1ffb
       WOMEN_DASHBOARD_ENABLED: "true"
       CYCLE_JOURNAL_ENABLED: "true"
       MILESTONES_ENABLED: "true"
@@ -47,7 +47,7 @@ jobs:
           persist-credentials: false
       - run: |
           git diff --exit-code "$BD_BUILD_SHA" HEAD -- app mobile lib prisma scripts/accept-be-different.mjs
-          git diff --exit-code 01508ef187ed0a2c8ef492ddc6cd9008a27a31ff HEAD -- mobile/package.json mobile/package-lock.json mobile/plugins mobile/app.config.ts mobile/firebase
+          git diff --exit-code 7cc82cf6756963f092ef86e19a952bc63888c4c3 HEAD -- mobile/package.json mobile/package-lock.json mobile/plugins mobile/app.config.ts mobile/firebase
           node scripts/test-step15-release-request.mjs --enabled
       - uses: actions/download-artifact@v5
         with:

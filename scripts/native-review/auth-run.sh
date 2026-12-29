@@ -5,10 +5,15 @@ if [[ $1 == ios ]]; then
   source scripts/native-review/boot-ios.sh
   ditto -x -k shell/*.zip sample
   app=$(find "$PWD/sample" -maxdepth 1 -name '*.app' | head -1)
-  codesign -d --entitlements :- "$app" > "$RUNNER_TEMP/entitlements.plist"
-  /usr/libexec/PlistBuddy -c 'Print :keychain-access-groups' "$RUNNER_TEMP/entitlements.plist"
+  # Simulator Keychain uses Xcode's embedded entitlement section. Do not
+  # transplant device entitlements onto the host's ad hoc signature.
+  executable="$app/$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Info.plist")"
+  xcrun otool -arch "$(uname -m)" -l "$executable" > "$RUNNER_TEMP/load.txt"
+  grep -q 'sectname __entitlements' "$RUNNER_TEMP/load.txt"
+  strings "$executable" > "$RUNNER_TEMP/identifiers.txt"
+  grep -Fq "884MVA2MD5.$bundle" "$RUNNER_TEMP/identifiers.txt"
   (cd auth-copy && ./node_modules/.bin/expo export:embed --entry-file node_modules/expo-router/entry.js --platform ios --dev false --bundle-output "$app/main.jsbundle" --assets-dest "$app")
-  codesign --force --sign - --entitlements "$RUNNER_TEMP/entitlements.plist" "$app"
+  codesign --force --sign - "$app"
   codesign --verify --deep --strict "$app"
   xcrun simctl install "$id" "$app"
 else

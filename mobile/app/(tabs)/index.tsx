@@ -1,5 +1,5 @@
 import { useCallback,useRef,useState } from "react";
-import { RefreshControl,StyleSheet,Text,View } from "react-native";
+import { Pressable,RefreshControl,StyleSheet,Text,View } from "react-native";
 import { router,useFocusEffect } from "expo-router";
 import { Activity,CalendarDays,Target,Radio,CheckCircle2,Footprints,HeartPulse } from "lucide-react-native";
 import Animated from "react-native-reanimated";
@@ -73,6 +73,7 @@ export default function Home() {
   }
 
   const today = dashboard?.dailyProfile;
+  const score = today?.profile?.value;
   const days = dashboard?.dayStrip ?? [];
   const chosen = days.find(day => day.offset === selected);
   const workouts = chosen?.workouts ?? [];
@@ -100,6 +101,12 @@ export default function Home() {
     {dashboard && <View style={s.page}>
       <Text style={s.hello}><Copy text="Hi,"/> {name || <Copy text="willkommen"/>}</Text>
       <RhythmHorizon days={days} selected={selected} onSelect={setSelected}/>
+      {selected === 0 && <Pressable accessibilityRole="button" style={s.scoreBar} onPress={() => router.navigate("/(tabs)/progress")}>
+        <Text style={field.type}><Copy text="BD SCORE"/></Text>
+        <Text style={s.signal}>{score == null ? "—" : Math.round(score) + " / 100"}</Text>
+        {score != null && (today?.profile?.completeness ?? 0) < 100 &&
+          <Text style={field.sub}><Copy text="Vorläufiger BD Score"/></Text>}
+      </Pressable>}
       <Animated.View entering={reveal} key={selected} style={s.session} accessibilityLiveRegion="polite">
         <Text style={s.signal}><Copy text={next?.completed ? "Abgeschlossen" : next ? "Training" : "Ruhetag"}/>
           {next?.scheduledAt ? "   " + dateLabel(next.scheduledAt,locale,{hour:"2-digit",minute:"2-digit"},today?.timeZone) : ""}
@@ -141,6 +148,7 @@ export default function Home() {
 const getStyles = themedStyles(({C}) => StyleSheet.create({
   page: {paddingHorizontal:20,paddingTop:20,gap:16},
   hello: {fontFamily:"Archivo",fontSize:31,letterSpacing:-1,color:C.ink},
+  scoreBar: {flexDirection:"row",alignItems:"center",flexWrap:"wrap",gap:10,minHeight:48,paddingHorizontal:14,paddingVertical:10,backgroundColor:C.panel,borderRadius:16},
   session: {backgroundColor:C.panel,borderRadius:20,padding:20,gap:14},
   signal: {fontFamily:"ManropeSemiBold",fontSize:15,color:C.volt},
   sessionName: {fontFamily:"Archivo",fontSize:32,letterSpacing:-1,color:C.ink},

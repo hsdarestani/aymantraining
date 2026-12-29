@@ -75,7 +75,10 @@ jobs:
         run: gradle -p mobile/wearos :app:assembleDebug --no-daemon
 
   ios-companions:
-    runs-on: macos-15
+    # Keep the iOS 18.5 SDK used by the working simulator build, on the Intel queue.
+    runs-on: macos-15-intel
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
     defaults:
       run:
         working-directory: mobile
