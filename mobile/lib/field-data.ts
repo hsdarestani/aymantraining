@@ -1,4 +1,4 @@
-export type DayWorkout = {id: string; title: string; scheduledAt: string | null; completed?: boolean};
+export type DayWorkout = {id: string; title: string; scheduledAt: string | null; startedAt?:string|null; completed?: boolean};
 export type TrainingProgram = {id: string; name: string; weekNumber: number} | null;
 export type RhythmDay = {offset: number; date: string; workouts: DayWorkout[]};
 
@@ -15,6 +15,7 @@ export type Dashboard = {
   pillarPreview?: Record<string, number | null> | null;
   scoreDetailsLocked?: boolean;
   dayStrip?: RhythmDay[];
+  weekStrip?: RhythmDay[];
   nextWorkout?: DayWorkout | null;
   heroPhotoId?: string | null;
   dashboardPreference?: {enabled: boolean; mode: string};
@@ -23,11 +24,11 @@ export type Dashboard = {
   cycleJournalEnabled?: boolean;
   cycle?: {day: number; approximate: true} | null;
   womenTraining?: {guidance: string | null; journalEnergy: number | null} | null;
-  activity?: {steps: number | null; stepTarget: number; proteinG: number | null; sleepHours: number | null};
+  activity?: {activeRecoveryCompleted?:boolean;steps: number | null; stepTarget: number; proteinG: number | null; sleepHours: number | null};
   wearable?: {date: string; source?: string; steps: number | null; sleepMinutes: number | null; hrv?: number | null} | null;
   differentLine?: string;
   recommendations?: {title: string; action: string; severity: string}[];
-  planning?: {nextMatchAt: string | null; travelModeUntil: string | null};
+  planning?: {targetScore?:number|null;targetDate?:string|null;nextMatchDate?:string|null;nextMatchAt: string | null; travelModeUntil: string | null};
 };
 
 export type ChapterPreview = {

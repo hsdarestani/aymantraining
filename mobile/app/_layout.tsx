@@ -1,11 +1,13 @@
 import { useFonts } from "expo-font";
 import { useMotionOff } from "../components/Flow";
 import { restoreLocale,currentLocale,localePendingSync,markLocaleSynced,applyServerLocale } from "../lib/i18n/locale";
+import * as Network from "expo-network";
+import {flushOutbox} from "../lib/offline";
 import { api } from "../lib/api";
 import { getSession,onSessionExpired } from "../lib/session";
 import { stopRecordedAudio } from "../lib/recorded-audio";
 import { useEffect,useState } from "react";
-import { Keyboard,Platform,StyleSheet,View } from "react-native";
+import { AppState,Keyboard,Platform,StyleSheet,View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Stack,router,useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -32,6 +34,13 @@ export default function Layout(){
   const topInset=inner?Math.max(insets.top,Platform.OS==="android"?24:0):0;
   const [fontsLoaded,fontError]=useFonts({Manrope:require("../assets/fonts/Manrope_500Medium.ttf"),ManropeSemiBold:require("../assets/fonts/Manrope_600SemiBold.ttf"),Archivo:require("../assets/fonts/Archivo_800ExtraBold.ttf")});
   useEffect(()=>installPushHandlers(),[]);
+  useEffect(()=>{
+    if(isAuth||first==="workout")return;
+    const replay=()=>void flushOutbox().catch(()=>undefined);
+    replay();const network=Network.addNetworkStateListener(state=>{if(state.isConnected)replay();});
+    const foreground=AppState.addEventListener("change",state=>{if(state==="active")replay();});
+    return()=>{network.remove();foreground.remove();};
+  },[first,isAuth]);
   useEffect(()=>{
     const show=Keyboard.addListener("keyboardDidShow",()=>setKeyboardVisible(true));
     const hide=Keyboard.addListener("keyboardDidHide",()=>setKeyboardVisible(false));

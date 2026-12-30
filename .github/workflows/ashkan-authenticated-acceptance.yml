@@ -1,0 +1,90 @@
+name: BE DIFFERENT Ashkan authenticated acceptance
+on:
+  pull_request:
+    paths:
+      - "app/**"
+      - "lib/**"
+      - "mobile/**"
+      - "prisma/**"
+      - "scripts/accept-be-different.mjs"
+      - ".github/workflows/ashkan-authenticated-acceptance.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ashkan-authenticated-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  isolated-acceptance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: bedifferent_test
+          POSTGRES_USER: bedifferent
+          POSTGRES_PASSWORD: test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U bedifferent -d bedifferent_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 15
+    env:
+      DATABASE_URL: postgresql://bedifferent:test@127.0.0.1:5432/bedifferent_test?schema=public
+      NEXT_PUBLIC_APP_URL: http://127.0.0.1:3000
+      APP_URL: http://127.0.0.1:3000
+      CRON_SECRET: isolated-ashkan-qa-only
+      DATA_DIR: /tmp/ashkan-qa-storage
+      MILESTONES_ENABLED: "true"
+      CELEBRATIONS_ENABLED: "true"
+      WOMEN_DASHBOARD_ENABLED: "true"
+      CYCLE_JOURNAL_ENABLED: "true"
+      JOURNEY_ONBOARDING_ENABLED: "false"
+      JOURNEY_OVERVIEW_ENABLED: "false"
+      JOURNEY_DAILY_ENABLED: "true"
+      BD_SCREENSHOTS: test-results/ashkan
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Rehearse additive migration from release 33 on disposable database
+        run: |
+          git show 384070cd6d90cb961bd1c18eb59841b41fd744b5:prisma/schema.prisma > /tmp/ashkan-original.prisma
+          npx prisma db push --schema /tmp/ashkan-original.prisma --skip-generate
+          bash scripts/preflight-schema-migration.sh
+          cat /tmp/bedifferent-schema-diff.sql
+          npx prisma db push
+          npx prisma migrate diff --from-url "$DATABASE_URL" --to-schema-datamodel prisma/schema.prisma --exit-code
+      - run: npm run db:seed
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Start isolated web
+        run: |
+          NODE_ENV=production npm start > /tmp/ashkan-next.log 2>&1 &
+          for i in $(seq 1 50); do
+            if curl -fsS "$APP_URL/api/ready" >/dev/null; then exit 0; fi
+            sleep 2
+          done
+          cat /tmp/ashkan-next.log
+          exit 1
+      - name: Authenticated API and real browser acceptance
+        run: |
+          set -o pipefail
+          node scripts/accept-be-different.mjs | tee /tmp/ashkan-acceptance.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ashkan-authenticated-evidence
+          path: |
+            test-results/ashkan
+            /tmp/bedifferent-schema-diff.sql
+            /tmp/ashkan-acceptance.log
+            /tmp/ashkan-next.log
+          retention-days: 7

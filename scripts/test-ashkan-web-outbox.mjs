@@ -1,0 +1,14 @@
+import fs from 'node:fs/promises';import assert from 'node:assert/strict';import ts from 'typescript';
+const data=new Map(),calls=[];let fail=false;
+globalThis.localStorage={getItem:k=>data.get(k)||null,setItem:(k,v)=>data.set(k,v)};
+globalThis.fetch=async(path,init)=>{calls.push({path,method:init.method,owner:init.headers['x-bd-offline-owner'],body:JSON.parse(init.body)});return fail?{ok:false,status:422,json:async()=>({error:'blocked'})}:{ok:true};};
+const js=ts.transpileModule(await fs.readFile('lib/web-workout-outbox.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.ES2022,target:ts.ScriptTarget.ES2022}}).outputText;
+const q=await import('data:text/javascript;base64,'+Buffer.from(js).toString('base64'));
+await q.queueWebWorkout('a','/w/sets','POST',{exerciseId:'e',setNumber:1,reps:5});
+await q.queueWebWorkout('a','/w/sets','POST',{exerciseId:'e',setNumber:1,reps:8});
+await q.queueWebWorkout('a','/w','PATCH',{action:'complete'});
+assert.equal(q.webWorkoutOutbox('a').length,2);assert.equal(q.webWorkoutOutbox('b').length,0);
+fail=true;const blocked=await q.flushWebWorkout('a');assert.equal(blocked.remaining,2);assert.equal(blocked.blocked,true);assert.equal(calls.length,1);
+fail=false;await Promise.all([q.flushWebWorkout('a'),q.flushWebWorkout('a')]);assert.equal(q.webWorkoutOutbox('a').length,0);assert.deepEqual(calls.slice(-2).map(c=>c.method),['POST','PATCH']);assert.equal(calls.at(-2).body.reps,8);assert.equal(calls.at(-1).owner,'a');
+await q.queueWebWorkout('a','/w/sets','POST',{exerciseId:'e',setNumber:2,reps:5});await q.queueWebWorkout('a','/w','PATCH',{action:'complete'});assert(await q.cancelWebCompletion('a','/w'));assert.equal(q.webWorkoutOutbox('a').length,1);
+console.log('PASS: web owner-scoped FIFO, deduplicated edits, failed-set barrier, queued completion, cancellation preserves sets');

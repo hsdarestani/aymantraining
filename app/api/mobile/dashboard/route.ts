@@ -1,3 +1,5 @@
+import {currentTrainingWeek} from "../../../../lib/training-calendar";
+import {displayWorkoutTitle} from "../../../../lib/workout-title";
 import {NextResponse} from "next/server";
 import {prisma} from "../../../../lib/db";
 import {errorJson,requireApiUser} from "../../../../lib/http";
@@ -24,13 +26,14 @@ export async function GET(){
  const tomorrow=new Date(today.getTime()+dayMs);
  const opened=await prisma.analyticsEvent.findFirst({where:{userId:user.id,name:"app_open",createdAt:{gte:today,lt:tomorrow}},select:{id:true}});
  if(!opened)await prisma.analyticsEvent.create({data:{userId:user.id,name:"app_open",properties:{surface:"mobile_home"}}});
- const timelineStart=new Date(today.getTime()-2*dayMs);
- const timelineEnd=new Date(today.getTime()+3*dayMs);
- const [score,check,wearable,nextWorkout,recommendations,nutrition,radarFull,scoreDetails,advancedWearable,context,timelineWorkouts,lineSetting,heroPhoto]=await Promise.all([
+ const week=currentTrainingWeek(new Date(),dailyProfile.timeZone);
+ const timelineStart=new Date(Math.min(Date.parse(week[0].date),+today-dayMs)-14*3600000);
+ const timelineEnd=new Date(Math.max(Date.parse(week[6].date)+dayMs,+today+2*dayMs)+14*3600000);
+ const [score,check,wearable,nextWorkout,recommendations,nutrition,radarFull,scoreDetails,advancedWearable,context,timelineWorkouts,lineSetting,heroPhoto,activeRecovery]=await Promise.all([
   prisma.scoreSnapshot.findFirst({where:{userId:user.id},orderBy:{date:"desc"}}),
   prisma.dailyCheck.findUnique({where:{userId_date:{userId:user.id,date:today}}}),
   prisma.wearableDaily.findFirst({where:{userId:user.id},orderBy:{date:"desc"}}),
-  prisma.workout.findFirst({where:{userId:user.id,completedAt:null,scheduledAt:{gte:new Date(Date.now()-43200000)}},include:{exercises:{include:{exercise:true},orderBy:{orderIndex:"asc"}}},orderBy:{scheduledAt:"asc"}}),
+  prisma.workout.findFirst({where:{userId:user.id,completedAt:null,scheduledAt:{gte:new Date()}},include:{exercises:{include:{exercise:true},orderBy:{orderIndex:"asc"}}},orderBy:{scheduledAt:"asc"}}),
   prisma.recommendation.findMany({where:{userId:user.id,date:today,sourceRule:{not:"cycle_context"}},orderBy:{createdAt:"desc"},take:3}),
   prisma.nutritionDaily.findUnique({where:{userId_date:{userId:user.id,date:today}}}),
   hasFeature(user.subscriptionTier,"coach_radar_full"),
@@ -38,21 +41,23 @@ export async function GET(){
   hasFeature(user.subscriptionTier,"wearable_advanced"),
   prisma.athleteContext.findUnique({where:{userId:user.id}}),
   prisma.workout.findMany({
-   where:{userId:user.id,scheduledAt:{gte:timelineStart,lt:timelineEnd}},
-   select:{id:true,title:true,scheduledAt:true,completedAt:true},
+   where:{userId:user.id,OR:[{scheduledAt:{gte:timelineStart,lt:timelineEnd}},{scheduledAt:null,startedAt:{gte:timelineStart,lt:timelineEnd}}]},
+   select:{id:true,title:true,scheduledAt:true,startedAt:true,completedAt:true},
    orderBy:{scheduledAt:"asc"}
   }),
   prisma.systemSetting.findUnique({where:{key:"different_lines"}}),
-  prisma.mediaAsset.findFirst({where:{relatedUserId:user.id,kind:"PROGRESS_PHOTO"},orderBy:{createdAt:"desc"},select:{id:true}})
+  prisma.mediaAsset.findFirst({where:{relatedUserId:user.id,kind:"PROGRESS_PHOTO"},orderBy:{createdAt:"desc"},select:{id:true}}),
+  prisma.dailyRecoveryCompletion.findUnique({where:{userId_date:{userId:user.id,date:today}}})
  ]);
  const radar=radarFull?recommendations:recommendations.length?[{severity:"locked",title:"Dein Tageszustand ist bereit",explanation:"",action:"PRO zeigt dir die Ursache und die klare Empfehlung für heute."}]:[];
  const lines=Array.isArray(lineSetting?.value)?lineSetting!.value as string[]:[];
  const line=String(lines[Math.floor(Date.now()/dayMs)%Math.max(1,lines.length)]||"Heute zählt die nächste saubere Entscheidung.");
- const dayStrip=[-1,0,1].map(offset=>{
-  const date=new Date(today.getTime()+offset*dayMs),key=date.toISOString().slice(0,10);
-  const workouts=timelineWorkouts.filter(w=>w.scheduledAt&&localDateKey(w.scheduledAt,dailyProfile.timeZone)===key).map(w=>({id:w.id,title:w.title,scheduledAt:w.scheduledAt,completed:Boolean(w.completedAt)}));
+ const mapDay=({date:key,offset}:{date:string;offset:number})=>{
+  const workouts=timelineWorkouts.filter(w=>(w.scheduledAt??w.startedAt)&&localDateKey((w.scheduledAt??w.startedAt)!,dailyProfile.timeZone)===key).map(w=>({id:w.id,title:displayWorkoutTitle(w.title),scheduledAt:w.scheduledAt,startedAt:w.startedAt,completed:Boolean(w.completedAt)}));
   return {offset,date:key,workouts};
- });
+ };
+ const weekStrip=week.map(mapDay);
+ const dayStrip=[-1,0,1].map(offset=>mapDay({offset,date:new Date(+today+offset*dayMs).toISOString().slice(0,10)}));
  return NextResponse.json({
   ok:true,
   user:{id:user.id,name:user.name,tier:user.subscriptionTier,onboardingCompleted:user.onboardingCompleted,locale:user.locale},
@@ -68,11 +73,12 @@ export async function GET(){
   }:null,
   differentLine:line,
   heroPhotoId:heroPhoto?.id??null,
-  dayStrip,
+  dayStrip,weekStrip,
   cycle:cycleOverview.enabled&&cycleOverview.forecast?{day:cycleOverview.forecast.day,approximate:true}:null,
   cycleJournalEnabled:cycleOverview.enabled,
   check,wearable:advancedWearable?wearable:wearable?{date:wearable.date,steps:wearable.steps,activeCalories:wearable.activeCalories,totalCalories:wearable.totalCalories,sleepMinutes:wearable.sleepMinutes}:null,nextWorkout,recommendations:radar,radarLocked:!radarFull,scoreDetailsLocked:!scoreDetails,
   activity:{
+   activeRecoveryCompleted:Boolean(activeRecovery),
    steps:wearable?.date?.toISOString().slice(0,10)===dailyProfile.date?wearable.steps??check?.steps??null:check?.steps??null,
    stepTarget:context?.stepTarget??10000,
    activeCalories:wearable?.date?.toISOString().slice(0,10)===dailyProfile.date?wearable.activeCalories??null:null,
@@ -82,6 +88,6 @@ export async function GET(){
    proteinTargetG:context?.proteinTargetG??130,
    sleepHours:dailyProfile.today.sleepHours
   },
-  planning:{nextMatchAt:context?.nextMatchAt??null,travelModeUntil:context?.travelModeUntil??null}
+  planning:{targetScore:context?.targetScore??null,targetDate:context?.targetDate??null,nextMatchAt:context?.nextMatchAt??null,nextMatchDate:context?.nextMatchAt?localDateKey(context.nextMatchAt,dailyProfile.timeZone):null,travelModeUntil:context?.travelModeUntil??null}
  },{headers:{"cache-control":"private, no-store"}});
 }

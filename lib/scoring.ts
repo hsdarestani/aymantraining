@@ -136,7 +136,7 @@ export async function recomputeScoreForUser(userId:string,when=new Date()){
       k==="consistency"?"Planerfüllung und Check ins der letzten 7 Tage":
       k==="fuel"?"Ernährung, Protein und Trinkmenge":
       "Tests, Referenznormen und mehrwöchiger Leistungstrend";
-    return {pillar:k,value,delta,text:`${delta==null?"Startwert":`${delta>=0?"+":""}${delta} Prozent`} · ${reason}.`};
+    return {pillar:k,value,delta,text:`${delta==null?"Startwert":`${delta>=0?"+":""}${delta} Punkte`} · ${reason}.`};
   });
 
   return prisma.scoreSnapshot.upsert({

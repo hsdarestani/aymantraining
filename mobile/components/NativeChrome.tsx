@@ -6,7 +6,7 @@ import { translate,useLocale } from "../lib/i18n/locale";
 
 export const titles: Record<string, string> = {
   awake: "Morgenroutine", barcode: "Barcode scannen", checkin: "Wochencheck",
-  "coach-brief": "Coachbriefing", community: "Gemeinschaft", context: "Trainingskontext",
+  "coach-brief": "Coachbriefing", community: "Gemeinschaft", context: "Trainingskontext", "performance-goals": "Zielwert und Zieldatum", "daily-goals": "Tagesziele",
   cycle: "Privates Tagebuch", "different-ai": "Different AI", "digital-twin": "Digital Twin",
   events: "Termine", exercise: "Übung", focus: "Atemübung", fuel: "Ernährung",
   journey: "Trainingsweg", "journey-tests": "Einstufung und Tests", "journey-today": "Tagesplan",

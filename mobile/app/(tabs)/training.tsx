@@ -7,6 +7,8 @@ import { Check,Circle,LockKeyhole } from "lucide-react-native";
 import { FieldAction,FieldLink,FieldMast,FieldPage,FieldState,dateLabel,useFieldLocale } from "../../components/FieldKit";
 import { Copy } from "../../components/Locale";
 import { api } from "../../lib/api";
+import {selectNextTraining,trainingWeek,trainingDay,trainingWeeks} from "../../lib/training-calendar";
+import {cachedTraining} from "../../lib/workout-cache";
 import type { ChapterPreview,DayWorkout,JourneyOverview,LevelPreview,TrainingProgram } from "../../lib/field-data";
 import { levelLabel } from "../../lib/field-data";
 import { preloadCurrentPlanMedia } from "../../lib/media-cache";
@@ -51,6 +53,7 @@ export default function Training() {
   const compact = width < 380;
   const [overview, setOverview] = useState<JourneyOverview | null>(null);
   const [workouts, setWorkouts] = useState<Workout[] | null>(null);
+  const [timeZone,setTimeZone]=useState("Europe/Berlin");
   const [program, setProgram] = useState<TrainingProgram>(null);
   const [selection, setSelection] = useState<string | null>(null);
   const [enrollmentSelection, setEnrollmentSelection] = useState<string | null>(null);
@@ -60,11 +63,11 @@ export default function Training() {
   const [workoutError, setWorkoutError] = useState("");
   const enabled = process.env.EXPO_PUBLIC_JOURNEY_OVERVIEW_ENABLED !== "false";
   const load = useCallback(async (isActive: () => boolean = () => true) => {
-    const workoutsTask = api<{workouts: Workout[];program: TrainingProgram}>("/api/workouts?history=1").then(value => {
+    const workoutsTask = cachedTraining<{workouts: Workout[];program: TrainingProgram;timeZone?:string}>().then(({data:value,offline}) => {
       if (!isActive()) return;
       setWorkouts(value.workouts);
-      setProgram(value.program);
-      setWorkoutError("");
+      setProgram(value.program);setTimeZone(value.timeZone??"Europe/Berlin");
+      setWorkoutError(offline?"Offline · gespeicherter Trainingsplan":"");
       void preloadCurrentPlanMedia().catch(() => undefined);
     }).catch(() => { if (isActive()) setWorkoutError("Dein Trainingsplan konnte nicht geladen werden."); });
     const overviewTask = enabled ? api<JourneyOverview>("/api/journey/overview").then(value => {
@@ -86,32 +89,27 @@ export default function Training() {
   const nextChapter = nextLevel?.chapters.find(chapter => chapter.id === enrollment?.nextChapterId)
     ?? nextLevel?.chapters.find(chapter => chapter.unlocked && !chapter.finished);
   const currentLevel = enrollment?.confirmedLevel ?? nextLevel?.code;
-  const available = (workouts ?? []).filter(workout => !workout.completedAt).reverse();
+  const available = (workouts ?? []).filter(workout => !workout.completedAt);
   const completed = (workouts ?? []).filter(workout => workout.completedAt);
-  const nextWorkout = available.find(w=>w.startedAt) ?? available.find(w=>!w.scheduledAt || Date.parse(w.scheduledAt)>=Date.now()-12*3600000);
+  const now=new Date(),currentWeek=trainingWeek(now,timeZone),today=trainingDay(now,timeZone);
+  const nextWorkout=selectNextTraining(available,now,timeZone);
   const activeProgram = program ?? (nextWorkout?.trainingPlan ? {id:nextWorkout.trainingPlan.id,name:nextWorkout.trainingPlan.name,weekNumber:1} : null);
-  const weekStart = (date: Date) => { const value = new Date(date); value.setHours(0,0,0,0); value.setDate(value.getDate()-((value.getDay()+6)%7)); return new Date(Date.UTC(value.getFullYear(),value.getMonth(),value.getDate())).toISOString().slice(0,10); };
-  const currentWeek = weekStart(new Date());
-  const weekGroups = Array.from((workouts ?? []).filter(workout => workout.scheduledAt && weekStart(new Date(workout.scheduledAt))>=currentWeek).reverse().reduce((groups,workout) => {
-    const key=weekStart(new Date(workout.scheduledAt!));
-    const group=groups.get(key) ?? [];
-    group.push(workout);
-    groups.set(key,group);
-    return groups;
-  },new Map<string,Workout[]>())).sort(([a],[b]) => a.localeCompare(b)).slice(0,8);
+  const weekGroups=trainingWeeks(workouts??[],now,timeZone);
+  const currentItems=weekGroups.find(([key])=>key===currentWeek)?.[1]??[];
+  const grouped=new Set(weekGroups.flatMap(([,items])=>items.map(w=>w.id)));
   const testsEnabled = overview?.testsEnabled && process.env.EXPO_PUBLIC_JOURNEY_TESTS_ENABLED !== "false";
   const needsPlacement = enrollment?.state === "PENDING" && testsEnabled;
   const chapterReadyForTest = Boolean(testsEnabled && nextChapter?.testAvailable && nextChapter.mandatoryTotal != null &&
     nextChapter.mandatoryDone === nextChapter.mandatoryTotal);
-  const title = needsPlacement ? "Deine Einstufung" : nextChapter?.titleDe ?? nextWorkout?.title ?? "Dein Trainingsweg";
+  const title = nextWorkout?.title ?? (needsPlacement ? "Deine Einstufung" : nextChapter?.titleDe ?? "Dein Trainingsweg");
   const weekTitle = title.match(/^(.*?)\s*[·•]\s*((?:Woche|Week)\s+\d+)$/i);
-  const nextLabel = needsPlacement ? "Einstufungstest öffnen" : chapterReadyForTest ? "Kapiteltest öffnen" :
-    nextChapter ? "Kapitel öffnen" : nextWorkout ? "Einheit öffnen" : "Trainingspläne ansehen";
+  const nextLabel = nextWorkout ? (nextWorkout.startedAt?"Training fortsetzen":"Einheit öffnen") : needsPlacement ? "Einstufungstest öffnen" : chapterReadyForTest ? "Kapiteltest öffnen" :
+    nextChapter ? "Kapitel öffnen" : "Trainingspläne ansehen";
   function openNext() {
-    if (enrollment && (needsPlacement || chapterReadyForTest)) {
+    if (nextWorkout) router.push({pathname: "/workout/[id]", params: {id: nextWorkout.id}});
+    else if (enrollment && (needsPlacement || chapterReadyForTest)) {
       router.push({pathname: "/journey-tests", params: {enrollmentId: enrollment.id, ...(!needsPlacement && nextChapter && {chapterId: nextChapter.id})}});
     } else if (nextChapter && enrollment) goToChapter(enrollment.id, nextChapter.id);
-    else if (nextWorkout) router.push({pathname: "/workout/[id]", params: {id: nextWorkout.id}});
     else router.push("/plans");
   }
   function preview(code: string): LevelPreview | undefined {
@@ -136,7 +134,7 @@ export default function Training() {
       <View style={s.programHero}>
         <Text style={s.programKicker}><Copy text="AKTIVES PROGRAMM"/></Text>
         <Text style={s.programTitle}><Copy text={activeProgram?.name ?? "Dein Trainingsprogramm"}/></Text>
-        <Text style={field.sub}>{activeProgram ? <><Copy text={`Woche ${activeProgram.weekNumber}`}/> · <Copy text="strukturierter Wochenplan"/></> : <Copy text="Ordne deine Einheiten nach Programmen und Wochen."/>}</Text>
+        <Text style={field.sub}>{activeProgram ? <><Copy text={`Woche ${activeProgram.weekNumber}`}/> · {currentItems.filter(w=>w.completedAt).length} / {currentItems.length} <Copy text="Einheiten abgeschlossen"/></> : <Copy text="Ordne deine Einheiten nach Programmen und Wochen."/>}</Text>
       </View>
       <View style={s.weekSection}>
         <Text style={s.sectionKicker}><Copy text="WOCHENPLAN"/></Text>
@@ -145,7 +143,7 @@ export default function Training() {
           <View style={s.weekHead}><Text style={s.weekTitle}><Copy text={activeProgram ? `Woche ${activeProgram.weekNumber+Math.round((Date.parse(key)-Date.parse(currentWeek))/604800000)}` : `Woche ${index+1}`}/></Text><Text style={field.sub}>{items.length} <Copy text="Einheiten"/></Text></View>
           {items.map(item => <Pressable key={item.id} accessibilityRole="button" onPress={() => router.push({pathname:"/workout/[id]",params:{id:item.id}})} style={s.weekRow}>
             <View style={s.flex}><Text style={s.chapterTitle}><Copy text={item.title}/></Text><Text style={field.sub}>{item.scheduledAt ? dateLabel(item.scheduledAt,locale,{weekday:"short",day:"numeric",month:"short"}) : <Copy text="Ohne Termin"/>}</Text></View>
-            <Text style={[s.weekStatus,item.completedAt && s.weekStatusDone]}><Copy text={item.completedAt ? "Abgeschlossen" : item.id===nextWorkout?.id ? "Nächste Einheit" : "Geplant"}/></Text>
+            <Text style={[s.weekStatus,item.completedAt && s.weekStatusDone]}><Copy text={item.completedAt ? "Abgeschlossen" : item.id===nextWorkout?.id ? "Nächste Einheit" : item.startedAt?"Gestartet":item.scheduledAt&&trainingDay(item.scheduledAt,timeZone)<today?"Offen":"Geplant"}/></Text>
           </Pressable>)}
         </View>) : <Text style={field.sub}><Copy text="Sobald Einheiten geplant sind, erscheinen sie hier nach Wochen."/></Text>}
       </View>
@@ -187,7 +185,7 @@ export default function Training() {
         <FieldLink label={overview.legacy.transitionAvailable ? "Trainingsweg einrichten" : "Trainingsweg ansehen"} onPress={() => router.push("/journey")}/>
       </View>}
       <View style={s.links}>
-        {available.filter(w => needsPlacement || nextChapter || w !== nextWorkout).map(workout => <Pressable key={workout.id} accessibilityRole="button"
+        {available.filter(w => !grouped.has(w.id)&&(needsPlacement || nextChapter || w !== nextWorkout)).map(workout => <Pressable key={workout.id} accessibilityRole="button"
           onPress={() => router.push({pathname: "/workout/[id]", params: {id: workout.id}})} style={s.workout}>
           <Text style={s.chapterTitle}><Copy text={workout.title}/></Text>
           <Text style={field.sub}>

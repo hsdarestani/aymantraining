@@ -9,14 +9,15 @@ export async function GET() {
   if (!user) return errorJson("Nicht angemeldet.", 401);
   const daily = await getDailyProfile(user.id);
   const date = new Date(daily.date + "T00:00:00.000Z");
-  const [check, wearable, nutrition, recommendations, cycle] = await Promise.all([
+  const [check, wearable, nutrition, recommendations, cycle, activeRecovery] = await Promise.all([
     prisma.dailyCheck.findUnique({where:{userId_date:{userId:user.id,date}}}),
     prisma.wearableDaily.findFirst({where:{userId:user.id,date},orderBy:{createdAt:"desc"}}),
     prisma.nutritionDaily.findUnique({where:{userId_date:{userId:user.id,date}}}),
     prisma.recommendation.findMany({where:{userId:user.id,date,coachStatus:"APPROVED"},orderBy:{createdAt:"desc"},take:5}),
     privateCycle(user.id,{includeEntries:false}),
+    prisma.dailyRecoveryCompletion.findUnique({where:{userId_date:{userId:user.id,date}}}),
   ]);
-  return NextResponse.json({ok:true,date:daily.date,hasCheckIn:daily.today.hasCheckIn,
+  return NextResponse.json({ok:true,date:daily.date,hasCheckIn:daily.today.hasCheckIn,activeRecoveryCompleted:Boolean(activeRecovery),
     readiness:{energy:check?.energy??null,soreness:check?.soreness??null,mood:check?.mood??null,stress:check?.stress??null},
     sleepHours:daily.today.sleepHours,steps:wearable?.steps??check?.steps??null,
     restingHr:wearable?.restingHr??check?.restingHr??null,hrv:wearable?.hrv??check?.hrv??null,

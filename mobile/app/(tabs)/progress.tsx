@@ -1,8 +1,10 @@
-import { Row,Fold } from "../../components/Flow";
+import DigitalTwinPanel from "../../components/DigitalTwinPanel";
+import {createEvidence,filterEvidence,evidenceLabels,bodyFields,type EvidenceKind,type BodyEntry} from "../../lib/performance-evidence";
+import {LocalizedTextInput} from "../../components/Locale";
 import { themedStyles,getFieldStyles,useAppearance } from "../../theme";
-import { useCallback,useState } from "react";
+import { useCallback,useEffect,useState } from "react";
 import { Pressable,StyleSheet,Text,View,useWindowDimensions } from "react-native";
-import { router,useFocusEffect } from "expo-router";
+import { router,useFocusEffect,useLocalSearchParams } from "expo-router";
 import Svg,{ Circle,Line,Path,Text as SvgText } from "react-native-svg";
 import { FieldAction,FieldLink,FieldMast,FieldPage,FieldState,dateLabel,useFieldLocale } from "../../components/FieldKit";
 import { Copy } from "../../components/Locale";
@@ -10,19 +12,14 @@ import { api,ApiError } from "../../lib/api";
 import type { Dashboard } from "../../lib/field-data";
 
 type Snapshot = {date: string; total: number; completeness?: number};
-type Body = {id: string; date: string; weightKg: number | null};
-type Test = {id: string; name: string; completedAt: string | null; results: {value: number; unit: string}[]};
+type Body = BodyEntry;
+type Test = {id: string; name: string; completedAt: string | null; results: {metric:string;value: number; unit: string}[]};
 type Award = {id: string; title: string; achievedAt: string};
 type Milestones = {enabled: boolean; streak?: number; awards?: Award[]};
-type Timeline = {scores: Snapshot[]};
+type Timeline = {scores: Snapshot[];tests:Test[];body:Body[];workouts?:{id:string;title:string;completedAt:string|null}[]};
 type PersonalRecord = {exerciseId:string;exerciseName:string;value:number;unit:string;achievedAt:string};
 const days = [30, 90, 365];
 const dayMs = 86_400_000;
-const sections = [
-  ["Kraft", "strength"], ["Ausdauer", "endurance"], ["Athletik", "athleticism"], ["Beweglichkeit", "mobility"],
-  ["Regeneration", "recovery"], ["Ernährung", "fuel"], ["Konstanz", "consistency"],
-] as const;
-
 function Trace({points}: {points: Snapshot[]}) {
   const {C} = useAppearance();
   const width = 320, height = 120, inset = 9, axisLeft = 32;
@@ -58,6 +55,14 @@ export default function Progress() {
   const locale = useFieldLocale();
   const {width} = useWindowDimensions();
   const compact = width < 380;
+  const params=useLocalSearchParams<{section?:string}>();
+  const [section,setSection]=useState<"twin"|"development"|"body">("twin");
+  useEffect(()=>{if(params.section==="twin"||params.section==="development"||params.section==="body")setSection(params.section)},[params.section]);
+  const [category,setCategory]=useState<EvidenceKind|"all">("all");
+  const [limit,setLimit]=useState(12);
+  const [ledgerTimeline,setLedgerTimeline]=useState<Timeline|null>(null);
+  const [metricDraft,setMetricDraft]=useState<Record<string,string>>({});
+  const [metricBusy,setMetricBusy]=useState(false),[metricStatus,setMetricStatus]=useState("");
   const [dash, setDash] = useState<Dashboard | null>(null);
   const [body, setBody] = useState<Body[]>([]);
   const [tests, setTests] = useState<Test[]>([]);
@@ -82,14 +87,14 @@ export default function Progress() {
     if (results.status === "fulfilled") setTests(results.value.items);
     if (awards.status === "fulfilled") setMilestones(awards.value);
     if (timeline.status === "fulfilled") {
-      setSnapshots(timeline.value.scores);
+      setSnapshots(timeline.value.scores);setLedgerTimeline(timeline.value);
       setTimelineLocked(false);
     } else if (timeline.reason instanceof ApiError && timeline.reason.status === 403) {
-      setSnapshots(null);
+      setSnapshots(null);setLedgerTimeline(null);
       setTimelineLocked(true);
-    }
+    } else {setSnapshots(null);setLedgerTimeline(null);setTimelineLocked(false);}
     if (records.status === "fulfilled") setRecords(records.value.records);
-    setUnavailable([measurements, results, awards].some(result => result.status === "rejected") ||
+    setUnavailable([measurements, results, awards, records].some(result => result.status === "rejected") ||
       (timeline.status === "rejected" && !(timeline.reason instanceof ApiError && timeline.reason.status === 403)));
     setLoading(false);
   }, []);
@@ -99,24 +104,31 @@ export default function Progress() {
     return () => { active = false; };
   }, [load]));
 
-  const [all,setAll] = useState(false);
-  const profile = dash?.dailyProfile?.profile;
-  const score = profile?.value;
-  const points = (snapshots ?? []).filter(item => Number.isFinite(item.total) && item.completeness !== 0 &&
-    Date.parse(item.date) >= Date.now() - period * dayMs).sort((a, b) => Date.parse(a.date) - Date.parse(b.date));
-  const measurement = body.find(item => item.weightKg != null);
-  const log = [
-    ...(milestones?.awards ?? []).map(item => ({id: item.id, title: item.title, date: item.achievedAt, type: "MEILENSTEIN", value: ""})),
-    ...tests.flatMap(item => item.completedAt ? [{id: item.id, title: item.name, date: item.completedAt, type: "LEISTUNGSTEST",
-      value: item.results[0] ? item.results[0].value.toLocaleString(locale) + " " + item.results[0].unit : ""}] : []),
-    ...(measurement ? [{id: measurement.id, title: "Körpergewicht", date: measurement.date, type: "MESSUNG",
-      value: measurement.weightKg!.toLocaleString(locale) + " kg"}] : []),
-  ].sort((a, b) => Date.parse(b.date) - Date.parse(a.date)).slice(0, 8);
+  const profile=dash?.dailyProfile?.profile,score=profile?.value;
+  const timeZone=dash?.dailyProfile?.timeZone??"Europe/Berlin";
+  const today=dash?.dailyProfile?.date??new Intl.DateTimeFormat("en-CA",{timeZone,year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+  const points=(snapshots??[]).filter(item=>Number.isFinite(item.total)&&item.completeness!==0&&item.date.slice(0,10)<=today&&Date.parse(item.date)>=Date.parse(today+"T00:00:00Z")-(period-1)*dayMs).sort((a,b)=>Date.parse(a.date)-Date.parse(b.date));
+  const evidence=createEvidence({scores:snapshots??[],tests:ledgerTimeline?.tests??[],body,records,workouts:ledgerTimeline?.workouts??[],awards:milestones?.awards??[]});
+  const visible=filterEvidence(evidence,category,period,today,timeZone);
+  const choices=(Object.keys(evidenceLabels) as EvidenceKind[]).filter(k=>!timelineLocked||!["score","test","workout"].includes(k));
+  async function saveMetric(){
+    if(metricBusy)return;setMetricStatus("");
+    const fields=Object.entries(metricDraft).filter(([,v])=>v.trim()!=="");
+    if(!fields.length){setMetricStatus("Bitte mindestens einen Körperwert eintragen.");return;}
+    const values=Object.fromEntries(fields.map(([k,v])=>[k,Number(v.trim().replace(",","."))]));
+    if(Object.values(values).some(v=>!Number.isFinite(v)||v<=0)){setMetricStatus("Ungültige Körperdaten.");return;}
+    setMetricBusy(true);
+    try{await api("/api/body-metrics",{method:"POST",body:JSON.stringify(values)});setMetricDraft({});setMetricStatus("Gespeichert.");await load();}
+    catch(e){setMetricStatus(e instanceof Error?e.message:"Speichern fehlgeschlagen.");}
+    finally{setMetricBusy(false);}
+  }
   return <FieldPage>
     <FieldMast section="PERFORMANCE"/>
+    <View accessibilityRole="tablist" style={s.tabs}>{([["twin","Digital Twin"],["development","Entwicklung"],["body","Körper"]] as const).map(([key,label])=><Pressable key={key} accessibilityRole="tab" accessibilityState={{selected:section===key}} style={[s.tab,section===key&&s.periodOn]} onPress={()=>setSection(key)}><Text style={field.body}><Copy text={label}/></Text></Pressable>)}</View>
     <FieldState loading={loading} error={error} retry={() => void load()}/>
     {!loading && <>
-      {dash && <View style={s.wall}>
+      {section==="twin"&&dash&&(dash.scoreDetailsLocked?<View style={s.wall}><Text style={s.darkLabel}><Copy text="BD SCORE"/></Text><Text style={s.score}>{score==null?"—":Math.round(score)} <Text style={s.scale}>/ 100</Text></Text>{score!=null&&(profile?.completeness??0)<100&&<Text style={s.scoreNotice}><Copy text="Vorläufiger BD Score"/></Text>}{dash.planning?.targetScore!=null&&<Text style={field.body}><Copy text="Ziel"/> {dash.planning.targetScore} / 100</Text>}<FieldLink label="Zielwert und Zieldatum" onPress={()=>router.push("/performance-goals")}/><Text style={field.sub}><Copy text="Leistungsdetails mit PRO"/></Text></View>:<DigitalTwinPanel/>)}
+      {section==="development"&&dash && <View style={s.wall}>
         <View style={s.wallHeader}>
           <View style={s.scoreGroup}>
             <Text accessibilityRole="header" style={s.darkLabel}><Copy text="BD SCORE"/></Text>
@@ -132,8 +144,8 @@ export default function Progress() {
             {score != null && (profile?.completeness ?? 0) < 100 && <Text style={s.scoreNotice}><Copy text="Vorläufiger BD Score"/></Text>}
           </View>
         </View>
-        {snapshots && <View accessibilityRole="tablist" style={s.periods}>
-          {days.map(value => <Pressable key={value} onPress={() => setPeriod(value)} accessibilityRole="tab"
+        {<View accessibilityRole="tablist" style={s.periods}>
+          {days.map(value => <Pressable key={value} onPress={() => {setPeriod(value);setLimit(12)}} accessibilityRole="tab"
             accessibilityState={{selected: value === period}} style={[s.period, value === period && s.periodOn]}>
             <Text style={[s.darkSmall, value === period && s.periodTextOn]}>{value} <Copy text="Tage"/></Text>
           </Pressable>)}
@@ -159,64 +171,29 @@ export default function Progress() {
         <Text style={field.sub}><Copy text="Einige Fortschrittsdaten sind derzeit noch nicht verfügbar."/></Text>
         <FieldLink label="Erneut laden" onPress={() => void load()}/>
       </View>}
-      <View style={s.records}>
-        <View style={s.recordsHead}>
-          <View style={s.scoreGroup}>
-            <Text accessibilityRole="header" style={field.heading}><Copy text="Verlauf"/></Text>
+      {section==="development"&&<View style={s.records}>
+        <Text accessibilityRole="header" style={field.heading}><Copy text="Leistungsverlauf"/></Text>
+        <View accessibilityRole="tablist" style={s.filters}>{(["all",...choices] as const).map(key=><Pressable key={key} accessibilityRole="tab" accessibilityState={{selected:category===key}} style={[s.filter,category===key&&s.periodOn]} onPress={()=>{setCategory(key);setLimit(12)}}><Text style={field.sub}><Copy text={key==="all"?"Alle Messungen":evidenceLabels[key]}/></Text></Pressable>)}</View>
+        {!visible.length&&<Text style={field.sub}><Copy text="Keine Messpunkte in diesem Zeitraum."/></Text>}
+        {visible.slice(0,limit).map(item=><View key={item.kind+item.id} style={s.record}>
+          <View style={s.rail}><Text style={s.recordDate}>{dateLabel(item.date,locale,{day:"2-digit",month:"short"},item.dateOnly?"UTC":timeZone)}</Text></View>
+          <View style={s.recordText}><Text style={field.type}><Copy text={evidenceLabels[item.kind]}/></Text><Text style={field.body}><Copy text={item.title}/></Text>
+           {item.values.map((v,i)=><Text key={i} style={field.sub}>{v.label&&<Copy text={v.label}/>} {v.value.toLocaleString(locale)} <Copy text={v.unit}/></Text>)}
           </View>
-          {milestones?.enabled && <View style={s.streak}>
-            <Text style={s.streakValue}>{milestones.streak ?? 0}</Text>
-            <Text style={field.sub}><Copy text="Tage in Folge"/></Text>
-          </View>}
-        </View>
-        {log.length === 0 && !unavailable && <Text style={field.sub}><Copy text="Deine ersten Messungen und Meilensteine erscheinen hier."/></Text>}
-        {log.slice(0,all ? log.length : 3).map(item => <View key={item.type + item.id} style={s.record}>
-          <View style={s.rail}>
-            <View style={[s.tick, item.type === "MEILENSTEIN" && s.award]}/>
-            <Text style={s.recordDate}>{dateLabel(item.date, locale, {day: "2-digit", month: "short"})}</Text>
-          </View>
-          <View style={s.recordText}>
-            <Text style={field.type}><Copy text={item.type}/></Text>
-            <Text style={field.body}><Copy text={item.title}/></Text>
-          </View>
-          {item.value ? <Text style={s.recordValue}>{item.value}</Text> : null}
         </View>)}
-        {log.length>3 && <FieldLink label={all?"Weniger":"Mehr anzeigen"} onPress={()=>setAll(!all)}/>}
-        <View style={s.recordLinks}>
-          {milestones?.enabled && <FieldLink label="Alle Meilensteine" onPress={() => router.push("/milestones")}/>}
-          <FieldLink label="Leistungstests" onPress={() => router.push("/tests")}/>
-        </View>
-      </View>
-      <View style={s.prs}>
-        <Text accessibilityRole="header" style={field.heading}><Copy text="Persönliche Rekorde"/></Text>
-        {records.length ? records.slice(0,5).map(record => <View key={record.exerciseId} style={s.prRow}>
-          <View style={s.prCopy}><Text style={field.body}><Copy text={record.exerciseName}/></Text><Text style={field.sub}>{dateLabel(record.achievedAt, locale, {day:"2-digit",month:"short"})}</Text></View>
-          <Text style={s.prValue}>{record.value.toLocaleString(locale)} {record.unit}</Text>
-        </View>) : <Text style={field.sub}><Copy text="Rekorde erscheinen nach abgeschlossenen Einheiten mit erfassten Sätzen."/></Text>}
-      </View>
-      <View style={s.disciplines}>
-        <Fold title="Leistungsprofil">
-          <Text style={field.sub}><Copy text="Der BD Score fasst deine erfassten Leistungs-, Regenerations- und Routinedaten zusammen. Fehlende Messwerte können das Ergebnis verändern."/></Text>
-        {dash?.scoreDetailsLocked ? <Text style={field.sub}><Copy text="Einzelwerte sind mit PRO verfügbar."/></Text>
-          : sections.map(([label, key]) => {
-            const value = dash?.pillarPreview?.[key];
-            return <View key={key} style={s.discipline}>
-              <Text style={s.disciplineLabel}><Copy text={label}/></Text>
-              <View style={s.meter}>{value != null && <View style={[s.meterFill, {width: Math.max(0, Math.min(value, 100)) + "%" as `${number}%`}]}/>}</View>
-              <Text style={s.disciplineValue}>{value == null ? "—" : Math.round(value)}</Text>
-            </View>;
-          })}
-        {!dash?.scoreDetailsLocked && sections.some(([, key]) => dash?.pillarPreview?.[key] == null) &&
-          <View style={s.testAction}>
-            <Text style={field.sub}><Copy text="Noch nicht alle Leistungswerte erfasst. Starte einen Test, um dein Profil zu vervollständigen."/></Text>
-            <FieldAction label="Test starten" onPress={() => router.push(tests.some(test => !test.completedAt) ? "/tests" : process.env.EXPO_PUBLIC_JOURNEY_TESTS_ENABLED === "false" ? "/(tabs)/training" : "/journey-tests")}/>
-          </View>}
-        </Fold>
-        <Row title={"Digital Twin"} onPress={()=>router.push("/digital-twin")}/>
-        {!timelineLocked && <FieldLink label="Leistungsverlauf öffnen" onPress={() => router.push("/performance-timeline")}/>}
-        <FieldLink label="Fortschrittsfotos" onPress={() => router.push("/progress-photos")}/>
-        <FieldLink label="Wochenbericht" onPress={() => router.push("/report")}/>
-      </View>
+        {visible.length>limit&&<FieldLink label="Mehr anzeigen" onPress={()=>setLimit(n=>n+12)}/>}
+        <FieldAction label="Zu den Leistungstests" onPress={()=>router.push("/tests")}/>{milestones?.enabled&&<FieldLink label="Alle Meilensteine" onPress={()=>router.push("/milestones")}/>}
+        <FieldLink label="Wochenbericht" onPress={()=>router.push("/report")}/>
+      </View>}
+      {section==="body"&&<View style={s.records}>
+        <Text accessibilityRole="header" style={field.heading}><Copy text="Körperprofil"/></Text>
+        {bodyFields.map(([key,label,unit])=>{const item=body.find(m=>m[key]!=null);return <View key={key} style={s.record}><View style={s.recordText}><Text style={field.body}><Copy text={label}/></Text><Text style={field.sub}>{item?dateLabel(item.date,locale,{day:"numeric",month:"short",year:"numeric"},"UTC"):"—"}</Text></View><Text style={s.recordValue}>{item?item[key]?.toLocaleString(locale)+" "+unit:"—"}</Text></View>})}
+        <Text style={field.heading}><Copy text="Maße eintragen"/></Text>
+        {bodyFields.map(([key,label,unit])=><View key={key} style={{gap:4}}><Text style={field.sub}><Copy text={label}/> · {unit}</Text><LocalizedTextInput accessibilityLabel={label} value={metricDraft[key]??""} onChangeText={value=>setMetricDraft(old=>({...old,[key]:value}))} keyboardType="decimal-pad" style={s.metricInput}/></View>)}
+        <FieldAction label={metricBusy?"Wird gespeichert …":"Speichern"} disabled={metricBusy} onPress={()=>void saveMetric()}/>{metricStatus&&<Text style={field.sub}><Copy text={metricStatus}/></Text>}
+        <FieldAction label="Fortschrittsfotos" tone="quiet" onPress={()=>router.push("/progress-photos")}/>
+        <FieldLink label="Leistungsverlauf öffnen" onPress={()=>{setSection("development");setCategory("measurement");setLimit(12)}}/>
+      </View>}
     </>}
   </FieldPage>;
 }
@@ -226,6 +203,11 @@ const getStyles = themedStyles((appearance) => {
   const field = getFieldStyles(appearance);
   const {F} = appearance;
   return StyleSheet.create({
+  tabs:{flexDirection:"row",marginHorizontal:20,borderBottomWidth:1,borderColor:F.line},
+  tab:{flex:1,minHeight:44,justifyContent:"center",alignItems:"center",borderBottomWidth:2,borderColor:"transparent"},
+  filters:{flexDirection:"row",flexWrap:"wrap",gap:6},
+  filter:{borderWidth:1,borderColor:F.line,borderRadius:8,minHeight:44,paddingHorizontal:12,justifyContent:"center"},
+  metricInput:{borderWidth:1,borderColor:F.line,borderRadius:10,minHeight:48,color:C.ink,paddingHorizontal:12,fontFamily:"Manrope",fontSize:16},
   wall: {margin:20,marginBottom:0,padding:18,borderRadius:20,backgroundColor:C.panel},
   wallHeader: {flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: 10},
   scoreGroup: {flex: 1, minWidth: 0},

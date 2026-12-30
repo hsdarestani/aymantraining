@@ -3,6 +3,7 @@ import {prisma} from "../../../lib/db";
 import {errorJson,requireApiUser} from "../../../lib/http";
 import {hasFeature} from "../../../lib/entitlements";
 import {getDailyProfile} from "../../../lib/daily-profile-service";
+import {pillarGuidance} from "../../../lib/score-pillars";
 import {scoreQuality} from "../../../lib/score-view";
 
 export async function GET(){
@@ -14,7 +15,7 @@ export async function GET(){
   prisma.athleteContext.findUnique({where:{userId:user.id}}),
   prisma.bodyMetric.findFirst({where:{userId:user.id},orderBy:{date:"desc"}}),
   prisma.performanceTest.findMany({where:{userId:user.id,completedAt:{not:null}},include:{results:true},orderBy:{completedAt:"desc"},take:8}),
-  prisma.recommendation.findMany({where:{userId:user.id,coachStatus:"APPROVED"},orderBy:{createdAt:"desc"},take:5,
+  prisma.recommendation.findMany({where:{userId:user.id,coachStatus:"APPROVED",sourceRule:{not:"cycle_context"}},orderBy:{createdAt:"desc"},take:5,
     select:{id:true, title:true, explanation:true, action:true, severity:true, date:true}})
  ]);
  history.reverse();
@@ -40,6 +41,7 @@ export async function GET(){
  const targetPillars=!quality.projectionAllowed||targetScore==null?null:Object.fromEntries(Object.entries(pillars).map(([k,v])=>[k,v==null?null:Math.min(100,Math.max(Number(v),Math.round(Number(v)+(targetScore-current.total)*0.8)))]));
  return NextResponse.json({
   ok:true,
+  pillarGuidance,
   current:{total:current.total,level:profile.journey.confirmedLevel,pillars,completeness:current.completeness,recordedDate:current.date},
   quality,
   target:targetScore==null&&targetDate==null&&projected==null?null:{score:targetScore,date:targetDate,projected,pillars:targetPillars},

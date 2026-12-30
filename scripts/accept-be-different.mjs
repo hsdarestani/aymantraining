@@ -45,6 +45,9 @@ await db.scoreSnapshot.createMany({data:[-14,-7,0].map((days,i)=>({
   userId,date:offset(days),total:[58,66,73][i],strength:65+4*i,endurance:58+i*3,recovery:80,consistency:74,completeness:57,
 }))});
 
+await db.bodyMetric.create({data:{userId,date:offset(-2),weightKg:72,waistCm:83,bodyFat:19}});
+await db.performanceTest.create({data:{userId,name:"QA Leistungsdiagnostik",completedAt:offset(-3),results:{create:[{metric:"Liegestütze",value:20,unit:"Wdh"},{metric:"Plank",value:35,unit:"s"}]}}});
+
 async function request(token,path,body,status=200,method=body?"POST":"GET"){
   const form=body instanceof FormData;
   const response=await fetch(origin+path,{method,headers:{"x-bd-client":"mobile",
@@ -61,11 +64,55 @@ async function mobile(user){
 }
 
 const pro=await mobile(athlete),trainer=await mobile(coach),free=await mobile(other);
-assert.equal((await pro("/api/mobile/dashboard")).user.id,userId);
+const initialDashboard=await pro("/api/mobile/dashboard");
+assert.equal(initialDashboard.user.id,userId);
+assert.equal(initialDashboard.dayStrip.length,3);
+assert.equal(initialDashboard.weekStrip.length,7);
+assert.equal(initialDashboard.weekStrip.find(day=>day.offset===0).date,initialDashboard.dailyProfile.date);
 assert.equal((await pro("/api/subscription/sync",{})).tier,"PRO");
-assert.equal((await pro("/api/recovery")).steps,null);
+await request(null,"/api/profile/photo",undefined,401);
+const badAvatar=new FormData();badAvatar.set("file",new Blob(["not an image"],{type:"image/png"}),"invalid.png");
+await pro("/api/profile/photo",badAvatar,422,"PUT");
+const avatarForm=new FormData();avatarForm.set("file",new Blob([await readFile("public/green logo.png")],{type:"image/png"}),"synthetic.png");
+await pro("/api/profile/photo",avatarForm,200,"PUT");
+const avatar=(await pro("/api/profile/photo?data=1")).photo;
+assert(avatar?.imageBase64);
+assert.equal(Buffer.from(avatar.imageBase64,"base64")[0],255);
+assert.equal(Buffer.from(avatar.imageBase64,"base64")[1],216);
+assert.equal(Buffer.from((await db.profilePhoto.findUnique({where:{userId}})).encryptedBytes).subarray(0,6).toString(),"BDENC1");
+assert.equal((await free("/api/profile/photo?data=1")).photo,null);
+await free("/api/profile/photo?image=1",undefined,404);
+const imageResponse=await pro("/api/profile/photo?image=1");
+assert.equal(imageResponse.headers.get("cache-control"),"private, no-store");
+assert.equal(imageResponse.headers.get("content-type"),"image/jpeg");
+assert.equal((await pro("/api/privacy/export")).profilePhoto.imageBase64,avatar.imageBase64);
+console.log("PASS private profile image upload, normalized encrypted JPEG, invalid bytes, owner isolation and privacy export");
+
+const recovery=await pro("/api/recovery");
+assert.equal(recovery.steps,null);
+assert.equal(recovery.activeRecoveryCompleted,false);
+await request(null,"/api/recovery/completion",{date:recovery.date,completed:true},401);
+await pro("/api/recovery/completion",{date:"2000-01-01",completed:true},409);
+await pro("/api/recovery/completion",{date:recovery.date,completed:true,userId:other.id},422);
+await pro("/api/recovery/completion",{date:recovery.date,completed:true});
+await pro("/api/recovery/completion",{date:recovery.date,completed:true});
+assert.equal(await db.dailyRecoveryCompletion.count({where:{userId}}),1);
+assert.equal((await pro("/api/mobile/dashboard")).activity.activeRecoveryCompleted,true);
+assert.equal((await free("/api/recovery")).activeRecoveryCompleted,false);
+const exported=await pro("/api/privacy/export");
+assert.equal(exported.activeRecoveryCompletions.length,1);
+await pro("/api/recovery/completion",{date:recovery.date,completed:false});
+assert.equal((await pro("/api/recovery")).activeRecoveryCompleted,false);
+assert.equal(await db.dailyRecoveryCompletion.count({where:{userId}}),0);
+console.log("PASS authenticated recovery completion, undo, owner isolation, privacy export and invalid dates");
 assert.equal((await free("/api/mobile/dashboard")).score,null);
 await free("/api/digital-twin",undefined,403);
+await free("/api/performance-timeline",undefined,403);
+const performance=await pro("/api/performance-timeline");
+assert.equal(performance.tests[0].results.length,2);
+assert.equal(performance.body[0].waistCm,83);
+assert(performance.workouts.every(w=>w.completedAt));
+await pro("/api/body-metrics",{},422);
 const twin=await pro("/api/digital-twin");
 assert.equal(twin.quality.projectionAllowed,false);
 assert.equal(twin.quality.comparableHistory,true);
@@ -122,9 +169,10 @@ await pro("/api/auth/logout",{deviceToken});
 await pro("/api/auth/me",undefined,401);
 assert.equal((await db.deviceToken.findUniqueOrThrow({where:{token:deviceToken}})).active,false);
 console.log("PASS message replay, coach reply, workout ownership, logout, device deactivation and token rejection");
-const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined});
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:["--use-fake-device-for-media-stream","--use-fake-ui-for-media-stream"]});
 try{
   const ctx=await browser.newContext({baseURL:origin,viewport:{width:390,height:844},hasTouch:true,locale:"de-DE",serviceWorkers:"block"});
+  await ctx.grantPermissions(["camera"],{origin});
   const page=await ctx.newPage();
   const issues=[];
   page.on("pageerror",error=>issues.push(error.message.slice(0,130)));
@@ -148,6 +196,18 @@ try{
     assert.equal(new URL(page.url()).pathname,current);
   }
   console.log("PASS authenticated browser login and all five legacy redirects");
+  await visit("/recovery");
+  await page.getByRole("button",{name:"Als erledigt markieren"}).click();
+  await expect(page.getByRole("button",{name:"Eintrag rückgängig machen"})).toBeVisible();
+  await visit("/dashboard");
+  await expect(page.locator(".bd-daily-goals li").filter({hasText:"Aktive Regeneration"})).toHaveClass("done");
+  await visit("/recovery");
+  await page.getByRole("button",{name:"Eintrag rückgängig machen"}).click();
+  await expect(page.getByRole("button",{name:"Als erledigt markieren"})).toBeVisible();
+  await visit("/dashboard");
+  await expect(page.locator(".bd-daily-goals li").filter({hasText:"Aktive Regeneration"})).not.toHaveClass("done");
+  console.log("PASS Recovery browser mark/undo and Today state");
+
   for(const width of [390,320,360,375,430,1280]){
     await page.setViewportSize({width,height:width===1280?900:844});
     for(const route of ["dashboard","training","performance","recovery","coach","profile"]){
@@ -168,6 +228,16 @@ try{
         await capture("score-"+width);
         await page.locator(".bd-pillar-list summary").first().click();
         await expect(page.locator(".bd-pillar-list details").first()).toHaveAttribute("open","");
+        const ledger=page.locator(".bd-performance-ledger");
+        await ledger.getByLabel("Kategorie").selectOption("test");
+        await expect(ledger).toContainText("QA Leistungsdiagnostik");
+        await expect(ledger).toContainText("35");
+        await expect(ledger).not.toContainText("83");
+        await ledger.getByLabel("Kategorie").selectOption("measurement");
+        await expect(ledger).toContainText("83");
+        await expect(ledger).not.toContainText("QA Leistungsdiagnostik");
+        await ledger.getByLabel("Kategorie").selectOption("all");
+        await capture("performance-ledger-"+width);
       }
       if(route==="training"&&width===390){
         await expect(page.locator(".bd-program-hero")).toContainText("1 / 3");
@@ -209,13 +279,47 @@ try{
   await capture("session-390");
   await page.locator(".set-grid").evaluate(e=>scrollTo({top:scrollY+e.getBoundingClientRect().top-80,behavior:"instant"}));
   await capture("sets-390");
+  await ctx.setOffline(true);
   page.once("dialog", dialog=>dialog.accept("7"));
   await page.locator(".finish-workout").click();
+  await expect(page.getByText("Abschluss wartet auf Synchronisierung.",{exact:true})).toBeVisible();
+  assert.equal((await db.workout.findUnique({where:{id:active.id}})).completedAt,null);
+  await ctx.setOffline(false);
   await expect.poll(async()=>!!(await db.workout.findUnique({where:{id:active.id}})).completedAt).toBe(true);
-  await page.waitForFunction(()=>location.pathname==="/dashboard"||[...document.querySelectorAll("main h2")].some(h=>h.textContent.includes("Abwärmen")));
+  await expect(page.locator(".finish-workout")).toHaveText("ABGESCHLOSSEN");
+  console.log("PASS offline finish remains pending until authenticated server confirmation");
   await visit("/coach/events");
   await expect(page.getByText("Technikbesprechung",{exact:true}).first()).toBeVisible();
   await capture("events-390");
+  await visit("/profile");
+  await expect(page.getByAltText("Profilbild")).toBeVisible();
+  await expect.poll(()=>page.getByAltText("Profilbild").evaluate(e=>e.naturalWidth)).toBeGreaterThan(0);
+  await page.getByText("Profilbild entfernen",{exact:true}).click();
+  await expect(page.getByAltText("Profilbild")).toHaveCount(0);
+  assert.equal(await db.profilePhoto.count({where:{userId}}),0);
+  // Use the browser page context so the authenticated cookie is sent. The
+  // standalone request context does not reliably inherit the page's cookie
+  // jar on the hosted Playwright runner, which made this assertion report a
+  // false 401 after the UI had already removed the avatar successfully.
+  const avatarAfterRemoval=await page.evaluate(async()=>{
+    const response=await fetch("/api/profile/photo",{credentials:"include"});
+    return {status:response.status,body:await response.json()};
+  });
+  assert.equal(avatarAfterRemoval.status,200);
+  assert.equal(avatarAfterRemoval.body.photo,null);
+  console.log("PASS authenticated browser profile display and removal");
+  await visit("/performance/body/photos");
+  const existingPhotos=await db.mediaAsset.count({where:{ownerId:userId,kind:"PROGRESS_PHOTO"}});
+  await page.getByText("Kamera öffnen",{exact:true}).click();
+  await expect(page.locator("video")).toBeVisible();
+  await page.locator(".bd-photo-options select").selectOption("SIDE");
+  await expect(page.getByText("Seitlich zur Kamera stehen.",{exact:false})).toBeVisible();
+  await expect(page.getByText("FOTO AUFNEHMEN",{exact:true})).toBeEnabled();
+  await page.getByText("FOTO AUFNEHMEN",{exact:true}).click();
+  await expect.poll(()=>db.mediaAsset.count({where:{ownerId:userId,kind:"PROGRESS_PHOTO"}})).toBe(existingPhotos+1);
+  const captured=await db.mediaAsset.findFirst({where:{ownerId:userId,kind:"PROGRESS_PHOTO"},orderBy:{createdAt:"desc"}});
+  assert.equal(captured.captureOrientation,"SIDE");assert.equal(captured.coachVisible,false);
+  console.log("PASS guided synthetic-camera photo capture, orientation and private default");
   console.log("Review findings",issues);
   assert.deepEqual(issues,[]);
   assert.equal(review.coachNote,feedback.note);

@@ -38,6 +38,11 @@ function decrypt(data:Buffer){
   const decipher=crypto.createDecipheriv("aes-256-gcm",encryptionKey(),iv);decipher.setAuthTag(tag);
   return Buffer.concat([decipher.update(body),decipher.final()]);
 }
+// Reuse the existing authenticated-encryption format for small private DB media.
+export function encryptPrivateBytes(bytes:Buffer):Buffer{return encrypt(bytes);}
+export function decryptPrivateBytes(bytes:Uint8Array):Buffer{
+ const data=decrypt(Buffer.from(bytes));if(!data)throw new Error("Encrypted media cannot be decrypted");return data;
+}
 export class InvalidMediaRange extends Error {
   constructor(public readonly size: number) { super("Unsatisfiable media range"); }
 }

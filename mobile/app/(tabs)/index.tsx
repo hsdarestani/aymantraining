@@ -30,7 +30,7 @@ export default function Home() {
   const [dashboard, setDashboard] = useState<Dashboard | null>(null);
   const [journey, setJourney] = useState<JourneyOverview | null>(null);
   const [brief, setBrief] = useState<CoachBrief | null>(null);
-  const [selected, setSelected] = useState<-1 | 0 | 1>(0);
+  const [selected, setSelected] = useState<number>(0);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
@@ -74,23 +74,23 @@ export default function Home() {
 
   const today = dashboard?.dailyProfile;
   const score = today?.profile?.value;
-  const days = dashboard?.dayStrip ?? [];
+  const days = dashboard?.weekStrip ?? dashboard?.dayStrip ?? [];
   const chosen = days.find(day => day.offset === selected);
   const workouts = chosen?.workouts ?? [];
-  const next = workouts.find(workout => !workout.completed) ?? workouts[0];
-  const activeWorkout = next;
+  const next = workouts.find(workout => !workout.completed&&workout.startedAt) ?? workouts.find(workout => !workout.completed) ?? workouts[0];
+
   const name = dashboard?.user.name?.trim().split(/\s+/)[0];
   const level = today?.journey.confirmedLevel;
   const goals = journey?.intake?.goals ?? journey?.legacy.activeGoals ?? dashboard?.goals ?? dashboard?.womenGoals ?? [];
   const goalLabels = goals.map(goal => journey?.goals.find(item => item.slug === goal)?.label ?? goalNames[goal] ?? goal);
   const priority = dashboard?.recommendations?.find(item => item.severity !== "locked");
-  const checkNeeded = selected === 0 && !today?.today.hasCheckIn;
   const check = () => router.push({pathname: "/focus", params: {check:"1"}});
   const workout = (id: string) => router.push({pathname: "/workout/[id]", params: {id}});
-  const matchToday = Boolean(today?.date && dashboard?.planning?.nextMatchAt && new Date(dashboard.planning.nextMatchAt).toISOString().slice(0,10) === today.date);
-  const action = next ? next.completed || selected !== 0 ? "Einheit ansehen" : "Einheit starten"
-    : checkNeeded ? "Tagescheck öffnen" : matchToday ? "Vorbereitung öffnen" : "Recovery öffnen";
+  const matchToday = Boolean(selected===0&&today?.date&&dashboard?.planning?.nextMatchDate===today.date);
+  const action = next ? next.completed || selected !== 0 ? "Einheit ansehen" : next.startedAt ? "Training fortsetzen" : "Einheit starten"
+    : matchToday ? "Vorbereitung öffnen" : selected===0 ? "Recovery öffnen" : "Trainingsplan öffnen";
   const plan = today?.plan;
+  const dailyGoalsCompleted=Number(Boolean(today?.today.hasCheckIn))+Number(dashboard?.activity?.steps!=null&&dashboard.activity.steps>=dashboard.activity.stepTarget)+Number(Boolean(dashboard?.activity?.activeRecoveryCompleted));
   const info = [today?.today.energy != null && today.today.energy + " / 10",
     today?.today.sleepHours != null && today.today.sleepHours.toLocaleString(locale) + " h"].filter(Boolean).join(" · ");
   const women = dashboard?.dashboardPreference?.enabled && dashboard.dashboardPreference.mode === "WOMEN";
@@ -104,28 +104,29 @@ export default function Home() {
       {selected === 0 && <Pressable accessibilityRole="button" style={s.scoreBar} onPress={() => router.navigate("/(tabs)/progress")}>
         <Text style={field.type}><Copy text="BD SCORE"/></Text>
         <Text style={s.signal}>{score == null ? "—" : Math.round(score) + " / 100"}</Text>
+        {dashboard.planning?.targetScore!=null&&<Text style={field.sub}><Copy text="Ziel"/> {dashboard.planning.targetScore} / 100</Text>}
         {score != null && (today?.profile?.completeness ?? 0) < 100 &&
           <Text style={field.sub}><Copy text="Vorläufiger BD Score"/></Text>}
       </Pressable>}
       <Animated.View entering={reveal} key={selected} style={s.session} accessibilityLiveRegion="polite">
-        <Text style={s.signal}><Copy text={next?.completed ? "Abgeschlossen" : next ? "Training" : "Ruhetag"}/>
+        <Text style={s.signal}><Copy text={next?.completed ? "Abgeschlossen" : next ? "Training" : matchToday ? "Spieltag" : "Ruhetag"}/>
           {next?.scheduledAt ? "   " + dateLabel(next.scheduledAt,locale,{hour:"2-digit",minute:"2-digit"},today?.timeZone) : ""}
         </Text>
-        <Text accessibilityRole="header" style={s.sessionName}><Copy text={next?.title ?? (checkNeeded ? "Wie fühlst du dich?" : matchToday ? "Wettkampfvorbereitung" : "Heute steht Regeneration an")}/></Text>
+        <Text accessibilityRole="header" style={s.sessionName}><Copy text={next?.title ?? (matchToday ? "Wettkampfvorbereitung" : selected===0 ? "Heute steht Regeneration an" : "Keine Einheit geplant")}/></Text>
         {!next && selected === 0 && dashboard.nextWorkout?.scheduledAt &&
           <Text style={field.sub}><Copy text="Nächster Termin"/> · {dateLabel(dashboard.nextWorkout.scheduledAt,locale,{weekday:"short",day:"numeric",month:"short"},today?.timeZone)}</Text>}
         {selected === 0 && !!plan?.scheduled && <>
           <Text style={field.sub}><Copy text={`Training ${plan.completed} von ${plan.scheduled}`}/></Text>
           <Meter label="Training" value={plan.completed} total={plan.scheduled}/>
         </>}
-        <FieldAction label={action} onPress={() => next ? workout(next.id) : checkNeeded ? check() : matchToday ? router.navigate("/(tabs)/training") : router.navigate("/(tabs)/recovery")}/>
+        <FieldAction label={action} onPress={() => next ? workout(next.id) : matchToday || selected!==0 ? router.navigate("/(tabs)/training") : router.navigate("/(tabs)/recovery")}/>
       </Animated.View>
       {selected === 0 && <View style={s.dailyGoals}>
         <Text style={field.type}><Copy text="TAGESZIELE"/></Text>
-        <Text style={s.goalHeading}><Copy text="Was heute noch zählt"/></Text>
+        <Text style={s.goalHeading}><Copy text="Was heute noch zählt"/> · {dailyGoalsCompleted} / 3</Text><FieldLink label="Tagesziele bearbeiten" onPress={()=>router.push("/daily-goals")}/>
         <Row icon={today?.today.hasCheckIn ? CheckCircle2 : Activity} title="Tagescheck" detail={today?.today.hasCheckIn ? ["Erfasst",info].filter(Boolean).join(" · ") : "Noch offen"} onPress={check}/>
         <Row icon={(dashboard.activity?.steps ?? 0) >= (dashboard.activity?.stepTarget ?? 10000) ? CheckCircle2 : Footprints} title="Bewegungsziel" detail={dashboard.activity?.steps == null ? "Keine Messung verfügbar" : dashboard.activity.steps.toLocaleString(locale) + " / " + (dashboard.activity.stepTarget ?? 10000).toLocaleString(locale) + " Schritte"} onPress={() => router.navigate("/(tabs)/recovery")}/>
-        <Row icon={HeartPulse} title="Aktive Regeneration" detail="Noch kein Eintrag" onPress={() => router.navigate("/(tabs)/recovery")}/>
+        <Row icon={dashboard.activity?.activeRecoveryCompleted?CheckCircle2:HeartPulse} title="Aktive Regeneration" detail={dashboard.activity?.activeRecoveryCompleted?"Erfasst":"Noch offen"} onPress={() => router.navigate("/(tabs)/recovery")}/>
       </View>}
       {workouts.filter(w => w.id !== next?.id).map(w => <Row key={w.id} title={w.title} detail={w.completed ? "Abgeschlossen" : undefined} onPress={() => workout(w.id)}/>)}
       <View>
@@ -139,7 +140,7 @@ export default function Home() {
           </Fold>}
         <Row icon={Target} title={goalLabels.length ? "Dein Trainingsweg" : "Ziel festlegen"}
           detail={[...goalLabels, level && levelLabel(level)].filter(Boolean).join(" · ")}
-          onPress={() => router.push(journey ? "/journey" : "/context")}/>
+          onPress={() => router.push(journey ? "/journey" : "/performance-goals")}/>
       </View>
     </View>}
   </FieldPage>;
